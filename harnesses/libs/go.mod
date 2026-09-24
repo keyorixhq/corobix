@@ -8,6 +8,7 @@ require (
 	github.com/go-webauthn/webauthn v0.18.0
 	github.com/go-webauthn/x v0.3.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/russellhaering/goxmldsig v1.4.0
 )
 
 require (
@@ -18,7 +19,6 @@ require (
 	github.com/jonboulle/clockwork v0.2.2 // indirect
 	github.com/mattermost/xml-roundtrip-validator v0.1.0 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect
-	github.com/russellhaering/goxmldsig v1.4.0 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	golang.org/x/crypto v0.55.0 // indirect
