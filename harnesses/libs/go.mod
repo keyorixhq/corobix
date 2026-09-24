@@ -5,6 +5,7 @@ go 1.25.0
 require (
 	github.com/beevik/etree v1.5.0
 	github.com/crewjam/saml v0.5.1
+	github.com/go-chi/chi/v5 v5.3.2
 	github.com/go-webauthn/webauthn v0.18.0
 	github.com/go-webauthn/x v0.3.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
