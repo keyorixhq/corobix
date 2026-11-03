@@ -155,7 +155,12 @@
 // gopsutil's disk/mem/net Linux parsers only compile under //go:build linux,
 // so this file is linux-only.
 //
-//go:build linux
+//go:build linux && gopsutil_v3
+
+// SUPERSEDED / RED-PROOF ONLY: DashDiag migrated to gopsutil/v4 (see
+// gopsutil_v4_fuzz_test.go). This file is kept, behind the gopsutil_v3 build
+// tag, as the pinned-v3.24.5 reference whose PoCs prove the v4 regression
+// guards can fail: `go test -tags gopsutil_v3 .`.
 
 package dashdiaglibsfuzz
 

@@ -107,3 +107,35 @@ Run a fuzz target:
 `GOWORK=off go test -run='^$' -fuzz='^FuzzMCPJSONRPCFrame$' -fuzztime=90s -parallel=2 .`
 
 Not yet wired into `run-fuzz.sh`'s rotation — this is a first pass.
+
+## gopsutil (v4.26.10, DashDiag migrated from v3.24.5)
+
+DashDiag moved from the end-of-life `gopsutil/v3` v3.24.5 to `gopsutil/v4`
+v4.26.10 (dashdiag branch `deps/gopsutil-v4`). Pinning the EOL major had hidden
+already-fixed bugs: of the six v3 panics this harness found, five are gone in v4.
+
+- `gopsutil_v4_fuzz_test.go` — six ported targets plus
+  `FuzzDashDiagNetworkCollectPath`, which mirrors the three calls
+  `NetworkCollector.Collect` makes (interfaces, IOCounters, Connections("tcp"))
+  with `HOST_PROC` pointed at fuzz-controlled files, then the `cachedJSON`
+  marshal/unmarshal round trip. The collector itself is in an `internal/`
+  package of another module, so its call sequence is mirrored, not imported.
+- `gopsutil_v4_guard_test.go` — regression guards for the five fixed panics
+  (assert no panic and a sane return), positive controls proving the parsers are
+  reached, and `TestKnownOpenV4_ZoneinfoBlankLine`.
+- `gopsutil_fuzz_test.go` — the original v3 harness, now behind the
+  `gopsutil_v3` build tag, kept as the red-proof reference.
+- `scripts/redproof-gopsutil-v3.sh` — runs the guards against v3.24.5 and
+  requires all five to fail and all positive controls to pass.
+
+Known-open, not fixed, not reported upstream: `mem.calculateAvailVmem` indexes
+`fields[0]` on a blank `/proc/zoneinfo` line (only on kernels whose
+`/proc/meminfo` lacks `MemAvailable`). DashDiag never reaches it. The fuzz target
+tolerates exactly that fingerprint (index out of range + `calculateAvailVmem`
+in the stack) and nothing else.
+
+```
+docker run --rm -v "$PWD":/src -w /src golang:1.27 go test -run 'TestGuardV4|TestPositiveControl|TestKnownOpenV4' .
+docker run --rm -v "$PWD":/src:ro -w /src golang:1.27 sh scripts/redproof-gopsutil-v3.sh
+docker run --rm -v "$PWD":/src -w /src golang:1.27 go test -run '^$' -fuzz '^FuzzDashDiagNetworkCollectPath$' -fuzztime=10m -parallel=2 .
+```
