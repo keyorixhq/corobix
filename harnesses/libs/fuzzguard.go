@@ -13,11 +13,6 @@
 // drives an allocation" defect class (mysql, redis, and future third-party-lib
 // or dashdiag targets) should use these two helpers directly instead of
 // re-deriving a timeout or an allocation-envelope formula per harness.
-//
-// Copied verbatim (not yet merged to fuzz-corpus main) from commit bb38a775
-// "fuzz(libs): shared FuzzGuard/FuzzAssertBoundedAllocation helper" for use by
-// this padding-oracle research clone, per that commit's own instructions for
-// consumers on a branch ahead of main.
 package libsfuzz
 
 import (
