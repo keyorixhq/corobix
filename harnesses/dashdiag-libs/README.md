@@ -33,3 +33,77 @@ go test -run FuzzICMPParseMessageAfterIPv4HeaderStrip -fuzz FuzzICMPParseMessage
 
 No network sockets are opened by any target here — everything is fed as in-memory
 `[]byte` directly into the library parsing function.
+
+## dashdiag-libs harness (research, not yet on the active rig)
+
+Standalone fuzz module for `github.com/modelcontextprotocol/go-sdk` v1.8.0
+(pinned exactly at the version DashDiag's `go.mod` requires), targeting the
+JSON-RPC 2.0 message decode path and the typed-tool-input-argument decode
+path as used by `dsd mcp` (`cmd/mcp.go` in the `dashdiag` repo, not vendored
+here — the five input structs in `dashdiag_types.go` are hand-copied from
+that file with a citation comment, since `dashdiag` is a private, closed
+repo this harness cannot depend on via `go.mod`).
+
+Package: `dashdiaglibsfuzz`.
+
+### What this characterizes
+
+`dsd mcp` runs an MCP server over stdio (`mcp.NewServer` + 5×
+`mcp.AddTool` + `srv.Run(ctx, &mcp.StdioTransport{})`). Two layers decode
+untrusted bytes before a tool handler ever runs:
+
+1. The JSON-RPC 2.0 envelope (`internal/jsonrpc2.DecodeMessage`): method,
+   id, params shape, batch-vs-single, framing.
+2. The typed tool-argument decode (`mcp.AddTool`'s generated wrapper in
+   `mcp/server.go`'s `toolForErr`): JSON Schema validation
+   (`github.com/google/jsonschema-go`, inferred from the Go struct's `json`/
+   `jsonschema` tags) followed by `internaljson.Unmarshal` into the concrete
+   struct.
+
+Two fuzz targets exercise these through the SDK's real, exported,
+in-process entry points — no real sockets, no subprocess:
+
+- `FuzzMCPToolArguments` — a real `mcp.Client`/`mcp.Server` pair connected
+  over `mcp.NewInMemoryTransports()` (backed by `net.Pipe`), calling
+  `ClientSession.CallTool` with fuzzer-controlled `arguments` JSON against
+  each of the 5 real dsd tool input shapes. Exercises schema validation
+  (missing required fields, wrong types, unknown extra fields — the
+  inferred schema sets `additionalProperties: false` and marks every
+  non-`omitempty` field `required`) and the segmentio-json-backed decode
+  into the concrete struct.
+- `FuzzMCPJSONRPCFrame` — a real `mcp.Server` connected over an
+  `mcp.IOTransport` backed by two `io.Pipe`s, fed raw fuzzer bytes as a
+  single wire frame. Exercises `jsonrpc2.DecodeMessage` directly: invalid
+  JSON, missing `method`, wrong `id` type, `params` as an array, batch
+  arrays, and deep nesting.
+
+### Key finding this harness is built to characterize (from source reading, not fuzzing)
+
+The SDK's `internal/jsonrpc2.Connection.handleAsync` (in
+`internal/jsonrpc2/conn.go`) invokes `c.handler.Handle(ctx, req.Request)`
+inside a bare `go func() { ... }()` with **no `recover()`** anywhere in that
+call chain (confirmed: zero `recover()` occurrences in any non-test file
+under `mcp/` or `internal/jsonrpc2/`, `internal/json/`). A panic anywhere in
+message decode, JSON Schema validation, or a registered tool handler is
+therefore NOT contained to the single request — it crashes the whole
+process. `dashdiag`'s own `cmd/mcp.go` (`runMCP`) installs no recovery of
+its own and relies entirely on the SDK. This harness's fuzz targets are
+looking for an input that reaches that unrecovered path; `go test -fuzz`'s
+own crash detection (a subprocess panic/crash) is the oracle for it, not
+anything this harness computes itself.
+
+Separately confirmed from source (not something this harness needed to
+fuzz for, since it's an unconditional code-path property): `internal/json`
+wraps `github.com/segmentio/encoding/json` (NOT stdlib `encoding/json`, NOT
+`encoding/json/v2`) with its own pre-pass depth scanner
+(`internal/json/json.go`, `checkMaxDepth`, `defaultMaxDepth = 1000`) run
+before every `internaljson.Unmarshal` call in the SDK — this is the layer
+that answers the nesting-depth question, and it's applied uniformly to the
+top-level envelope, `params`, and tool `arguments`.
+
+Run the tests: `GOWORK=off go test ./...`
+Run a fuzz target:
+`GOWORK=off go test -run='^$' -fuzz='^FuzzMCPToolArguments$' -fuzztime=90s -parallel=2 .`
+`GOWORK=off go test -run='^$' -fuzz='^FuzzMCPJSONRPCFrame$' -fuzztime=90s -parallel=2 .`
+
+Not yet wired into `run-fuzz.sh`'s rotation — this is a first pass.
