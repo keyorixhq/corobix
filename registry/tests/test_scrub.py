@@ -45,6 +45,19 @@ class ScrubTests(unittest.TestCase):
         out = S.scrub(raw).splitlines()
         self.assertEqual(out, ["ok line", "keep this one"])
 
+    def test_hex_descriptors_dropped_but_stack_frames_kept(self):
+        raw = "\n".join([
+            "    x_test.go:9: PANIC decode(0xfc) truncated: runtime error: index out of range [1] with length 0",
+            "    x_test.go:10: offset 0x54 changed",
+            "goroutine 5 [running]:",
+            "example.com/lib.Parse({0xc000012345, 0x7}, 0x1)",
+            "\t/home/x/lib/p.go:42 +0x1c",
+            "ok line",
+        ])
+        out = S.scrub(raw).splitlines()
+        self.assertEqual(out, ["goroutine 5 [running]:", "example.com/lib.Parse({0xc000012345, 0x7}, 0x1)",
+                               "\t/home/x/lib/p.go:42 +0x1c", "ok line"])
+
     def test_truncates_long_lines(self):
         out = S.scrub("a" * 500)
         self.assertEqual(len(out), 160)

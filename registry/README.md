@@ -26,7 +26,7 @@ python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
 python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attach ID] [--apply] [--no-notify]
 python3 fz.py intake --mark-false-positive crashers/<project>/<...> --reason TEXT [--apply]
-python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--apply] [--no-notify]
+python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
 python3 -m unittest discover -s tests -t tests    # run from registry/
 ```
 Values for `set` are parsed as JSON, so strings need inner quotes. An empty value clears a field.
@@ -47,9 +47,23 @@ For each crasher dir not yet in `index/crashers.json` (children of any `Fuzz*` d
 ### progress
 For each active record with a `progression` block:
 - `go-test`: resolve `@latest`, download the latest and the affected version, copy each tree to a temp dir, add `test_file` (into `progression.package`, default the module root), run `test_name`. The CONTROL run on the affected version goes first; if it does not reproduce, the result is `inconclusive: control failed` and nothing else is concluded.
+  - `progression.expect` (go-test only, default `"fail"`): `"fail"` means the defect is present when the test fails. `"match"` means it is present when the SCRUBBED test output contains at least one pattern from `progression.match` (regexes, tried against the scrubbed `go test -v` output), whether the test passes or fails; no marker = `not reproduced`. Patterns must be class-level (panic class such as `runtime error: index out of range`, function names); `check` rejects quotes, hex tokens and byte escapes. Remember the scrub drops log lines that contain quotes or short hex tokens, so a marker has to sit on a line that survives. Build errors are always `error`.
+  - In match mode `progression.last.note` and `--show-control-output` name the matched pattern(s) (class-level strings only, never log text).
+  - When the latest checked version IS the affected version, `progress` and VIEW.md show `no newer release (present at affected)` instead of `still present`. The stored `latest_result` stays `still present` (counters and older readers are unaffected; the control must have reproduced for it to be set), and `still present` is shown only when a newer version was actually checked. A regression ALERT needs a version different from the control version.
+  - `progression.track` (go-test only): `"release"` (default) compares against `@latest`; `"default-branch"` compares against the newest pseudo-version of `main` (then `master`, or `progression.branch`), for modules whose newest release equals the affected version.
+  - `--show-control-output` prints scrubbed test names and PASS/FAIL for the control and latest runs (never test log text), to help decide `expect`.
 - `script`: run the script; exit 0 = not reproduced, 2 = reproduced, other = error.
 - Only `progression.last` is written. `dates.fixed` is never set automatically: on `not reproduced` a suggestion is printed. A record that already has `dates.fixed` and reproduces at a newer version prints an ALERT (exit status 2, ntfy if configured).
 - `due` flags a progression never checked or last checked more than 14 days ago; `render` shows latest version, result and checked date.
+
+## Defects vs vulnerabilities (two separate counters)
+`security: false` on an `active` record marks a DEFECT: a reproducible bug with no security impact, found as a by-product of fuzzing. Records without the flag (or `security: true`) are vulnerabilities. `counters` and `render` print two blocks that are never mixed:
+- Vulnerabilities: found / reproduced / reported / acknowledged / fixed / public (meaning unchanged).
+- Defects: found / reported / fixed, split by `scope` (`upstream` third-party vs `first-party`).
+
+A defect counts as found only when `dates.reproduced` is set and, for `upstream` records, `progression.last.latest_result` is `still present` on the newest release (or `dates.fixed` is set: it was present, and has since been fixed). Upstream defects without a progression result (or with an inconclusive control) are listed as `unverified` and excluded; ones that no longer reproduce at the latest release are listed as `not present` and excluded. `check` requires a note on every `security: false` record (`security_note` or `notes`) saying why there is no security impact. `deadline()` is none for defects (no embargo clock); `due` flags only progression age, explicit `next` actions and defects unreported for more than 14 days. One root cause = one record (signature dedup).
+
+Usage: `fz.py new ...` then `fz.py set ID security=false security_note='"<why no security impact>"'`. Nothing is reported anywhere by the tool.
 
 ## Workflow: crasher appears -> intake -> triage -> report
 1. The rig rotates and pushes crashers to `crashers/`.

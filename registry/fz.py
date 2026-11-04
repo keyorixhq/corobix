@@ -16,6 +16,7 @@ FDIR = os.path.join(ROOT, "findings")
 VIEW = os.path.join(ROOT, "VIEW.md")
 IDIR = os.path.join(ROOT, "index")
 STALE_PROGRESSION_DAYS = 14
+UNREPORTED_DEFECT_DAYS = 14
 DISPOSITIONS = ["active", "not-reportable", "withdrawn", "duplicate", "false-positive"]
 DATE_KEYS = ["found", "reproduced", "reported", "acknowledged", "fixed"]
 WINDOW_DAYS = 90
@@ -64,7 +65,18 @@ def stage(r):
     return s
 
 
+def is_defect(r):
+    """active + security:false = a DEFECT (reproducible bug, no security impact)."""
+    return r.get("disposition") == "active" and r.get("security") is False
+
+
+def is_vuln(r):
+    return r.get("disposition") == "active" and r.get("security") is not False
+
+
 def deadline(r):
+    if r.get("security") is False:
+        return None   # defects have no embargo/disclosure clock
     if r.get("disposition") != "active" or is_public(r) or r["dates"].get("fixed"):
         return None
     if r.get("deadline_override"):
@@ -126,6 +138,11 @@ def check(recs):
         for u in r.get("public_proof", []):
             if not u.startswith("http"):
                 errs.append(f"{fid}: public_proof entry is not a URL")
+        if "security" in r and not isinstance(r["security"], bool):
+            errs.append(f"{fid}: security must be true or false")
+        if r.get("security") is False and not ((r.get("security_note") or "").strip()
+                                               or (r.get("notes") or "").strip()):
+            errs.append(f"{fid}: security:false requires a note (security_note or notes) saying why there is no security impact")
         if r.get("disposition") == "false-positive" and not (r.get("notes") or "").strip():
             errs.append(f"{fid}: false-positive requires a note")
         sig = r.get("signature")
@@ -146,6 +163,29 @@ def check(recs):
 PROG_KINDS = ("go-test", "script")
 
 
+# class-level markers only: no quotes, hex byte tokens or escapes (those could carry input bytes)
+_BYTE_LIKE = re.compile(r"\\x[0-9a-fA-F]|\\[0-7]{3}|\\u[0-9a-fA-F]{4}|\b0x[0-9a-fA-F]|[\"'`]")
+
+
+def match_errors(fid, p, ex):
+    errs, m = [], p.get("match")
+    if ex != "match":
+        return [f"{fid}: progression.match requires expect \"match\""]
+    if not isinstance(m, list) or not m or not all(isinstance(x, str) and x for x in m):
+        return [f"{fid}: progression.match must be a non-empty list of patterns"]
+    for x in m:
+        if len(x) > 200:
+            errs.append(f"{fid}: progression.match pattern too long")
+        elif _BYTE_LIKE.search(x):
+            errs.append(f"{fid}: progression.match pattern must be class-level (no quotes, hex or byte escapes)")
+        else:
+            try:
+                re.compile(x)
+            except re.error:
+                errs.append(f"{fid}: progression.match pattern is not a valid regex")
+    return errs
+
+
 def progression_errors(fid, p):
     errs = []
     if not isinstance(p, dict):
@@ -153,6 +193,16 @@ def progression_errors(fid, p):
     k = p.get("kind")
     if k not in PROG_KINDS:
         errs.append(f"{fid}: progression.kind must be one of {PROG_KINDS}")
+    ex = p.get("expect", "fail")
+    if ex not in ("fail", "match"):
+        errs.append(f"{fid}: progression.expect must be \"fail\" or \"match\"")
+    if ex == "match" or "match" in p:
+        errs += match_errors(fid, p, ex)
+    if p.get("track", "release") not in ("release", "default-branch"):
+        errs.append(f"{fid}: progression.track must be \"release\" or \"default-branch\"")
+    for key in ("expect", "match", "track", "branch"):
+        if key in p and k != "go-test":
+            errs.append(f"{fid}: progression.{key} only applies to kind go-test")
     for need in (["module", "affected_version", "test_file", "test_name"] if k == "go-test"
                  else ["script"] if k == "script" else []):
         if not p.get(need):
@@ -170,7 +220,8 @@ def progression_errors(fid, p):
 
 
 def counters(recs):
-    act = [r for r in recs if r["disposition"] == "active" and r.get("security", True)]
+    """Vulnerability counters (meaning unchanged). Defects are counted separately."""
+    act = [r for r in recs if is_vuln(r)]
     c = {
         "found": len(act),
         "reproduced": sum(1 for r in act if r["dates"].get("reproduced")),
@@ -180,15 +231,88 @@ def counters(recs):
         "public": sum(1 for r in act if is_public(r)),
     }
     c["libraries_reported"] = len({r["module"] for r in act if r["dates"].get("reported")})
-    c["other"] = len(recs) - len(act)  # not counted: non-security or non-active
+    c["other"] = len(recs) - len(act) - sum(1 for r in recs if is_defect(r))  # in neither block
     return c
+
+
+def defect_status(r):
+    """counted | unverified | not-present | not-reproduced for an active defect record."""
+    if not r["dates"].get("reproduced"):
+        return "not-reproduced"
+    if r.get("scope") == "first-party":
+        return "counted"
+    last = (r.get("progression") or {}).get("last")
+    if r["dates"].get("fixed"):
+        return "counted"   # was present when found, since fixed upstream
+    if not last:
+        return "unverified"
+    res = last.get("latest_result")
+    if res == "still present":
+        return "counted"
+    if res == "not reproduced":
+        return "not-present"
+    return "unverified"   # inconclusive control, error, not run
+
+
+def defect_counters(recs):
+    """Defects: found / reported / fixed per scope, plus the ids left out and why."""
+    out = {"upstream": {"found": 0, "reported": 0, "fixed": 0},
+           "first-party": {"found": 0, "reported": 0, "fixed": 0},
+           "unverified": [], "not-present": []}
+    for r in recs:
+        if not is_defect(r):
+            continue
+        st = defect_status(r)
+        if st == "counted":
+            c = out["first-party" if r.get("scope") == "first-party" else "upstream"]
+            c["found"] += 1
+            c["reported"] += 1 if r["dates"].get("reported") else 0
+            c["fixed"] += 1 if r["dates"].get("fixed") else 0
+        elif st in ("unverified", "not-present"):
+            out[st].append(r["id"])
+    return out
+
+
+def counter_lines(recs):
+    c, dc = counters(recs), defect_counters(recs)
+    L = ["Vulnerabilities (security findings, active)",
+         f"found {c['found']} | reproduced {c['reproduced']} | reported {c['reported']} "
+         f"(in {c['libraries_reported']} libraries) | acknowledged {c['acknowledged']} | "
+         f"fixed {c['fixed']} | public {c['public']}",
+         "",
+         "Defects (reproducible bugs, no security impact)"]
+    for sc in ("upstream", "first-party"):
+        x = dc[sc]
+        L.append(f"{sc}: found {x['found']} | reported {x['reported']} | fixed {x['fixed']}")
+    if dc["unverified"]:
+        L.append("unverified (excluded from the counts): " + ", ".join(dc["unverified"]))
+    if dc["not-present"]:
+        L.append("not present at latest release (excluded): " + ", ".join(dc["not-present"]))
+    if c["other"]:
+        L.append("")
+        L.append(f"Not counted: {c['other']} record(s) with another disposition.")
+    return L
+
+
+NO_NEWER = "no newer release (present at affected)"
+
+
+def latest_label(last):
+    """Display label for progression.last. The stored latest_result stays "still present" (so
+    counters and older tools keep working); when the latest checked version IS the affected
+    version that is shown as "no newer release", never as "still present" on a newer version."""
+    res = last.get("latest_result") or "?"
+    if res == "still present" and last.get("latest_version") \
+            and last.get("latest_version") == last.get("control_version"):
+        return NO_NEWER
+    return res
 
 
 def prog_cell(r):
     last = (r.get("progression") or {}).get("last")
     if not last:
         return "-"
-    return f"{last.get('latest_version') or '?'} {last.get('latest_result') or '?'} {last.get('checked_at') or '?'}"
+    return f"{last.get('latest_version') or '?'} {latest_label(last)} {last.get('checked_at') or '?'}"
 
 
 def row(r):
@@ -221,6 +345,11 @@ def due_items(recs, days):
         dl = deadline(r)
         if dl and dl <= lim:
             items.append((dl, r["id"], f"DEADLINE ({'OVERDUE ' if dl < today() else ''}{(dl - today()).days}d): {r['title']}"))
+        if is_defect(r) and not r["dates"].get("reported") and r["dates"].get("found"):
+            age = (today() - d(r["dates"]["found"])).days
+            if age > UNREPORTED_DEFECT_DAYS:
+                items.append((d(r["dates"]["found"]) + dt.timedelta(days=UNREPORTED_DEFECT_DAYS), r["id"],
+                              f"DEFECT unreported for {age}d"))
         pg = r.get("progression")
         if pg:
             ca = (pg.get("last") or {}).get("checked_at")
@@ -241,10 +370,20 @@ def render(recs):
     L.append("# Findings registry view\n")
     L.append("GENERATED by fz.py render. Do not edit; edit findings/*.json instead.\n")
     L.append(f"Generated {today().isoformat()}.\n")
-    L.append("## Talk counters (active findings)\n")
+    dc = defect_counters(recs)
+    L.append("## Vulnerabilities (security findings, active)\n")
     L.append(f"found {c['found']} | reproduced {c['reproduced']} | reported {c['reported']} "
              f"(in {c['libraries_reported']} libraries) | acknowledged {c['acknowledged']} | "
              f"fixed {c['fixed']} | public {c['public']}\n")
+    L.append("## Defects (reproducible bugs, no security impact)\n")
+    for sc in ("upstream", "first-party"):
+        x = dc[sc]
+        L.append(f"- {sc}: found {x['found']} | reported {x['reported']} | fixed {x['fixed']}")
+    if dc["unverified"]:
+        L.append("- unverified (excluded from the counts): " + ", ".join(dc["unverified"]))
+    if dc["not-present"]:
+        L.append("- not present at latest release (excluded): " + ", ".join(dc["not-present"]))
+    L.append("")
     if c["other"]:
         L.append(f"Not counted: {c['other']} record(s) with another disposition.\n")
     L.append("## All findings\n")
@@ -352,6 +491,8 @@ def main():
     pg.add_argument("--apply", action="store_true", help="write (default is dry-run)")
     pg.add_argument("--dry-run", action="store_true"); pg.add_argument("--no-notify", action="store_true")
     pg.add_argument("--max-age-days", type=int)
+    pg.add_argument("--show-control-output", action="store_true",
+                    help="print scrubbed test names and PASS/FAIL for the control and latest runs")
     a = ap.parse_args()
     if a.cmd in ("intake", "progress"):
         if getattr(a, "apply", False) and getattr(a, "dry_run", False):
@@ -375,7 +516,7 @@ def main():
         for dd, fid, txt in due_items(recs, a.days):
             print(dd.isoformat(), fid, txt)
     elif a.cmd == "counters":
-        for k, v in counters(recs).items(): print(f"{k}: {v}")
+        print("\n".join(counter_lines(recs)))
     elif a.cmd == "render":
         render(recs)
     elif a.cmd == "show":

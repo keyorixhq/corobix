@@ -11,11 +11,20 @@ _FUZZ_HDR = re.compile(r"^\s*go test fuzz v1")
 _LITERAL = re.compile(r'"[^"]*"|`[^`]*`|\\x[0-9a-fA-F]{2}|\[\]byte\(|string\(')
 
 
+# Short hex tokens (0xfc, 0x54) in free-form log text can describe input bytes. They are
+# kept only in stack-trace lines, where they are call arguments, addresses or offsets.
+_HEXTOK = re.compile(r"\b0x[0-9a-fA-F]{1,2}\b")
+_FRAME_FUNC = re.compile(r"^[\w./*()\[\]@-]+\(.*\)$")
+_FRAME_FILE = re.compile(r"^\t/\S+\.go:\d+( \+0x[0-9a-fA-F]+)?$")
+
+
 def scrub(text):
     """Drop lines that may contain input content and truncate the rest to 160 chars."""
     out = []
     for ln in text.splitlines():
         if _FUZZ_HDR.match(ln) or _LITERAL.search(ln):
+            continue
+        if _HEXTOK.search(ln) and not (_FRAME_FUNC.match(ln) or _FRAME_FILE.match(ln)):
             continue
         out.append(ln[:MAXLINE])
     return "\n".join(out)
