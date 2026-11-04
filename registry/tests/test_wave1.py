@@ -345,5 +345,143 @@ class WaiverChecklist(unittest.TestCase):
         self.assertEqual(rc, 2, out)
 
 
+
+TWO_GO_MOD = "module synthtwo\n\ngo 1.21\n"
+TWO_GATES = """package synthtwo
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func loadAlpha(t *testing.T) string {
+	t.Helper()
+	dir := os.Getenv("WAVE1_KNOWN_FINDINGS_DIR")
+	if dir == "" {
+		dir = filepath.Join("..", "..", "..", "crashers", "upstream-wave1", "lib-a-v1")
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "saved.txt"))
+	if err != nil {
+		t.Skip("saved input not present")
+	}
+	return string(b)
+}
+
+func loadBeta(t *testing.T) string {
+	t.Helper()
+	dir := os.Getenv("WAVE1_KNOWN_FINDINGS_DIR")
+	if dir == "" {
+		dir = filepath.Join("..", "..", "..", "crashers", "upstream-wave1", "lib-b-v2")
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "saved.txt"))
+	if err != nil {
+		t.Skip("saved input not present")
+	}
+	return string(b)
+}
+
+// Each canary must be handed ITS lib's dir: the wrong one reads the other file's content.
+func TestKnownFindingAlphaCanary(t *testing.T) {
+	if loadAlpha(t) != "alpha\\n" {
+		t.Fatal("alpha canary read the wrong dir")
+	}
+}
+
+func TestKnownFindingBetaCanary(t *testing.T) {
+	if loadBeta(t) != "beta\\n" {
+		t.Fatal("beta canary read the wrong dir")
+	}
+}
+
+func TestTwoInlineNarrow(t *testing.T) {}
+"""
+TWO_GAMMA = """package synthtwo
+
+import (
+	"os"
+	"testing"
+)
+
+// Reads the variable with no helper that names a lib dir: cannot be resolved.
+func TestKnownFindingGammaCanary(t *testing.T) {
+	if os.Getenv("WAVE1_KNOWN_FINDINGS_DIR") == "" {
+		t.Skip("none")
+	}
+}
+"""
+
+
+class TwoLibCanaries(unittest.TestCase):
+    """One package holding two libraries (like groupd: terminfo and gotenv)."""
+
+    def setUp(self):
+        self.repo = TempRepo()
+        h = os.path.join(self.repo.root, "harnesses", "upstream-wave1", "synthtwo")
+        write(os.path.join(h, "go.mod"), TWO_GO_MOD)
+        write(os.path.join(h, "gates_test.go"), TWO_GATES)
+        self.h = h
+        base = os.path.join(self.repo.root, "crashers", "upstream-wave1")
+        write(os.path.join(base, "lib-a-v1", "saved.txt"), "alpha\n")
+        write(os.path.join(base, "lib-b-v2", "saved.txt"), "beta\n")
+
+    def tearDown(self):
+        self.repo.cleanup()
+
+    def test_tests_resolve_to_their_own_lib(self):
+        tl = fz_wave1.test_libs(self.h)
+        self.assertEqual(tl["TestKnownFindingAlphaCanary"], {"lib-a-v1"})
+        self.assertEqual(tl["TestKnownFindingBetaCanary"], {"lib-b-v2"})
+        self.assertEqual(tl["TestTwoInlineNarrow"], set())
+
+    def test_each_canary_gets_its_own_dir_and_is_green(self):
+        rc, out = self.repo.fz("canaries")
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"TestKnownFindingAlphaCanary\s+input\s+PASS")
+        self.assertRegex(out, r"TestKnownFindingBetaCanary\s+input\s+PASS")
+        self.assertNotIn("more than one known-findings dir", out)
+
+    def test_one_missing_lib_skips_only_its_canary(self):
+        import shutil
+        shutil.rmtree(os.path.join(self.repo.root, "crashers", "upstream-wave1", "lib-b-v2"))
+        rc, out = self.repo.fz("canaries")
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(out, r"TestKnownFindingAlphaCanary\s+input\s+PASS")
+        self.assertRegex(out, r"TestKnownFindingBetaCanary\s+input\s+SKIP")
+        self.assertIn("missing input: upstream-wave1/synthtwo", out)
+
+    def test_unresolvable_canary_is_a_fail(self):
+        write(os.path.join(self.h, "gamma_test.go"), TWO_GAMMA)
+        rc, out = self.repo.fz("canaries")
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(out, r"TestKnownFindingGammaCanary\s+input\s+FAIL \(cannot tell")
+
+
+class IntakeWave1MultiInput(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = Wave1Fixture()
+        fx = cls.fx
+        ts = "20261104T120000Z"
+        cls.d = fx.crasher(ts, 7, hexname="0123456789abcdef")
+        fx.crasher(ts, 8, hexname="fedcba9876543210")          # second input, same dir
+        write(os.path.join(cls.d, "notes.txt"), "not a corpus file\n")
+        cls.rc, cls.out = fx.fz("intake", "--wave1", "--private-root", fx.private)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.fx.repo.cleanup()
+
+    def test_every_corpus_file_is_replayed(self):
+        self.assertEqual(self.rc, 0, self.out)
+        for name in ("0123456789abcdef", "fedcba9876543210"):
+            v = verdict_of(self.out, os.path.join(self.d, name))
+            self.assertIsNotNone(v, self.out)
+            self.assertEqual(v[0], "new", self.out)
+        self.assertIn("new 2", self.out)
+
+    def test_non_corpus_files_are_ignored(self):
+        self.assertNotIn("notes.txt", self.out)
+
 if __name__ == "__main__":
     unittest.main()

@@ -68,20 +68,27 @@ def discover(root, project=None):
                 continue
             ep = os.path.join(dp, name)
             out.append({"project": proj, "pkg": pkg, "fn": base, "name": name, "path": ep,
-                        "input": pick_input(ep)})
+                        "input": pick_input(ep), "inputs": pick_inputs(ep)})
         dns[:] = []   # entries are leaves
     return out, ignored
 
 
-def pick_input(ep):
+def pick_inputs(ep):
+    """Every candidate input in a crasher entry: the file itself, or the files of the dir
+    (16-hex names first, then the rest, each sorted; meta.txt, NOTE.md and *.log excluded)."""
     if os.path.isfile(ep):
-        return ep
+        return [ep]
     cands = sorted(n for n in os.listdir(ep)
                    if os.path.isfile(os.path.join(ep, n)) and n not in ("meta.txt", "NOTE.md")
                    and not n.endswith(".log"))
     hexed = [n for n in cands if HEX16.match(n)]
-    pick = (hexed or cands or [None])[0]
-    return os.path.join(ep, pick) if pick else None
+    return [os.path.join(ep, n) for n in hexed + [n for n in cands if n not in hexed]]
+
+
+def pick_input(ep):
+    """The first candidate (what `intake` replays); `intake --wave1` replays all of pick_inputs."""
+    ins = pick_inputs(ep)
+    return ins[0] if ins else None
 
 
 def go_module_name(mod_dir):
@@ -218,6 +225,9 @@ def run(fz, a):
             continue
         if not e["input"]:
             stats["unmapped"] += 1; unmapped.append((rel, "no input file")); continue
+        if len(e.get("inputs", [])) > 1:
+            lines.append("note       %s holds %d inputs; only the first is replayed (intake --wave1 replays"
+                         " the Go corpus files)" % (rel, len(e["inputs"])))
         h = find_harness(e["fn"], repo, a.module_dir)
         if not h:
             stats["unmapped"] += 1; unmapped.append((rel, "no harness for " + e["fn"])); continue

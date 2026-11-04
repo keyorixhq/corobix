@@ -31,7 +31,10 @@ Declared counts stay small: huge counts already have a confirmed panic in
 `harnesses/libs` `FuzzRedisDeclaredCountNoPanic`. Push names that are pub/sub
 events are not generated, because their handling on non-subscribed connections is
 a recorded finding (go-redis-1) that this target would otherwise refind on every
-run.
+run. `known_test.go` guards the exclusion: `TestKnownFindingGoRedis1Canary` replays
+the finding through the stub and fails when it stops reproducing (then drop the
+exclusion), and `TestGoRedis1ExclusionNarrow` checks the generator drops exactly
+the pub/sub names.
 
 | Oracle | Property |
 |---|---|

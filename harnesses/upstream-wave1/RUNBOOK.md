@@ -89,8 +89,12 @@ Recommendation (yours to confirm):
   are unclassified in the private crashers path).
 - pkcs8: about 129 of 1.34M executions reached the round-trip oracle; needs
   structure-aware seeds.
-- go-redis: the exclusion has no canary, so nothing turns red when upstream fixes
-  it.
+- go-redis: the pub/sub push exclusion is guarded by `TestKnownFindingGoRedis1Canary`
+  (stub replay, no saved input), which goes red when the finding stops reproducing
+  at the pinned version. There is deliberately no `WAVE1_NO_WAIVERS` switch for it:
+  the generator never emits the pub/sub names, so a crasher it produces cannot be
+  go-redis-1, and the saved input that found it predates the exclusion and replays
+  clean today (so `intake --wave1` would call it no-repro either way).
 - jsonschema-go: `$dynamicRef` and `not` edge cases untested.
 - The wave-1 harness branches were merged to main in PR #61.
 

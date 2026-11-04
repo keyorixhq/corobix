@@ -68,6 +68,45 @@ def gate_packages(repo):
     return out
 
 
+def test_libs(pkg_dir):
+    """{function name: set of lib dirs} for a package's tests, following the helper call graph:
+    a test that calls a loader whose default path names <lib-version> belongs to that lib."""
+    bodies = {}
+    for f in sorted(os.listdir(pkg_dir)):
+        if f.endswith("_test.go"):
+            with open(os.path.join(pkg_dir, f), errors="replace") as fh:
+                bodies.update(_bodies(fh.read()))
+    libs = {n: set(_LIBDIR.findall(b)) for n, b in bodies.items()}
+    changed = True
+    while changed:
+        changed = False
+        for n, b in bodies.items():
+            for r in bodies:
+                if r != n and libs[r] and not libs[r] <= libs[n] and re.search(r"\b%s\(" % re.escape(r), b):
+                    libs[n] |= libs[r]
+                    changed = True
+    return libs
+
+
+def test_groups(pkg_dir, libs, tests):
+    """([(lib dir or None, [test names])], {unresolved names}). One lib: all tests share it, as
+    before. Several: each input-reading test takes the one lib its helpers name; inline tests need
+    none; an input-reading test that names zero or several is unresolved (reported FAIL)."""
+    if len(libs) <= 1:
+        return [(libs[0] if libs else None, [n for n, _ in tests])], set()
+    tl = test_libs(pkg_dir)
+    groups, unresolved = {}, set()
+    for n, reads in tests:
+        ls = tl.get(n, set())
+        if not reads:
+            groups.setdefault(None, []).append(n)
+        elif len(ls) == 1:
+            groups.setdefault(next(iter(ls)), []).append(n)
+        else:
+            unresolved.add(n)
+    return sorted(groups.items(), key=lambda kv: kv[0] or ""), unresolved
+
+
 def known_dir(private_root, libdir):
     """Where a harness's saved inputs live under a root laid out like the repo's crashers tree."""
     return os.path.join(private_root, "crashers", "upstream-wave1", libdir)
@@ -104,29 +143,33 @@ def canaries(fz, a):
     counts = {k: {"PASS": 0, "SKIP": 0, "FAIL": 0} for k in ("input", "inline")}
     missing = []
     for pkg_dir, label, libs, tests in pkgs:
-        env = go_env()
-        if len(libs) > 1:
-            print("%-26s %-48s %-6s %s" % (label, "-", "-", "FAIL (more than one known-findings dir: %s)"
-                                           % ", ".join(libs)))
-            for _, reads in tests:
-                counts["input" if reads else "inline"]["FAIL"] += 1
-            continue
-        if libs:
-            kd = known_dir(root, libs[0])
-            env["WAVE1_KNOWN_FINDINGS_DIR"] = kd
-            if not os.path.isdir(kd):
-                missing.append((label, kd))
-        else:
-            # No saved-input loader here; still never let a test fall back into the checkout.
-            env["WAVE1_KNOWN_FINDINGS_DIR"] = root
-        names = [n for n, _ in tests]
-        res, text = run_gates(pkg_dir, names, env)
+        groups, unresolved = test_groups(pkg_dir, libs, tests)
+        res, text = {}, ""
+        for lib, names in groups:
+            env = go_env()
+            if lib:
+                kd = known_dir(root, lib)
+                env["WAVE1_KNOWN_FINDINGS_DIR"] = kd
+                if not os.path.isdir(kd) and (label, kd) not in missing:
+                    missing.append((label, kd))
+            else:
+                # No saved-input loader here; still never let a test fall back into the checkout.
+                env["WAVE1_KNOWN_FINDINGS_DIR"] = root
+            r, t = run_gates(pkg_dir, names, env)
+            res.update(r)
+            text += t + "\n"
         why = ""
-        if not res:
+        if groups and not res:
             cls = fz_scrub.classify(text)[0]
             why = " (no result: %s)" % ("build or setup failed" if cls == "harness-error" else cls)
         for n, reads in tests:
-            st, kind = res.get(n, "FAIL"), "input" if reads else "inline"
+            kind = "input" if reads else "inline"
+            if n in unresolved:
+                counts[kind]["FAIL"] += 1
+                print("%-26s %-48s %-6s %s" % (label, n, kind, "FAIL (cannot tell which known-findings dir "
+                                               "it reads: none or several of %s)" % ", ".join(libs)))
+                continue
+            st = res.get(n, "FAIL")
             counts[kind][st] += 1
             print("%-26s %-48s %-6s %s%s" % (label, n, kind, st, why if n not in res else ""))
     for label, kd in missing:
@@ -253,9 +296,26 @@ def classify_entry(repo, private_root, e, sigs, runs=fz_intake.RUNS):
     return out
 
 
+def _is_corpus_file(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read(15) == b"go test fuzz v1"
+    except OSError:
+        return False
+
+
 def wave1_entries(private_root):
+    """One entry per crasher input: a dir holding several Go corpus files is expanded so every
+    input is replayed, not just the first (the entry path then names the file)."""
     entries, _ = fz_intake.discover(os.path.join(private_root, "crashers"))
-    return entries
+    out = []
+    for e in entries:
+        ins = [p for p in e.get("inputs", []) if _is_corpus_file(p)]
+        if len(ins) > 1:
+            out.extend(dict(e, input=p, path=p) for p in ins)
+        else:
+            out.append(e)
+    return out
 
 
 def intake(fz, a):
@@ -441,9 +501,10 @@ def waiver_checklist(fz, a):
         lib_warn.append("       note: no saved input for %s in crashers/upstream-wave1/ yet; name the dir"
                         " <owner>-<repo>-<pinned version> like the others" % fn)
     if libs and lib not in libs:
-        lib_warn.append("       note: this package's loaders already read %s; WAVE1_KNOWN_FINDINGS_DIR names ONE"
-                        " dir per package, so fz.py canaries reports a package with two as FAIL. Keep the"
-                        " input under that dir or move the target to its own package." % ", ".join(libs))
+        lib_warn.append("       note: this package's loaders already read %s. fz.py canaries sets"
+                        " WAVE1_KNOWN_FINDINGS_DIR per test, from the loader helper whose default path names the"
+                        " lib dir, so give the new canary its own helper naming %s (a canary that reaches no"
+                        " lib dir, or two, is reported FAIL)." % (", ".join(libs), lib))
     gate_file = _rel(repo, os.path.join(pkg, pick_gate_file(pkg, fn)))
     canaries = [n for n, _ in gates if n.endswith("Canary")]
     rec = known_sigs(fz).get(sig)
