@@ -37,6 +37,8 @@ python3 -m unittest discover -s tests -t tests    # run from registry/
 ```
 Values for `set` are parsed as JSON, so strings need inner quotes. An empty value clears a field.
 
+`intake` finds first-party harnesses (keyorix, dashdiag crashers) in `~/proj/<project>`; override with `FZ_FIRST_PARTY_DIRS="keyorix=/path,dashdiag=/path"` or `--module-dir`.
+
 `intake` and `progress` are dry-run unless `--apply` is given. `FZ_ROOT` / `FZ_REPO` override the registry and repo roots (used by the tests).
 
 ### intake

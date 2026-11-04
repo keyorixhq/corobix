@@ -119,6 +119,19 @@ class IntakeIntegration(unittest.TestCase):
         self.assertIn("unmapped 1", out)
         self.assertEqual(self.repo.records(), {})
 
+    def test_first_party_harness_found_in_project_checkout(self):
+        fp = os.path.join(self.repo.root, "elsewhere", "fpmod")   # outside harnesses/
+        write(os.path.join(fp, "go.mod"), GO_MOD)
+        write(os.path.join(fp, "lib", "lib.go"), LIB)
+        write(os.path.join(fp, "fp_test.go"), FUZZ.replace("FuzzTiny", "FuzzFirstParty"))
+        d = os.path.join(self.repo.root, "crashers", "fpproj", "pkg", "FuzzFirstParty", NAME1)
+        write(os.path.join(d, NAME1), corpus_file(7))
+        rc, out = self.repo.fz("intake", "--no-notify")
+        self.assertIn("unmapped 1", out)   # nothing maps the project yet
+        rc, out = self.repo.fz("intake", "--no-notify", FZ_FIRST_PARTY_DIRS="fpproj=" + fp)
+        self.assertIn("new 1", out)
+        self.assertIn("unmapped 0", out)
+
     def test_ignored_project_is_untouched(self):
         write(os.path.join(self.repo.root, "crashers", "upstream-wave1", "FuzzTiny", NAME1, NAME1), corpus_file(7))
         rc, out = self.repo.fz("intake", "--apply", "--no-notify")

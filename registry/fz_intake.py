@@ -100,6 +100,21 @@ def go_module_name(mod_dir):
         return ""
 
 
+def first_party_dirs():
+    """project -> checkout holding that project's own Fuzz targets. FZ_FIRST_PARTY_DIRS=
+    "keyorix=/path,dashdiag=/path" overrides; the defaults are ~/proj/keyorix and ~/proj/dashdiag."""
+    out = {}
+    for p in ("keyorix", "dashdiag"):
+        d = os.path.expanduser("~/proj/" + p)
+        if os.path.isdir(d):
+            out[p] = d
+    for part in os.environ.get("FZ_FIRST_PARTY_DIRS", "").split(","):
+        k, sep, v = part.partition("=")
+        if sep and k.strip():
+            out[k.strip()] = os.path.expanduser(v.strip())
+    return out
+
+
 def find_harness(fn, repo, module_dir=None):
     """Find the module dir + package dir declaring `func <fn>(`. Returns dict or None."""
     pat = re.compile(r"^func %s\(" % re.escape(fn), re.M)
@@ -217,6 +232,7 @@ def run(fz, a):
              "handled": 0, "ignored": len(ignored)}
     unmapped = []
     lines = []
+    fpd = first_party_dirs()
     for e in entries:
         rel = relpath(repo, e["path"])
         if rel in cidx:
@@ -229,6 +245,9 @@ def run(fz, a):
             lines.append("note       %s holds %d inputs; only the first is replayed (intake --wave1 replays"
                          " the Go corpus files)" % (rel, len(e["inputs"])))
         h = find_harness(e["fn"], repo, a.module_dir)
+        if not h and not a.module_dir and e["project"] in fpd:
+            # first-party targets live in the project's own checkout, not in harnesses/
+            h = find_harness(e["fn"], repo, fpd[e["project"]])
         if not h:
             stats["unmapped"] += 1; unmapped.append((rel, "no harness for " + e["fn"])); continue
         res = replay(h, e["fn"], e)
