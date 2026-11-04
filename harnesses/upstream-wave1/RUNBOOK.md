@@ -1,0 +1,125 @@
+# Wave-1 upstream fuzzing: runbook
+
+Scope: 18 fuzz targets in 11 modules (10 under this directory plus the cellbuf
+target in `../dashdiag-libs`), against third-party libraries at the versions
+Keyorix and DashDiag pin. Entry point: `./run-wave.sh`.
+
+## Run it
+
+    ./run-wave.sh --dry-run                 # prints the sizing and the plan
+    ./run-wave.sh --fuzztime 5m             # smoke: every target once
+    ./run-wave.sh --fuzztime 2h --rounds 3  # campaign
+
+Needs Go 1.27.3 (`GOTOOLCHAIN=local` is the default). `check-pins.sh` runs first
+and aborts if a harness builds different dependency versions than the consumer
+binary; `--no-pins` skips it (do not, except to debug the check itself).
+
+## Sizing
+
+The script reads the core count and free memory, prints what it chose, and runs
+`jobs` targets at once with `parallel` workers each:
+
+- `reserve` = 2 cores when the machine has 8 or more, else 1
+- `parallel` = 2 (what the wave-1 sanity runs used)
+- `jobs` = (cores - reserve) / parallel, capped by free memory / 1500 MB
+
+Every number is an override flag. The 1500 MB figure is a guess; no wave-1 target
+has had its peak memory measured. The Mac smoke run of 2026-11-04 is the only
+data (see "Measured" below). **Nothing has been measured on PVE.**
+
+## Where failing inputs go
+
+A failing input is an undisclosed third-party reproducer. The script moves it to
+`<private>/crashers/<module>/<Func>/<UTC time>/` and writes all logs to
+`<private>/runs/<run id>/`. It prints counts and result words only, never log
+lines. `<private>` defaults to `~/proj/fuzz-upstream-wave1/private` and the
+script refuses a path inside the fuzz-corpus checkout. Triage with
+`registry/fz.py intake`; a hand-copy into `crashers/upstream-wave1/<lib>/` is the
+only way an input reaches the repo tree, and it stays uncommitted.
+
+Result words: `PASS`; `CRASHER(n)`; `ERROR(...)` means the run failed with no
+input to show (build or harness problem): read that log before trusting any
+`PASS` from the same run.
+
+## Known-finding gates (read before believing a PASS)
+
+Each waiver has a canary that fails when the bug stops reproducing. **Canaries
+read their input from the private crashers tree and skip when it is absent.**
+They look in `../../../crashers/upstream-wave1/<lib-version>/` relative to the
+harness, or in `WAVE1_KNOWN_FINDINGS_DIR`. A checkout without that tree (a git
+worktree, a PVE copy, a cloud container) skips them, which leaves every waiver
+unguarded. Copy the tree over, or point the variable at it, and look for SKIP in
+the canary tests.
+
+Parked oracles, off by default: `WAVE1_CELLBUF_WIDTH=1` (cellbuf WIDTH),
+`WAVE1_CELLBUF_ESCAPES=1` (cellbuf ESCAPES, parked 2026-11-04 after the sixth
+shape of the x/ansi family in one day), `WAVE1_GOTENV_ROUNDTRIP=1` (gotenv round trip). Other `WAVE1_*` variables are
+diagnostics and replay inputs; each harness README says which.
+
+## Placement: PVE or cloud
+
+Recommendation (yours to confirm):
+
+- **PVE or the Mac for anything that can produce a crasher.** The reproducers are
+  undisclosed; they should be created and stay on machines you control. A cloud
+  container is ephemeral, and anything a crasher run leaves there has to be
+  fetched back or lost.
+- **Long campaigns on PVE**, on a VM with a fixed core count and nothing else
+  timing-sensitive on it. Do not use `pve01` while the mutation speed study runs
+  (the janitors stop 2026-11-10 00:00Z), and keep off hosts reserved by another
+  session.
+- **The cloud container only** for work that touches no crasher: reading
+  reports, building tables, running `fz.py check`.
+- **Not decided:** whether a 24 h campaign is worth a VM before the harness gaps
+  below are closed.
+
+## Known gaps (the PASS in a smoke run does not cover these)
+
+- cellbuf: harness incomplete, unclassified WIDTH/CONTENT inputs remain, and the
+  ESCAPES oracle is parked (several known shapes waived with canaries; the rest
+  are unclassified in the private crashers path).
+- pkcs8: about 129 of 1.34M executions reached the round-trip oracle; needs
+  structure-aware seeds.
+- go-redis: the exclusion has no canary, so nothing turns red when upstream fixes
+  it.
+- jsonschema-go: `$dynamicRef` and `not` edge cases untested.
+- The wave-1 harness branches are local to the Mac worktree
+  `~/proj/fuzz-corpus/.wt/upstream-wave1`; they were never pushed.
+
+## Measured
+
+See the table appended below after each smoke run.
+
+### Mac smoke, 2026-11-04 (MacBook, 10 cores, 24 GB; about 6 GB free during the run)
+
+Sizing chosen: reserve 2, parallel 2, jobs 3 (forced; the formula gave 4), fuzztime 5m, 18 targets, finished in about 30 min wall. Other sessions were using the machine. Executions are per target in 5 minutes with 2 workers, so they say nothing about PVE speed.
+
+| Module | Target | Execs | Result |
+|---|---|---|---|
+| cbor | FuzzCBORWebAuthnModeAny | 1,851,560 | PASS |
+| cbor | FuzzCBORWebAuthnTyped | 1,869,214 | PASS |
+| dashdiag-libs | FuzzCellbufWrapProperties | 144,222 | CRASHER(1) |
+| gomail | FuzzGoMailHostileSMTPServer | 224,451 | PASS |
+| goxmldsig | FuzzXMLDSigGeneratedContentMutation | 236,085 | PASS |
+| goxmldsig | FuzzXMLDSigSignedContentMutation | 2,445,220 | PASS |
+| groupd | FuzzGotenv | 207,800 | PASS |
+| groupd | FuzzTerminfoDecode | 203,812 | PASS |
+| groupd | FuzzTerminfoPrintf | 462,096 | CRASHER(1) |
+| jsonschema | FuzzGoogleJSONSchemaResolveValidate | 204,023 | CRASHER(1) |
+| jsonschema | FuzzJSONSchemaDifferential | 843,411 | PASS |
+| jsonschema | FuzzJSONSchemaV6CompileValidate | 1,178,268 | PASS |
+| mongoscram | FuzzMongoSCRAMHostileServer | 621,464 | PASS |
+| mongoscram | FuzzSASLprepIdempotent | 1,600,157 | PASS |
+| pkcs8 | FuzzPKCS8 | 3,652,386 | PASS |
+| redis | FuzzRedisRESP3TypedHelpers | 70,912 | PASS |
+| uritemplate | FuzzURITemplate | 517,242 | CRASHER(1) |
+| yaml | FuzzYAMLv3FamilyDifferential | 892,793 | PASS |
+
+All four CRASHER rows were triaged on 2026-11-04 (registry KFZ-2026-021 note,
+-028 note, -033 note, -035). Each now has a narrow waiver and a canary in the
+harness, and a 4 minute rerun of the three non-cellbuf targets passed (terminfo
+Printf 2.36M, jsonschema 526K, uritemplate 387K executions). The jsonschema row
+was a worker killed during minimization: the engine saved a pre-minimization
+input that replays clean; the real input is a root `$ref` of `//`, now caught by
+the loop check. cellbuf kept producing new shapes of one family, so its ESCAPES
+oracle is parked by default (see above).

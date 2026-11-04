@@ -1,0 +1,5 @@
+# go test -fuzz writes failing inputs to <harness>/testdata/fuzz/<Func>/.
+# Those are undisclosed third-party crash reproducers: they are moved to
+# crashers/upstream-wave1/<module>/<Func>/<ts>/ (private) and must never be
+# committed next to the harness.
+**/testdata/fuzz/
