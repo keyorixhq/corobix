@@ -139,7 +139,7 @@ func FuzzGoogleJSONSchemaResolveValidate(f *testing.F) {
 		if len(schema)+len(instance) > maxInput {
 			return
 		}
-		if !googleAllowed(schema) { // known finding jsonschema-go-1, see loopcheck_test.go
+		if !waiversOff() && !googleAllowed(schema) { // known finding jsonschema-go-1, see loopcheck_test.go
 			return
 		}
 		var c1, v1, c2, v2, ok1, ok2 bool

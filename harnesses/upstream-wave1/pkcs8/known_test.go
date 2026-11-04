@@ -26,7 +26,7 @@ import (
 func parseWaivingKnown(der, pwd []byte) (key interface{}, err error, waived bool) {
 	defer func() {
 		if r := recover(); r != nil {
-			if isKnownCBCPanic(fmt.Sprint(r), string(debug.Stack())) {
+			if !waiversOff() && isKnownCBCPanic(fmt.Sprint(r), string(debug.Stack())) {
 				waived = true
 				return
 			}

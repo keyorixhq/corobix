@@ -117,7 +117,7 @@ func run(tmplStr, val, uri string) (o outcome, ok bool) {
 	if err != nil {
 		return o, false
 	}
-	skipMatch := maxPrefix(tmplStr) > matchPrefixCap
+	skipMatch := !waiversOff() && maxPrefix(tmplStr) > matchPrefixCap
 	if skipMatch {
 		reach('M')
 	} else {
@@ -254,7 +254,7 @@ func FuzzURITemplate(f *testing.F) {
 		}
 		v := check(o)
 		if v == "DIFF" {
-			if w := diffWaivedFor(tmplStr, o); w != 0 {
+			if w := diffWaivedFor(tmplStr, o); w != 0 && !waiversOff() {
 				reach(w) // 'X' uritemplate-2, 'Y' uritemplate-3, 'Z' uritemplate-4
 				return
 			}

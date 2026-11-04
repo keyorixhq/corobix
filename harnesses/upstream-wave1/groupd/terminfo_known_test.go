@@ -32,7 +32,7 @@ import (
 func decodeWaivingKnown(buf []byte) (ti *terminfo.Terminfo, err error, waived byte) {
 	defer func() {
 		if r := recover(); r != nil {
-			if waived = classifyKnownDecodePanic(fmt.Sprint(r), string(debug.Stack())); waived != 0 {
+			if waived = classifyKnownDecodePanic(fmt.Sprint(r), string(debug.Stack())); waived != 0 && !waiversOff() {
 				return
 			}
 			panic(r)

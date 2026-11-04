@@ -28,6 +28,10 @@ python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attac
 python3 fz.py intake --mark-false-positive crashers/<project>/<...> --reason TEXT [--apply]
 python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --reason TEXT [--apply]
 python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
+python3 fz.py canaries [--inputs-root CHECKOUT]   # wave-1 known-finding gates; exit 0 required
+python3 fz.py intake --wave1 [--private-root P]   # classify private wave-1 crashers (report only)
+python3 fz.py shapes [--since 24h] [--private-root P]   # new signatures per wave-1 target (advisory)
+python3 fz.py waiver-checklist <module> <Func> <signature>   # the five artifacts a wave-1 waiver needs
 python3 -m unittest discover -s tests -t tests    # run from registry/
 ```
 Values for `set` are parsed as JSON, so strings need inner quotes. An empty value clears a field.
@@ -46,6 +50,25 @@ For each crasher dir not yet in `index/crashers.json` (children of any `Fuzz*` d
 `--attach ID` links new-signature crashers to an existing record instead of creating one (use for defects already tracked).
 
 `--mark-handled CRASHER_DIR_OR_GLOB --ref TEXT --reason TEXT [--apply]` (dry-run by default) records crasher dirs that were fixed or triaged elsewhere (ledger row, PR) without replaying them. It creates one `handled-elsewhere` record per (project, Fuzz function) group and adds the dirs to `index/crashers.json`, so later intake runs count them as `handled` instead of `unmapped`. The argument is a repo-relative dir or an `fnmatch` glob (an entry matches if it or any ancestor dir does); already-known dirs are skipped. With `--attach ID` (and no `--ref`) the dirs are linked to that existing record instead, with a note carrying your `--reason` (state there whether it was replayed). The tool itself never replays in this mode. Only paths, the ref and the reason are stored, never input bytes.
+
+### Wave-1 triage (fz_wave1.py, report only)
+Nothing in this section writes the registry or uses the network. Every line of subprocess output goes through `fz_scrub` and only names, classes and signatures are printed.
+
+`canaries [--inputs-root CHECKOUT]`: runs every `Test*Canary*` / `Test*Narrow*` test (plus `TestLoopCheckFlagsKnownLoops`) in `harnesses/upstream-wave1/**` and `harnesses/dashdiag-libs` with `go test -v`. `WAVE1_KNOWN_FINDINGS_DIR` is set per package to `<inputs-root>/crashers/upstream-wave1/<lib-version>`, where `<lib-version>` is the default path in that harness's own loader. The default root is this checkout, where the inputs are committed. Prints one line per test (module, name, `input` or `inline`, PASS/SKIP/FAIL). `inline` tests never read a file. Exits 1 on any SKIP, FAIL or missing input dir.
+
+`intake --wave1 [--private-root P]` (default `~/proj/fuzz-upstream-wave1/private`, the raw run layout `crashers/<module>/<Func>/<ts>/`, not the `--inputs-root` tree): runs `harnesses/upstream-wave1/check-pins.sh` first and refuses (exit 2) on a mismatch. Each crasher is mapped to `harnesses/upstream-wave1/<module>` or `harnesses/<module>` and replayed with the same replay/classify/signature path as `intake` (3 runs, `GOPROXY=off`). One line per signature, then the crasher dirs:
+- `new`: fails 3/3 and the signature is in no record (`index/signatures.json` or a record's `signature`).
+- `known-record`: fails 3/3 and the signature belongs to a record (its id is printed).
+- `known-waived`: clean with the waivers, fails with `WAVE1_NO_WAIVERS=1` (the switch every waiver call site in the wave-1 harnesses honours; parked oracles stay parked). The signature is taken from the waivers-off failure.
+- `pre-minimization-artifact`: the first replay is clean AND the run log (`runs/*/<module>.<Func>.<ts>.log`) says the worker was killed during minimization. The saved input is the pre-minimization one, so the real input must be rebuilt by hand.
+- `flaky`: 1-2 of 3 replays fail.
+- `no-repro`: clean with and without waivers (fixed, behind a parked oracle such as `WAVE1_CELLBUF_ESCAPES`, or not reproducible).
+- `unmapped`: no input file, no harness, or a harness/build error.
+`--apply` is rejected: nothing is written.
+
+`shapes [--since 24h] [--private-root P]` (advisory): classifies the crashers whose `<ts>` dir (UTC) falls in the window exactly as `intake --wave1` does, then prints per (module, Func) the number of distinct `new` signatures (split by class, which includes the subtype, e.g. `panic-index-slice-out-of-range`) and the counts of the other verdicts. `PARK-CANDIDATE` is printed when one target has 3 or more new signatures of one class in the window: a hint to park that oracle (as cellbuf ESCAPES and WIDTH were) instead of adding waivers. It never parks anything itself. `--since` takes N then `m`, `h` or `d`.
+
+`waiver-checklist <module> <Func> <signature>`: prints a checklist of the five artifacts every waiver needs, with real file and test names from the harness: (1) the narrow predicate in the file that declares `<Func>`, called as `!waiversOff() && <shape>(...)`; (2) a `Test<Shape>Narrow` narrowness test; (3) a `TestKnownFinding<Lib><N>Canary` reading the saved input from `crashers/upstream-wave1/<lib-version>/<Func>/<ts>/` (the lib dir is the one that already holds inputs for `<Func>`); (4) the registry record (`fz.py set` on the record that owns the signature, or `fz.py new` + `set`); (5) the progression test in `crashers/upstream-wave1/<lib-version>/progress/`, plus the `fz.py set ... progression=` command. Placeholders mark every human decision. It generates no Go code (how narrow a waiver is stays a human judgment), writes nothing and prints no bytes.
 
 ### progress
 For each active record with a `progression` block:

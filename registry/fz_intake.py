@@ -120,14 +120,33 @@ def go_env():
     return env
 
 
-def replay(h, fn, entry, runs=RUNS, timeout=120):
+_REL_REPLACE = re.compile(r"(=>\s*)(\.\.?/\S*)")
+
+
+def absolutize_replaces(src_mod, dst_mod):
+    """A relative `replace x => ../y` in the copied go.mod points nowhere from the temp
+    dir; make it absolute against the original module dir."""
+    p = os.path.join(dst_mod, "go.mod")
+    try:
+        with open(p) as f:
+            s = f.read()
+    except OSError:
+        return
+    t = _REL_REPLACE.sub(lambda m: m.group(1) + os.path.normpath(os.path.join(src_mod, m.group(2))), s)
+    if t != s:
+        with open(p, "w") as f:
+            f.write(t)
+
+
+def replay(h, fn, entry, runs=RUNS, timeout=120, env=None):
     """Replay one input `runs` times in a temp copy of the harness module.
-    Returns list of (failed: bool, scrubbed_output)."""
+    Returns list of (failed: bool, scrubbed_output). `env` defaults to go_env()."""
     tmp = tempfile.mkdtemp(prefix="fz-intake-")
     try:
         dst = os.path.join(tmp, "mod")
         shutil.copytree(h["module_dir"], dst, symlinks=True,
                         ignore=shutil.ignore_patterns(".git", ".scratch"))
+        absolutize_replaces(h["module_dir"], dst)
         rel_pkg = os.path.relpath(h["pkg_dir"], h["module_dir"])
         pkg = os.path.normpath(os.path.join(dst, rel_pkg))
         cdir = os.path.join(pkg, "testdata", "fuzz", fn)
@@ -139,7 +158,7 @@ def replay(h, fn, entry, runs=RUNS, timeout=120):
             try:
                 p = subprocess.run(["go", "test", "-count=1", "-timeout", "%ds" % timeout,
                                     "-run", "^%s$/^%s$" % (re.escape(fn), re.escape(sub)), "."],
-                                   cwd=pkg, env=go_env(), capture_output=True, text=True,
+                                   cwd=pkg, env=env or go_env(), capture_output=True, text=True,
                                    errors="replace", timeout=timeout + 60)
                 res.append((p.returncode != 0, fz_scrub.scrub(p.stdout + "\n" + p.stderr)))
             except subprocess.TimeoutExpired:

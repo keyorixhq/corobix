@@ -91,11 +91,11 @@ func FuzzGotenv(f *testing.F) {
 			gotenvReach('P')
 			return
 		}
-		if envHasDollar(strict) {
+		if !waiversOff() && envHasDollar(strict) {
 			gotenvReach('D') // ROUNDTRIP waived: known finding gotenv-1
 			return
 		}
-		if envHasUnquotableRune(strict) {
+		if !waiversOff() && envHasUnquotableRune(strict) {
 			gotenvReach('Q') // ROUNDTRIP waived: known finding gotenv-2
 			return
 		}
@@ -309,7 +309,7 @@ func FuzzTerminfoDecode(f *testing.F) {
 		}
 		guarded(t, "terminfo.Printf", len(buf), func() {
 			for i, s := range ti.Strings {
-				if dsVarOutOfRange(s) {
+				if !waiversOff() && dsVarOutOfRange(s) {
 					terminfoReach('V') // known finding terminfo-2 (stale pin)
 					continue
 				}
@@ -317,11 +317,11 @@ func FuzzTerminfoDecode(f *testing.F) {
 				_ = ti.Printf(i)
 				_ = ti.Printf(i, -1, 0, 1<<20, "s")
 			}
-			if !dsVarOutOfRange(ti.Strings[terminfo.SetAForeground]) && !dsVarOutOfRange(ti.Strings[terminfo.SetABackground]) &&
+			if waiversOff() || !dsVarOutOfRange(ti.Strings[terminfo.SetAForeground]) && !dsVarOutOfRange(ti.Strings[terminfo.SetABackground]) &&
 				!dsVarOutOfRange(ti.Strings[terminfo.ExitAttributeMode]) {
 				_ = ti.Colorf(1, 2, "x")
 			}
-			if !dsVarOutOfRange(ti.Strings[terminfo.CursorAddress]) {
+			if waiversOff() || !dsVarOutOfRange(ti.Strings[terminfo.CursorAddress]) {
 				_ = ti.Goto(3, 4)
 			}
 		})
@@ -339,11 +339,11 @@ func FuzzTerminfoPrintf(f *testing.F) {
 		if len(prog) > 1024 {
 			return
 		}
-		if dsVarOutOfRange(prog) {
+		if !waiversOff() && dsVarOutOfRange(prog) {
 			terminfoReach('V') // known finding terminfo-2 (stale pin)
 			return
 		}
-		if hugeWidthDirective(prog) {
+		if !waiversOff() && hugeWidthDirective(prog) {
 			terminfoReach('W') // known finding terminfo-4 (width amplification)
 			return
 		}

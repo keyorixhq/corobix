@@ -7,6 +7,7 @@ only the PRIVATE PATH of the reproducer.
 
 Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
+          | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
 """
 import argparse, datetime as dt, glob, json, os, re, sys
 
@@ -496,6 +497,10 @@ def main():
     it.add_argument("--ref", help="ledger row text or PR number for --mark-handled")
     it.add_argument("--attach", metavar="ID",
                     help="link new-signature crashers to this existing record instead of creating one")
+    it.add_argument("--wave1", action="store_true",
+                    help="report only: classify the private wave-1 crashers (new / known-record / known-waived ...)")
+    it.add_argument("--private-root", help="--wave1 only: private tree with crashers/<module>/<Func>/<ts>/ "
+                                           "(default ~/proj/fuzz-upstream-wave1/private)")
     pg = sp.add_parser("progress", help="check records against the latest upstream version")
     pg.add_argument("--id"); pg.add_argument("--all", action="store_true")
     pg.add_argument("--apply", action="store_true", help="write (default is dry-run)")
@@ -503,7 +508,29 @@ def main():
     pg.add_argument("--max-age-days", type=int)
     pg.add_argument("--show-control-output", action="store_true",
                     help="print scrubbed test names and PASS/FAIL for the control and latest runs")
+    cn = sp.add_parser("canaries", help="run every wave-1 canary and narrowness test; non-zero on any SKIP/FAIL")
+    cn.add_argument("--inputs-root", help="checkout holding crashers/upstream-wave1/<lib-version>/ "
+                                          "(default: this fuzz-corpus checkout)")
+    shp = sp.add_parser("shapes", help="advisory: new signatures per wave-1 target in a window; PARK-CANDIDATE at 3+")
+    shp.add_argument("--since", default="24h", help="window: N then m, h or d (default 24h)")
+    shp.add_argument("--private-root", help="private tree (default ~/proj/fuzz-upstream-wave1/private)")
+    wc = sp.add_parser("waiver-checklist", help="print the five artifacts a wave-1 waiver needs")
+    wc.add_argument("module", help="private-tree module name, e.g. groupd or dashdiag-libs")
+    wc.add_argument("func", help="Fuzz function"); wc.add_argument("signature", help="12-hex signature")
     a = ap.parse_args()
+    if a.cmd in ("shapes", "waiver-checklist"):
+        import fz_wave1
+        sys.exit(fz_wave1.run(sys.modules[__name__], a))
+    if a.cmd == "intake" and (a.wave1 or a.private_root):
+        if not a.wave1:
+            ap.error("--private-root needs --wave1")
+        if a.apply:
+            ap.error("--wave1 is report only; --apply is not supported")
+        import fz_wave1
+        sys.exit(fz_wave1.run(sys.modules[__name__], a))
+    if a.cmd == "canaries":
+        import fz_wave1
+        sys.exit(fz_wave1.run(sys.modules[__name__], a))
     if a.cmd in ("intake", "progress"):
         if getattr(a, "apply", False) and getattr(a, "dry_run", False):
             ap.error("--apply and --dry-run are mutually exclusive")

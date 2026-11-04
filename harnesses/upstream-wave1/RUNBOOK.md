@@ -44,12 +44,19 @@ input to show (build or harness problem): read that log before trusting any
 ## Known-finding gates (read before believing a PASS)
 
 Each waiver has a canary that fails when the bug stops reproducing. **Canaries
-read their input from the private crashers tree and skip when it is absent.**
-They look in `../../../crashers/upstream-wave1/<lib-version>/` relative to the
-harness, or in `WAVE1_KNOWN_FINDINGS_DIR`. A checkout without that tree (a git
-worktree, a PVE copy, a cloud container) skips them, which leaves every waiver
-unguarded. Copy the tree over, or point the variable at it, and look for SKIP in
-the canary tests.
+that read a saved input skip when it is absent, which leaves their waiver
+unguarded.** They look in `crashers/upstream-wave1/<lib-version>/` of the
+fuzz-corpus checkout (relative to the harness), or in `WAVE1_KNOWN_FINDINGS_DIR`
+(that one `<lib-version>` directory, not a root). The inputs are committed
+(PR #60), so any checkout works as long as it is at a commit that includes that
+tree.
+
+Run `python3 registry/fz.py canaries` and require exit 0. It runs every
+`Test*Canary*` and `Test*Narrow*` test (plus `TestLoopCheckFlagsKnownLoops`) in
+the wave-1 harnesses with `WAVE1_KNOWN_FINDINGS_DIR` set per package from
+`--inputs-root` (default: the checkout), prints one line per test (`input` or
+`inline`, then PASS/SKIP/FAIL), and exits non-zero on any SKIP, FAIL or missing
+input directory. `inline` tests never read a file, so they pass on any root.
 
 Parked oracles, off by default: `WAVE1_CELLBUF_WIDTH=1` (cellbuf WIDTH),
 `WAVE1_CELLBUF_ESCAPES=1` (cellbuf ESCAPES, parked 2026-11-04 after the sixth
@@ -83,8 +90,7 @@ Recommendation (yours to confirm):
 - go-redis: the exclusion has no canary, so nothing turns red when upstream fixes
   it.
 - jsonschema-go: `$dynamicRef` and `not` edge cases untested.
-- The wave-1 harness branches are local to the Mac worktree
-  `~/proj/fuzz-corpus/.wt/upstream-wave1`; they were never pushed.
+- The wave-1 harness branches were merged to main in PR #61.
 
 ## Measured
 

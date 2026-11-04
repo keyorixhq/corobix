@@ -332,9 +332,9 @@ func FuzzCellbufWrapProperties(f *testing.F) {
 		}
 		bpSet := wrapBreakpoints[int(bp)%len(wrapBreakpoints)]
 		switch {
-		case hasRawC1(in):
+		case !waiversOff() && hasRawC1(in):
 			cellbufReach('C') // WIDTH waived: known finding cellbuf-1
-		case spaceBeforeBreakpoint(in, bpSet):
+		case !waiversOff() && spaceBeforeBreakpoint(in, bpSet):
 			cellbufReach('S') // WIDTH waived: known finding cellbuf-2
 		case os.Getenv("WAVE1_CELLBUF_WIDTH") != "1":
 			// WIDTH is PARKED (time-box decision 2026-11-04): after cellbuf-1/2
@@ -355,13 +355,13 @@ func FuzzCellbufWrapProperties(f *testing.F) {
 		}
 		visIn, brokenIn := scanEscapes(in)
 		visOut, brokenOut := scanEscapes(out)
-		if csiParamAfterIntermediate(in) {
+		if !waiversOff() && csiParamAfterIntermediate(in) {
 			cellbufReach('I') // ESCAPES waived: known finding cellbuf-3
-		} else if csiContainsC0(in) {
+		} else if !waiversOff() && csiContainsC0(in) {
 			cellbufReach('J') // ESCAPES waived: cellbuf-3 variant (C0 inside CSI)
-		} else if escThenC0(in) {
+		} else if !waiversOff() && escThenC0(in) {
 			cellbufReach('K') // ESCAPES waived: cellbuf-3 variant (ESC then C0)
-		} else if c0InStringSeq(in) {
+		} else if !waiversOff() && c0InStringSeq(in) {
 			cellbufReach('L') // ESCAPES waived: cellbuf-3 variant (C0 inside a string sequence)
 		} else if os.Getenv("WAVE1_CELLBUF_ESCAPES") != "1" {
 			// ESCAPES is PARKED (decision 2026-11-04, as WIDTH is): the sixth
