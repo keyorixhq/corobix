@@ -34,8 +34,10 @@ A failing input is an undisclosed third-party reproducer. The script moves it to
 `<private>/runs/<run id>/`. It prints counts and result words only, never log
 lines. `<private>` defaults to `~/proj/fuzz-upstream-wave1/private` and the
 script refuses a path inside the fuzz-corpus checkout. Triage with
-`registry/fz.py intake`; a hand-copy into `crashers/upstream-wave1/<lib>/` is the
-only way an input reaches the repo tree, and it stays uncommitted.
+`registry/fz.py intake --wave1`. Saved inputs that waivers and canaries depend on
+live under `crashers/upstream-wave1/<lib>/` and are committed to this private repo
+(PR #60), because canaries need them in every checkout. Never push that tree to a
+public repo or fork, and never attach it to a message, issue or artifact.
 
 Result words: `PASS`; `CRASHER(n)`; `ERROR(...)` means the run failed with no
 input to show (build or harness problem): read that log before trusting any
