@@ -17,7 +17,8 @@ VIEW = os.path.join(ROOT, "VIEW.md")
 IDIR = os.path.join(ROOT, "index")
 STALE_PROGRESSION_DAYS = 14
 UNREPORTED_DEFECT_DAYS = 14
-DISPOSITIONS = ["active", "not-reportable", "withdrawn", "duplicate", "false-positive"]
+DISPOSITIONS = ["active", "not-reportable", "withdrawn", "duplicate", "false-positive",
+                "handled-elsewhere"]
 DATE_KEYS = ["found", "reproduced", "reported", "acknowledged", "fixed"]
 WINDOW_DAYS = 90
 ALLOWED_REPRO = ("fuzz-repro/", "crashers/", "registry/", "upstream", "pkcs7-fuzz", "harnesses/")
@@ -145,6 +146,11 @@ def check(recs):
             errs.append(f"{fid}: security:false requires a note (security_note or notes) saying why there is no security impact")
         if r.get("disposition") == "false-positive" and not (r.get("notes") or "").strip():
             errs.append(f"{fid}: false-positive requires a note")
+        if r.get("disposition") == "handled-elsewhere":
+            if not str(r.get("ref") or "").strip():
+                errs.append(f"{fid}: handled-elsewhere requires a ref (ledger row text or PR number)")
+            if not (r.get("notes") or "").strip():
+                errs.append(f"{fid}: handled-elsewhere requires a note")
         sig = r.get("signature")
         if sig is not None and not re.fullmatch(r"[0-9a-f]{12}", str(sig)):
             errs.append(f"{fid}: signature must be 12 lowercase hex characters")
@@ -484,6 +490,10 @@ def main():
     it.add_argument("--apply", action="store_true", help="write (default is dry-run)")
     it.add_argument("--dry-run", action="store_true"); it.add_argument("--no-notify", action="store_true")
     it.add_argument("--mark-false-positive", metavar="CRASHER_DIR"); it.add_argument("--reason")
+    it.add_argument("--mark-handled", metavar="CRASHER_DIR_OR_GLOB",
+                    help="record dirs as handled elsewhere (one record per Fuzz function); needs --ref and --reason. "
+                         "With --attach ID: link to that existing record instead, without replay")
+    it.add_argument("--ref", help="ledger row text or PR number for --mark-handled")
     it.add_argument("--attach", metavar="ID",
                     help="link new-signature crashers to this existing record instead of creating one")
     pg = sp.add_parser("progress", help="check records against the latest upstream version")

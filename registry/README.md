@@ -6,7 +6,7 @@ One JSON file per finding in `findings/` (`KFZ-<year>-<nnn>.json`). This is the 
 1. Dates are the truth. Stage, deadline and counters are derived, never typed by hand.
 2. **NEVER STORE CRASH BYTES.** No payloads, minimized inputs or byte/string literals in a record, note, commit, log excerpt or message. Store only the PRIVATE PATH of the reproducer (`repro.private_path`), hashes, failure class, function names and pass/fail. `intake` and `progress` filter all `go test` output (`fz_scrub.py`): lines starting with `go test fuzz v1` and lines with quoted literals are dropped, the rest truncated to 160 characters, and only ids, versions and results are printed.
 3. One record per distinct defect. Duplicate reports of the same defect get `disposition: duplicate`.
-4. Disposition: `active` (counted), `not-reportable` (e.g. maintainer already fixed it before we found it), `withdrawn`, `duplicate`, `false-positive` (stale or noise crasher; requires a note). Only `active` records are counted.
+4. Disposition: `active` (counted), `not-reportable` (e.g. maintainer already fixed it before we found it), `withdrawn`, `duplicate`, `false-positive` (stale or noise crasher; requires a note), `handled-elsewhere` (fixed or triaged outside the registry; requires `ref`, a ledger row text or PR number, and a note; counted nowhere). Only `active` records are counted.
 5. "Public" means a public proof exists (`public_proof` URLs): a published advisory, a vulndb issue, a CVE. A private advisory is not public.
 6. Disclosure clock: 90 days from `dates.reported`, counted conservatively from the report date even though the window is meant to start at acknowledgement. Override with `deadline_override`. No deadline once public or fixed.
 
@@ -26,6 +26,7 @@ python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
 python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attach ID] [--apply] [--no-notify]
 python3 fz.py intake --mark-false-positive crashers/<project>/<...> --reason TEXT [--apply]
+python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --reason TEXT [--apply]
 python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
 python3 -m unittest discover -s tests -t tests    # run from registry/
 ```
@@ -43,6 +44,8 @@ For each crasher dir not yet in `index/crashers.json` (children of any `Fuzz*` d
 6. A neutral one-line summary is printed per new record (and POSTed to `$NTFY_TOPIC` with `--apply`). Never any input content.
 
 `--attach ID` links new-signature crashers to an existing record instead of creating one (use for defects already tracked).
+
+`--mark-handled CRASHER_DIR_OR_GLOB --ref TEXT --reason TEXT [--apply]` (dry-run by default) records crasher dirs that were fixed or triaged elsewhere (ledger row, PR) without replaying them. It creates one `handled-elsewhere` record per (project, Fuzz function) group and adds the dirs to `index/crashers.json`, so later intake runs count them as `handled` instead of `unmapped`. The argument is a repo-relative dir or an `fnmatch` glob (an entry matches if it or any ancestor dir does); already-known dirs are skipped. With `--attach ID` (and no `--ref`) the dirs are linked to that existing record instead, with a note carrying your `--reason` (state there whether it was replayed). The tool itself never replays in this mode. Only paths, the ref and the reason are stored, never input bytes.
 
 ### progress
 For each active record with a `progression` block:

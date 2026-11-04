@@ -4,7 +4,7 @@ Standard library only. Never reads or prints crasher input content: the input fi
 only copied (by the OS) into a temporary copy of the harness module and replayed with
 `go test`; everything printed is a path, hash, class or function name.
 """
-import datetime as dt, os, re, shutil, subprocess, sys, tempfile, urllib.request
+import datetime as dt, fnmatch, os, re, shutil, subprocess, sys, tempfile, urllib.request
 
 import fz_scrub
 
@@ -182,17 +182,20 @@ def run(fz, a):
     dirty = set()
     if a.mark_false_positive:
         return mark_fp(fz, a, recs, byid, cidx, entries, root, repo, apply_)
+    if a.mark_handled:
+        return mark_handled(fz, a, recs, byid, cidx, entries, repo, apply_)
     if a.attach and a.attach not in byid:
         print("--attach: no such record %s" % a.attach)
         return 2
     stats = {"new": 0, "duplicate": 0, "attached": 0, "unmapped": 0, "flaky": 0, "known": 0,
-             "ignored": len(ignored)}
+             "handled": 0, "ignored": len(ignored)}
     unmapped = []
     lines = []
     for e in entries:
         rel = relpath(repo, e["path"])
         if rel in cidx:
-            stats["known"] += 1
+            owner = byid.get(cidx[rel])
+            stats["handled" if owner and owner.get("disposition") == "handled-elsewhere" else "known"] += 1
             continue
         if not e["input"]:
             stats["unmapped"] += 1; unmapped.append((rel, "no input file")); continue
@@ -294,5 +297,72 @@ def mark_fp(fz, a, recs, byid, cidx, entries, root, repo, apply_):
     print("false-positive %s <- %d crasher dir(s)" % (r["id"], len(rels)))
     if apply_:
         fz.save(r)
+        fz.write_index("crashers.json", cidx)
+    return 0
+
+
+def _matches(rel, want):
+    """want is a repo-relative dir or fnmatch glob; an entry matches if it or an ancestor does."""
+    want = want.rstrip("/")
+    parts = rel.split("/")
+    return any(fnmatch.fnmatchcase("/".join(parts[:i]), want) for i in range(1, len(parts) + 1))
+
+
+def mark_handled(fz, a, recs, byid, cidx, entries, repo, apply_):
+    """Record dirs as known without replaying them. One handled-elsewhere record per
+    (project, Fuzz function) group; with --attach ID they are linked to that existing record."""
+    if not a.reason:
+        print("--mark-handled requires --reason", file=sys.stderr)
+        return 2
+    if a.attach:
+        if a.attach not in byid:
+            print("--attach: no such record %s" % a.attach, file=sys.stderr)
+            return 2
+    elif not a.ref:
+        print("--mark-handled requires --ref (or --attach ID)", file=sys.stderr)
+        return 2
+    want = a.mark_handled
+    if os.path.isabs(want):
+        want = relpath(repo, want)
+    sel = [(relpath(repo, e["path"]), e) for e in entries]
+    sel = [(rel, e) for rel, e in sel if _matches(rel, want)]
+    if not sel:
+        print("no crasher entries match %s" % a.mark_handled, file=sys.stderr)
+        return 2
+    groups = {}
+    for rel, e in sel:
+        if rel in cidx:
+            continue   # already known: repeated runs are no-ops
+        groups.setdefault((e["project"], e["fn"]), []).append(rel)
+    print("mode: %s" % ("apply" if apply_ else "dry-run"))
+    dirty = set()
+    for (proj, fn), rels in sorted(groups.items()):
+        if a.attach:
+            r = byid[a.attach]
+            r["notes"] = ((r.get("notes") or "") + ("; " if r.get("notes") else "") +
+                          "linked by --mark-handled (%s): %s" % (fn, a.reason))
+            verb = "linked"
+        else:
+            scope = "first-party" if proj in ("keyorix", "dashdiag") else "upstream"
+            r = fz.new_record(recs, proj, "%s: handled elsewhere" % fn, "handled-elsewhere",
+                              scope, "unrated", rels[0])
+            r["disposition"] = "handled-elsewhere"
+            r["ref"] = a.ref
+            r["notes"] = "handled-elsewhere: %s" % a.reason
+            r["crashers"] = []
+            recs.append(r); byid[r["id"]] = r
+            verb = "handled-elsewhere"
+        for x in rels:
+            if x not in r.setdefault("crashers", []):
+                r["crashers"].append(x)
+            cidx[x] = r["id"]
+        dirty.add(r["id"])
+        print("%s %s <- %d crasher dir(s) of %s" % (verb, r["id"], len(rels), fn))
+    if not groups:
+        print("nothing to do: all matching dirs are already known")
+    if apply_:
+        for r in recs:
+            if r["id"] in dirty:
+                fz.save(r)
         fz.write_index("crashers.json", cidx)
     return 0

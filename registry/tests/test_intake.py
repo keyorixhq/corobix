@@ -155,6 +155,78 @@ class IntakeIntegration(unittest.TestCase):
         self.assertEqual(self.repo.fz("check")[0], 0)
 
 
+class MarkHandled(unittest.TestCase):
+    def setUp(self):
+        self.repo = TempRepo()
+        self.a1 = self.mk("FuzzA", "20260101T000000Z")
+        self.a2 = self.mk("FuzzA", "20260102T000000Z")
+        self.b1 = self.mk("FuzzB", NAME1)
+
+    def tearDown(self):
+        self.repo.cleanup()
+
+    def mk(self, fn, name):
+        d = os.path.join(self.repo.root, "crashers", "keyorix", "pkg", fn, name)
+        write(os.path.join(d, NAME2), corpus_file(1))
+        return "crashers/keyorix/pkg/%s/%s" % (fn, name)
+
+    def test_requires_reason_and_ref(self):
+        self.assertEqual(self.repo.fz("intake", "--mark-handled", "crashers/keyorix", "--ref", "PR #1")[0], 2)
+        self.assertEqual(self.repo.fz("intake", "--mark-handled", "crashers/keyorix", "--reason", "x")[0], 2)
+        self.assertEqual(self.repo.fz("intake", "--mark-handled", "crashers/nope", "--ref", "r", "--reason", "x")[0], 2)
+
+    def test_dry_run_then_apply_one_record_per_function(self):
+        args = ("intake", "--mark-handled", "crashers/keyorix/pkg/*", "--ref", "ledger row 60, PR #1949",
+                "--reason", "fixed first-party", "--no-notify")
+        rc, out = self.repo.fz(*args)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.repo.records(), {})   # dry-run writes nothing
+        rc, out = self.repo.fz(*args, "--apply")
+        self.assertEqual(rc, 0, out)
+        recs = self.repo.records()
+        self.assertEqual(len(recs), 2)
+        by_fn = {r["title"].split(":")[0]: r for r in recs.values()}
+        self.assertEqual(by_fn["FuzzA"]["crashers"], [self.a1, self.a2])
+        self.assertEqual(by_fn["FuzzB"]["crashers"], [self.b1])
+        for r in recs.values():
+            self.assertEqual(r["disposition"], "handled-elsewhere")
+            self.assertEqual(r["ref"], "ledger row 60, PR #1949")
+        self.assertEqual(self.repo.fz("check")[0], 0)
+        # repeated intake lists them as handled, not unmapped or new
+        rc, out = self.repo.fz("intake", "--no-notify")
+        self.assertIn("handled 3", out)
+        self.assertIn("unmapped 0", out)
+        # re-marking is a no-op
+        rc, out = self.repo.fz(*args, "--apply")
+        self.assertIn("nothing to do", out)
+        self.assertEqual(len(self.repo.records()), 2)
+        # counted nowhere
+        rc, out = self.repo.fz("counters")
+        self.assertIn("found 0", out)
+        self.assertIn("Not counted: 2", out)
+
+    def test_check_rejects_missing_ref(self):
+        self.repo.add_record({"id": "KFZ-2026-001", "title": "t", "module": "m", "scope": "first-party",
+                              "class": "c", "severity": "unrated", "disposition": "handled-elsewhere",
+                              "dates": {"found": "2026-01-01"}, "notes": "n"})
+        rc, out = self.repo.fz("check")
+        self.assertEqual(rc, 1)
+        self.assertIn("requires a ref", out)
+
+    def test_attach_links_without_replay(self):
+        self.repo.add_record({"id": "KFZ-2026-001", "title": "t", "module": "m", "scope": "upstream",
+                              "class": "c", "severity": "unrated", "disposition": "active",
+                              "dates": {"found": "2026-01-01"}})
+        rc, out = self.repo.fz("intake", "--mark-handled", "crashers/keyorix/pkg/FuzzB", "--attach",
+                               "KFZ-2026-001", "--reason", "not replayed, same defect", "--apply")
+        self.assertEqual(rc, 0, out)
+        r = self.repo.records()["KFZ-2026-001"]
+        self.assertEqual(r["disposition"], "active")
+        self.assertEqual(r["crashers"], [self.b1])
+        self.assertIn("not replayed", r["notes"])
+        self.assertEqual(self.repo.index("crashers.json"), {self.b1: "KFZ-2026-001"})
+
+
 class DiscoverUnit(unittest.TestCase):
     def test_layouts(self):
         repo = TempRepo()
