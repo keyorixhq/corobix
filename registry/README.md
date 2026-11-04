@@ -30,6 +30,7 @@ python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --r
 python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
 python3 fz.py canaries [--inputs-root CHECKOUT]   # wave-1 known-finding gates; exit 0 required
 python3 fz.py intake --wave1 [--private-root P]   # classify private wave-1 crashers (report only)
+python3 fz.py coverage [--harness-dir D] [--max-drop PTS] [--apply]   # per-target coverage -> COVERAGE.md (replay only, ~1 min)
 python3 fz.py shapes [--since 24h] [--private-root P]   # new signatures per wave-1 target (advisory)
 python3 fz.py waiver-checklist <module> <Func> <signature>   # the five artifacts a wave-1 waiver needs
 python3 -m unittest discover -s tests -t tests    # run from registry/

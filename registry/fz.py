@@ -517,7 +517,14 @@ def main():
     wc = sp.add_parser("waiver-checklist", help="print the five artifacts a wave-1 waiver needs")
     wc.add_argument("module", help="private-tree module name, e.g. groupd or dashdiag-libs")
     wc.add_argument("func", help="Fuzz function"); wc.add_argument("signature", help="12-hex signature")
+    cv = sp.add_parser("coverage", help="per-target statement coverage table (writes COVERAGE.md with --apply)")
+    cv.add_argument("--harness-dir", help="fuzz-harness checkout (default ~/proj/fuzz-harness)")
+    cv.add_argument("--apply", action="store_true", help="write COVERAGE.md + index/coverage.json")
+    cv.add_argument("--max-drop", type=float, default=2.0, help="percentage points; a bigger fall exits 1")
     a = ap.parse_args()
+    if a.cmd == "coverage":
+        import fz_coverage
+        sys.exit(fz_coverage.run(sys.modules[__name__], a))
     if a.cmd in ("shapes", "waiver-checklist"):
         import fz_wave1
         sys.exit(fz_wave1.run(sys.modules[__name__], a))
