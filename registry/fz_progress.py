@@ -21,6 +21,7 @@ def go_env():
     env = dict(os.environ)
     env.setdefault("GOTOOLCHAIN", "local")
     env["GOFLAGS"] = "-mod=mod"
+    env["GOWORK"] = "off"  # a library that ships a go.work rejects -mod=mod in workspace mode
     return env
 
 
