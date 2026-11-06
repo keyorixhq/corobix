@@ -1,5 +1,5 @@
 // Package uritemplatewave1 fuzzes github.com/yosida95/uritemplate/v3 v3.0.2
-// (DashDiag origin/main 590a11b8 pin, indirect via modelcontextprotocol/go-sdk
+// (DashDiag origin/main 6bd3706d pin, indirect via modelcontextprotocol/go-sdk
 // v1.8.0).
 //
 // Reach: go-sdk uses it server-side only. AddResourceTemplate parses a

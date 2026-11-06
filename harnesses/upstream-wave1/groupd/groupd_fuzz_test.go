@@ -1,10 +1,10 @@
 // Package groupdwave1 fuzzes two DashDiag group-D dependencies (DashDiag
-// origin/main 590a11b8 pins), both of which parse LOCAL input:
+// origin/main 6bd3706d pins), both of which parse LOCAL input:
 //
 //	github.com/subosito/gotenv          v1.6.0  dotenv parser; dsd reaches it via
 //	                                            internal/config -> spf13/viper -> dotenv codec
 //	                                            (only for .env-format config files)
-//	github.com/xo/terminfo  v0.0.0-20220910002029-abceb7e1c41e
+//	github.com/xo/terminfo              v1.3.1  (a fixed release; the earlier pin carried KFZ-2026-025/026/035/038)
 //	                                            binary terminfo decoder; dsd reaches
 //	                                            terminfo.Load($TERM) -> Decode -> ExtBoolCapsShort
 //	                                            via lipgloss -> cellbuf -> colorprofile
@@ -274,12 +274,8 @@ func FuzzTerminfoDecode(f *testing.F) {
 		}
 		var ti, ti2 *terminfo.Terminfo
 		var err, err2 error
-		var waived byte
 		guarded(t, "terminfo.Decode+accessors", len(buf), func() {
-			ti, err, waived = decodeWaivingKnown(buf)
-			if waived != 0 {
-				return
-			}
+			ti, err = terminfo.Decode(buf)
 			ti2, err2 = terminfo.Decode(buf)
 			if err == nil {
 				// DashDiag's call (colorprofile) plus every other accessor
@@ -297,10 +293,6 @@ func FuzzTerminfoDecode(f *testing.F) {
 				_ = ti.ExtStringCapsShort()
 			}
 		})
-		if waived != 0 {
-			terminfoReach(waived) // 'A' terminfo-1, 'N' terminfo-3
-			return
-		}
 		if (err == nil) != (err2 == nil) || (err == nil && !reflect.DeepEqual(ti, ti2)) {
 			t.Fatalf("DECODE: nondeterministic result for the same buffer")
 		}
@@ -308,22 +300,13 @@ func FuzzTerminfoDecode(f *testing.F) {
 			return
 		}
 		guarded(t, "terminfo.Printf", len(buf), func() {
-			for i, s := range ti.Strings {
-				if !waiversOff() && dsVarOutOfRange(s) {
-					terminfoReach('V') // known finding terminfo-2 (stale pin)
-					continue
-				}
+			for i := range ti.Strings {
 				_ = ti.Printf(i, 1, 2, 3)
 				_ = ti.Printf(i)
 				_ = ti.Printf(i, -1, 0, 1<<20, "s")
 			}
-			if waiversOff() || !dsVarOutOfRange(ti.Strings[terminfo.SetAForeground]) && !dsVarOutOfRange(ti.Strings[terminfo.SetABackground]) &&
-				!dsVarOutOfRange(ti.Strings[terminfo.ExitAttributeMode]) {
-				_ = ti.Colorf(1, 2, "x")
-			}
-			if waiversOff() || !dsVarOutOfRange(ti.Strings[terminfo.CursorAddress]) {
-				_ = ti.Goto(3, 4)
-			}
+			_ = ti.Colorf(1, 2, "x")
+			_ = ti.Goto(3, 4)
 		})
 	})
 }
@@ -337,14 +320,6 @@ func FuzzTerminfoPrintf(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, prog []byte, a, b int16) {
 		if len(prog) > 1024 {
-			return
-		}
-		if !waiversOff() && dsVarOutOfRange(prog) {
-			terminfoReach('V') // known finding terminfo-2 (stale pin)
-			return
-		}
-		if !waiversOff() && hugeWidthDirective(prog) {
-			terminfoReach('W') // known finding terminfo-4 (width amplification)
 			return
 		}
 		guarded(t, "terminfo.Printf(program)", len(prog), func() {

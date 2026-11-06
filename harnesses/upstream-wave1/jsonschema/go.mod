@@ -4,7 +4,7 @@ go 1.27
 
 // santhosh-tekuri/jsonschema/v6 v6.0.3 pinned to Keyorix origin/main
 // 87586ad0e (test-only there: not in shipped binary); google/jsonschema-go
-// v0.4.3 pinned to DashDiag origin/main 590a11b8. Both references listed in
+// v0.4.3 pinned to DashDiag origin/main 6bd3706d. Both references listed in
 // PINS; ../check-pins.sh enforces them.
 require (
 	fuzzcorpus/fuzzguard v0.0.0
