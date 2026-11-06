@@ -8,6 +8,10 @@ only the PRIVATE PATH of the reproducer.
 Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
+intake --wave1 --latest [--head] also replays each crasher on the newest release (and default
+branch) of the harness's target modules (network, temp copy, waivers off) and prints a second
+verdict: both | pin-only (fixed upstream: not-reportable, bump pin) | latest-only | no-repro |
+latest-error. Report only. See fz_latest.py.
 """
 import argparse, datetime as dt, glob, json, os, re, sys
 
@@ -499,6 +503,11 @@ def main():
                     help="link new-signature crashers to this existing record instead of creating one")
     it.add_argument("--wave1", action="store_true",
                     help="report only: classify the private wave-1 crashers (new / known-record / known-waived ...)")
+    it.add_argument("--latest", action="store_true",
+                    help="--wave1 only: also replay each crasher on the latest release (needs network): "
+                         "both / pin-only (fixed upstream) / latest-only / no-repro / latest-error")
+    it.add_argument("--head", action="store_true",
+                    help="--wave1 only: with --latest, also replay on the default branch (implies --latest)")
     it.add_argument("--private-root", help="--wave1 only: private tree with crashers/<module>/<Func>/<ts>/ "
                                            "(default ~/proj/fuzz-upstream-wave1/private)")
     pg = sp.add_parser("progress", help="check records against the latest upstream version")
@@ -528,6 +537,8 @@ def main():
     if a.cmd in ("shapes", "waiver-checklist"):
         import fz_wave1
         sys.exit(fz_wave1.run(sys.modules[__name__], a))
+    if a.cmd == "intake" and (a.latest or a.head) and not a.wave1:
+        ap.error("--latest/--head need --wave1")
     if a.cmd == "intake" and (a.wave1 or a.private_root):
         if not a.wave1:
             ap.error("--private-root needs --wave1")

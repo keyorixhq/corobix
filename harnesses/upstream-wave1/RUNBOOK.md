@@ -136,6 +136,15 @@ input that replays clean; the real input is a root `$ref` of `//`, now caught by
 the loop check. cellbuf kept producing new shapes of one family, so its ESCAPES
 oracle is parked by default (see above).
 
+## Pin versus latest at intake
+
+`fz.py intake --wave1` classifies a crasher on the pinned version (what ships). Add
+`--latest` (and `--head` for the default branch) to replay it also on the newest upstream
+code: needs network, runs in a temp copy of the harness, waivers off, one run each.
+Verdicts: `both` (report candidate), `pin-only` (fixed upstream: record `not-reportable`,
+note "fixed in <version>", next action "bump pin"), `latest-only`, `no-repro`,
+`latest-error` (latest does not build with the harness; inconclusive). Report only.
+
 ## Fuzzing the pin versus the latest upstream (`--target`)
 
 `run-wave.sh --target pin|latest|head|both` (default `pin`).

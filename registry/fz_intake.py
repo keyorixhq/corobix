@@ -160,15 +160,22 @@ def absolutize_replaces(src_mod, dst_mod):
             f.write(t)
 
 
-def replay(h, fn, entry, runs=RUNS, timeout=120, env=None):
+def replay(h, fn, entry, runs=RUNS, timeout=120, env=None, prepare=None):
     """Replay one input `runs` times in a temp copy of the harness module.
-    Returns list of (failed: bool, scrubbed_output). `env` defaults to go_env()."""
+    Returns list of (failed: bool, scrubbed_output). `env` defaults to go_env().
+    `prepare(copied_module_dir)` runs on the copy before the tests (fz_latest uses it to move the
+    target to another version); it returns None, or an error word, which is reported as a
+    harness error."""
     tmp = tempfile.mkdtemp(prefix="fz-intake-")
     try:
         dst = os.path.join(tmp, "mod")
         shutil.copytree(h["module_dir"], dst, symlinks=True,
                         ignore=shutil.ignore_patterns(".git", ".scratch"))
         absolutize_replaces(h["module_dir"], dst)
+        if prepare:
+            err = prepare(dst)
+            if err:
+                return [(True, "harness-error: %s" % err)] * max(1, runs)
         rel_pkg = os.path.relpath(h["pkg_dir"], h["module_dir"])
         pkg = os.path.normpath(os.path.join(dst, rel_pkg))
         cdir = os.path.join(pkg, "testdata", "fuzz", fn)

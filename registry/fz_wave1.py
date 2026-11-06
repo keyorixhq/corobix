@@ -1,14 +1,15 @@
 """fz.py wave-1 triage helpers: canaries, intake --wave1, shapes, waiver-checklist.
 
-Standard library only. Report only: nothing here writes the registry or does network
-access (go runs with GOPROXY=off). Never prints input content: every line of subprocess
+Standard library only. Report only: nothing here writes the registry. No network access
+(go runs with GOPROXY=off), except `intake --wave1 --latest/--head` (fz_latest.py), which fetches
+the newest upstream version into a temp copy of the harness. Never prints input content: every line of subprocess
 output is passed through fz_scrub before it is parsed; only paths, test and function names,
 classes, signatures and PASS/SKIP/FAIL are printed. Run logs are only searched for one
 fixed phrase, never printed.
 """
 import datetime as dt, glob, os, re, subprocess
 
-import fz_intake, fz_scrub
+import fz_intake, fz_latest, fz_scrub
 from fz_intake import go_env
 
 WAVE1_DIRS = (os.path.join("harnesses", "upstream-wave1"), os.path.join("harnesses", "dashdiag-libs"))
@@ -336,6 +337,9 @@ def intake(fz, a):
     sigs = known_sigs(fz)
     results = [classify_entry(repo, root, e, sigs) for e in wave1_entries(root)]
     print_report(results)
+    if getattr(a, "latest", False) or getattr(a, "head", False):
+        fz_latest.annotate(repo, results, head=getattr(a, "head", False), harness_dir=harness_dir)
+        fz_latest.print_latest(results)
     return 0
 
 
