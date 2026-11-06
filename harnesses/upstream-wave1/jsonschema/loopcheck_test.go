@@ -127,6 +127,7 @@ func (a *loopAnalyzer) visit(ptr string, v any, isRoot bool) {
 	if !isObj {
 		return // boolean schema (or junk): a leaf
 	}
+	m = a.canonicalKeys(m)
 	for _, k := range []string{"$anchor", "$dynamicAnchor", "$dynamicRef", "$recursiveRef", "$recursiveAnchor"} {
 		if _, has := m[k]; has {
 			a.ok = false
@@ -253,3 +254,53 @@ func (a *loopAnalyzer) resolveLocal(ref string) (string, bool) {
 	}
 	return "", false
 }
+
+// canonicalKeys returns m with every keyword spelled the way the analyzer
+// looks it up. jsonschema-go decodes schemas with encoding/json, which matches
+// object keys to fields case-insensitively, so {"$REF":"#"} is a $ref (the
+// jsonschema-go-1 variant found on pve01 on 2026-11-05). If two keys fold to
+// the same keyword the schema is not analysed and reaches the library.
+func (a *loopAnalyzer) canonicalKeys(m map[string]any) map[string]any {
+	var out map[string]any
+	seen := map[string]bool{}
+	for k, v := range m {
+		canon, isKw := keywordFold[strings.ToLower(k)]
+		if !isKw {
+			continue
+		}
+		if seen[canon] {
+			a.ok = false
+		}
+		seen[canon] = true
+		if k == canon {
+			continue
+		}
+		if out == nil {
+			out = make(map[string]any, len(m))
+			for k2, v2 := range m {
+				out[k2] = v2
+			}
+		}
+		delete(out, k)
+		out[canon] = v
+	}
+	if out == nil {
+		return m
+	}
+	return out
+}
+
+var keywordFold = func() map[string]string {
+	all := []string{"$anchor", "$dynamicAnchor", "$dynamicRef", "$recursiveRef", "$recursiveAnchor", "$id", "$ref",
+		"prefixItems", "items", "dependentSchemas"}
+	all = append(all, sameInstanceArrays...)
+	all = append(all, sameInstanceSingle...)
+	all = append(all, consumingSingle...)
+	all = append(all, consumingMaps...)
+	all = append(all, containerMaps...)
+	m := map[string]string{}
+	for _, k := range all {
+		m[strings.ToLower(k)] = k
+	}
+	return m
+}()
