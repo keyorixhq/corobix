@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte("{\"properties\":{\"a\":{\"$ref\":\"#/$defs/d\"}},\"$defs\":{\"d\":{\"default\":7}}}")
+[]byte("{}")

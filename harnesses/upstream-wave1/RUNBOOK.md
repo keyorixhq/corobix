@@ -183,6 +183,28 @@ pin, the registry records for the module, and a status. It only reads (go proxy,
 - Fuzz the pin for exposure and the latest release or default branch for new bugs; a
   crash only on the pin is "bump the pin", a crash on both is a new report.
 
+## Version-differential replay and fuzz-the-diff (`vdiff/vdiff.py`)
+
+Plan and the recorded first result: `VDIFF-PLAN.md`. Offline tests:
+`python3 -m unittest vdiff/test_vdiff.py` (from this directory).
+
+    vdiff/vdiff.py --only jsonschema,yaml [--against latest|head] corpus --grow 150
+    vdiff/vdiff.py --against head replay     # pin vs latest/head on the same corpus
+    vdiff/vdiff.py --against head funcs      # functions that differ between the versions
+    vdiff/vdiff.py --against head focus      # which of them the corpus reaches + focus seeds
+
+- Corpus = fuzz cache of the pinned build (`corpus --grow N` fuzzes N s per function first), saved crashers
+  (`--extra` takes more private trees) and the hand-written seeds in `vdiff/seeds/<harness>/<Func>/`
+  (put an input there when `focus` shows an unreached changed function and you can write one that reaches it).
+- Classes: `fixed-in-latest`, `regression-in-latest`, `behaviour-change`; a difference that does not repeat
+  on a second replay is `unstable`. Differing inputs go to `<private>/vdiff/<harness>/diffs/<class>/`
+  (private; stdout shows counts and result words only).
+- Controls: `--against ver:<module>=<version>` forces a version, `--against patch:<module>=<dir>` builds against a
+  modified copy (planted defect). Run one before believing a "no differences" result.
+- Harnesses covered: yaml, jsonschema, uritemplate, pkcs8 (probe in `vdiff/probes/<harness>/`; to add one, write
+  `vdProbe(fn, args) (word, output)` next to the others and list its fuzz functions in `FUNCS`).
+- `run-wave.sh` can be sourced for `primary_mods` / `resolve_version` with `RUN_WAVE_SOURCE_ONLY=1`.
+
 ## Cost oracles (opt-in)
 
 `harnesses/fuzzguard/cost` adds deterministic growth, network and disk checks

@@ -1,0 +1,33 @@
+package PKGNAME
+
+import (
+	"crypto/x509"
+	"fmt"
+
+	"github.com/youmark/pkcs8"
+)
+
+// vdProbe: DER + password through ParsePKCS8PrivateKey, skipping what the
+// harness itself skips (KDF over the cost cap). Digest: the re-marshalled
+// PKCS#8 key, or the key type when x509 cannot marshal it.
+func vdProbe(fn string, args []any) (string, string) {
+	if len(args) != 2 {
+		return "unparsed", ""
+	}
+	der, ok1 := args[0].([]byte)
+	pwd, ok2 := args[1].([]byte)
+	if !ok1 || !ok2 {
+		return "unparsed", ""
+	}
+	if kdfTooCostly(der) {
+		return "skip", ""
+	}
+	key, err := pkcs8.ParsePKCS8PrivateKey(der, pwd)
+	if err != nil {
+		return "reject", ""
+	}
+	if b, err := x509.MarshalPKCS8PrivateKey(key); err == nil {
+		return "accept", string(b)
+	}
+	return "accept", fmt.Sprintf("%T", key)
+}

@@ -140,6 +140,9 @@ resolve_version() {
 # output root for a target: pin keeps the historical layout
 root_for() { if [ "$2" = pin ]; then echo "$1"; else echo "$1/targets/$2"; fi; }
 
+# vdiff.py sources this file for primary_mods / resolve_version without running a wave
+if [ "${RUN_WAVE_SOURCE_ONLY:-}" = 1 ]; then return 0 2>/dev/null || exit 0; fi
+
 # ---- one job: internal, called through xargs ---------------------------------
 if [ "${1:-}" = "--run-one" ]; then
   shift
