@@ -44,6 +44,10 @@ TARGETS=(
   "pkcs8:FuzzPKCS8"
   "redis:FuzzRedisRESP3TypedHelpers"
   "uritemplate:FuzzURITemplate"
+  "webauthn-sibling:FuzzWebAuthnSiblingAuthData"
+  "webauthn-sibling:FuzzWebAuthnSiblingKey"
+  "webauthn-sibling:FuzzWebAuthnSiblingEnvelope"
+  "webauthn-sibling:FuzzWebAuthnSiblingBody"
   "yaml:FuzzYAMLv3FamilyDifferential"
   "../dashdiag-libs:FuzzCellbufWrapProperties"
 )
