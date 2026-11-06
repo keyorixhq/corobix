@@ -78,6 +78,9 @@ TARGETS=(
   "digitorus-sibling:FuzzPKCS7VerifyRoutes"
   "digitorus-sibling:FuzzTimestampParseRoutes"
   "../dashdiag-libs:FuzzCellbufWrapProperties"
+  "crossimpl:FuzzCrossC14N"
+  "crossimpl:FuzzCrossCMS"
+  "crossimpl:FuzzCrossJSONSchema"
 )
 
 fuzztime=5m parallel=2 jobs="" reserve="" memjob=1500 rounds=1 only=""
@@ -115,6 +118,7 @@ primary_mods() {
     digitorus-sibling)     echo "github.com/digitorus/pkcs7 github.com/digitorus/timestamp" ;;
     webauthn-sibling)      echo "github.com/go-webauthn/webauthn" ;;
     ../dashdiag-libs)      echo "github.com/charmbracelet/x/cellbuf" ;;
+    crossimpl)             echo "github.com/russellhaering/goxmldsig github.com/digitorus/pkcs7 github.com/santhosh-tekuri/jsonschema/v6" ;;
     *) echo "" ;;
   esac
 }
