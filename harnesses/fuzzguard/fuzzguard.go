@@ -2,7 +2,7 @@
 // from harnesses/libs/fuzzguard.go (PR #42): a wall-clock hang/amplification
 // guard and a bounded-allocation assertion. The function bodies are that
 // file's, unchanged; see it for the full provenance (Keyorix internal/fuzzutil,
-// FuzzDigitorusPKCS7BoundedWork, CVE-2026-45447).
+// FuzzDigitorusPKCS7BoundedWork, built after the digitorus/pkcs7 memory-amplification advisory).
 //
 // Why a separate module: harnesses/libs and harnesses/dashdiag-libs are their
 // own Go modules and each carries a hand-copied fuzzguard.go (the two copies

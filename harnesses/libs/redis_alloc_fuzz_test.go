@@ -31,7 +31,7 @@
 //     wire, is a real mallocgc attempt.
 //
 // Measurement technique mirrors internal/core's FuzzDigitorusPKCS7BoundedWork
-// (keyorix, CVE-2026-45447): runtime.MemStats.TotalAlloc delta around the
+// (keyorix, built after the digitorus/pkcs7 memory-amplification advisory): runtime.MemStats.TotalAlloc delta around the
 // call, checked against a generous fixed-floor-plus-per-real-byte envelope.
 // Unlike that target (which is green today because the underlying pkcs7
 // amplification is fixed upstream), THIS property is expected to fail

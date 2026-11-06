@@ -229,7 +229,7 @@ func TestYAMLGeneratorPositiveControl(t *testing.T) {
 //  1. Bounded work: Unmarshal on a generated document (bounded to a few KB by
 //     construction) must not take disproportionate wall time or allocate
 //     disproportionate memory — the amplification-regression shape used
-//     elsewhere in this campaign for the pkcs7 CVE-2026-45447 class
+//     elsewhere in this campaign for the digitorus/pkcs7 memory-amplification class
 //     (internal/core/digitorus_boundedwork_fuzz_test.go). Since aliasDepth
 //     tops out at 12 (2^12 = 4096x), a correct implementation of yaml.v3's
 //     existing alias-ratio guard should keep this comfortably bounded; if a
@@ -266,7 +266,7 @@ func FuzzYAMLVaultExport(f *testing.F) {
 		alloc := m1.TotalAlloc - m0.TotalAlloc
 		// Generous envelope: 8 MiB + 4 KiB per input byte. A ~200-byte
 		// generated document legitimately allocating tens of KB is nowhere
-		// close to this; the disclosed pkcs7 amplification (CVE-2026-45447)
+		// close to this; the disclosed pkcs7 amplification
 		// turned ~130 bytes into ~1.8 GB — three-plus orders of magnitude
 		// past this floor.
 		limit := uint64(8<<20) + uint64(4096)*uint64(len(data))

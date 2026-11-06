@@ -3,7 +3,7 @@
 // assertion. Ported from Keyorix's own internal/fuzzutil (guard.go,
 // guard_race.go, guard_norace.go) and the measurement technique
 // internal/core/digitorus_boundedwork_fuzz_test.go's FuzzDigitorusPKCS7BoundedWork
-// established against a real disclosed CVE (CVE-2026-45447, a ~130-byte input
+// established against a real disclosed vulnerability (the digitorus/pkcs7 memory-amplification advisory, a ~130-byte input
 // amplifying to ~1.8GB in digitorus/pkcs7's BER->DER parser) — that internal
 // package can't be imported from outside the keyorix module (Go's internal/
 // visibility rule, the same constraint every mirror-not-import harness in this

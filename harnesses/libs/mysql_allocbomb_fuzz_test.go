@@ -142,7 +142,7 @@ var mirrorMysqlFieldSize = uint64(unsafe.Sizeof(mirrorMysqlField{}))
 //
 // Mirrors keyorix's own FuzzDigitorusPKCS7BoundedWork
 // (internal/core/digitorus_boundedwork_fuzz_test.go, built after the
-// disclosed digitorus/pkcs7 memory-amplification CVE, CVE-2026-45447):
+// disclosed digitorus/pkcs7 memory-amplification vulnerability):
 // same measurement shape (an allocation delta compared against a generous
 // per-input-byte envelope), same envelope formula (64 MiB + 4 KiB per wire
 // byte) — chosen there to sit far above any legitimate parse's footprint
