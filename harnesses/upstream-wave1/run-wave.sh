@@ -56,6 +56,7 @@ TARGETS=(
   "etree-xmldsig-sibling:FuzzEtreeParseSiblings"
   "etree-xmldsig-sibling:FuzzDsigCanonSiblings"
   "etree-xmldsig-sibling:FuzzDsigSignVerifySiblings"
+  "saml-wrapping:FuzzSAMLWrapping"
   "groupd:FuzzGotenv"
   "groupd:FuzzTerminfoDecode"
   "groupd:FuzzTerminfoPrintf"
@@ -116,6 +117,7 @@ primary_mods() {
     yaml)                  echo "github.com/oasdiff/yaml github.com/oasdiff/yaml3 go.yaml.in/yaml/v3 gopkg.in/yaml.v3" ;;
     kinopenapi-sibling)    echo "github.com/getkin/kin-openapi" ;;
     digitorus-sibling)     echo "github.com/digitorus/pkcs7 github.com/digitorus/timestamp" ;;
+    saml-wrapping)         echo "github.com/crewjam/saml github.com/russellhaering/goxmldsig" ;;
     webauthn-sibling)      echo "github.com/go-webauthn/webauthn" ;;
     ../dashdiag-libs)      echo "github.com/charmbracelet/x/cellbuf" ;;
     crossimpl)             echo "github.com/russellhaering/goxmldsig github.com/digitorus/pkcs7 github.com/santhosh-tekuri/jsonschema/v6" ;;
