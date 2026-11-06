@@ -135,3 +135,30 @@ was a worker killed during minimization: the engine saved a pre-minimization
 input that replays clean; the real input is a root `$ref` of `//`, now caught by
 the loop check. cellbuf kept producing new shapes of one family, so its ESCAPES
 oracle is parked by default (see above).
+
+## Pin drift and bumps
+
+`./pin-drift.py [--out FILE]` lists, for every library a harness requires directly,
+the pinned version, which consumers (Keyorix, DashDiag) list that exact version in
+`pins/*.tsv`, the latest release, how many commits the default branch is ahead of the
+pin, the registry records for the module, and a status. It only reads (go proxy,
+`gh api` GET, local files); rows it cannot resolve show `?`.
+
+- `bump candidate`: a newer release exists. Turn it into a bump:
+  1. In the consumer repo (Keyorix or DashDiag) bump the module on a branch, run its
+     tests, and open the PR there. The consumer decides; the harness follows.
+  2. After it merges, regenerate the consumer's reference list
+     (`go list -m -f '{{.Path}}\t{{.Version}}...' all`, as the existing `pins/*.tsv`)
+     as a new `pins/<consumer>-<short sha>.tsv`.
+  3. In every harness whose `PINS` names that tsv, point `PINS` at the new file and run
+     `./check-pins.sh --fix` (the re-check decides). A harness listing both consumers
+     needs both tsvs current, or `check-pins.sh` fails.
+  4. Run the harness' `known_test.go` canaries: a canary that goes red means the bug
+     is fixed in the new version. Remove that waiver and update the registry record
+     (`dates.fixed`, disposition) in the same PR.
+  5. Drop the superseded tsv once no `PINS` file names it.
+- `fix pending release`: a registry record says the fix is on the default branch and
+  there is no newer release. Do not bump to a commit; re-check on the date in the
+  record's `next`.
+- Fuzz the pin for exposure and the latest release or default branch for new bugs; a
+  crash only on the pin is "bump the pin", a crash on both is a new report.
