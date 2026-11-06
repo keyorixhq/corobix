@@ -33,6 +33,7 @@ if [ ${#dirs[@]} -eq 0 ]; then
 fi
 fail=0
 for d in "${dirs[@]}"; do
+  if [ -f "$d/NOPINS" ]; then continue; fi  # tool module, not a harness
   if [ ! -f "$d/PINS" ]; then
     echo "MISSING $d/PINS"; fail=1; continue
   fi
