@@ -66,7 +66,17 @@ func runesAsMatcherSees(s string) int {
 // max-length exceeds matchPrefixCap; New/Expand/Regexp and SELF-REGEXP still
 // run. TestKnownFindingURITemplate1Canary (child process, pinned version)
 // turns red when Match stops amplifying; then delete this skip.
+//
+// Second trigger (uritemplate-1b, found 2026-11-06 on pve01; same root cause,
+// no prefix modifier needed): the per-thread capture-map copy makes one Match
+// quadratic in the INPUT length, so {a,b} + a few KB of literal + {c,d}
+// already costs GBs. Waiver: also skip Match when the template, the expanded
+// string or the fuzzed URI is longer than matchLenCap bytes (200 bytes costs
+// ~10 MB and ~10 ms). TestKnownFindingURITemplate1bCanary pins it with a
+// synthetic template (public-safe, no saved input).
 const matchPrefixCap = 64
+
+const matchLenCap = 256
 
 // maxPrefix returns the largest ":N" prefix modifier inside an expression.
 // Only meaningful for templates New accepted (valid syntax).
@@ -117,7 +127,7 @@ func run(tmplStr, val, uri string) (o outcome, ok bool) {
 	if err != nil {
 		return o, false
 	}
-	skipMatch := !waiversOff() && maxPrefix(tmplStr) > matchPrefixCap
+	skipMatch := !waiversOff() && (maxPrefix(tmplStr) > matchPrefixCap || len(tmplStr) > matchLenCap || len(uri) > matchLenCap)
 	if skipMatch {
 		reach('M')
 	} else {
@@ -132,7 +142,7 @@ func run(tmplStr, val, uri string) (o outcome, ok bool) {
 	o.expanded, o.expandErr = tmpl.Expand(vals)
 	if o.expandErr == nil {
 		o.selfRegexp = re.MatchString(o.expanded)
-		o.selfMatch = skipMatch || tmpl.Match(o.expanded) != nil
+		o.selfMatch = skipMatch || (!waiversOff() && len(o.expanded) > matchLenCap) || tmpl.Match(o.expanded) != nil
 	}
 	o.reMatch = re.MatchString(uri)
 	o.reEmpty = re.MatchString("")

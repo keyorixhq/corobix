@@ -56,6 +56,29 @@ func TestKnownFindingURITemplate1Canary(t *testing.T) {
 	}
 }
 
+// TestKnownFindingURITemplate1bCanary: Match is quadratic in the input length
+// even without a prefix modifier. Synthetic shape, one Match in a child.
+func TestKnownFindingURITemplate1bCanary(t *testing.T) {
+	tmpl := "{a,b}" + strings.Repeat("x", 1600) + "{c,d}"
+	if len(tmpl) <= matchLenCap {
+		t.Fatal("canary template is not covered by the length waiver")
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	cmd.Env = append(os.Environ(), "WAVE1_URITEMPLATE_CHILD="+tmpl, "WAVE1_URITEMPLATE_URI="+strings.Repeat("x", 1600))
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("child failed: %v", err)
+	}
+	n, err := strconv.ParseUint(strings.TrimSpace(string(out)), 10, 64)
+	if err != nil {
+		t.Fatalf("child output not a number")
+	}
+	t.Logf("one Match on a 1.6 KB literal template allocated %d MB", n>>20)
+	if n < canaryAllocFloor {
+		t.Fatal("uritemplate-1b no longer reproduces on the pinned uritemplate. If a fixed version is pinned, delete the length waiver and this canary.")
+	}
+}
+
 // DIFF canaries: the saved inputs, private path only.
 func diffCanary(t *testing.T, id, ts string, want byte) {
 	t.Helper()
@@ -197,6 +220,9 @@ func TestMain(m *testing.M) {
 	if s := os.Getenv("WAVE1_URITEMPLATE_CHILD"); s != "" {
 		tmpl := uritemplate.MustNew(s)
 		uri := "x://" + strings.Repeat("b", 2000)
+		if u := os.Getenv("WAVE1_URITEMPLATE_URI"); u != "" {
+			uri = u
+		}
 		_ = tmpl.Match("x://") // compile outside the measurement
 		runtime.GC()
 		var a, b runtime.MemStats
