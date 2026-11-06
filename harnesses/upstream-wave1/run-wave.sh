@@ -49,6 +49,9 @@ TARGETS=(
   "webauthn-sibling:FuzzWebAuthnSiblingEnvelope"
   "webauthn-sibling:FuzzWebAuthnSiblingBody"
   "yaml:FuzzYAMLv3FamilyDifferential"
+  "kinopenapi-sibling:FuzzKinSiblingLoad"
+  "kinopenapi-sibling:FuzzKinSiblingVisit"
+  "kinopenapi-sibling:FuzzKinLegacyVs2020"
   "../dashdiag-libs:FuzzCellbufWrapProperties"
 )
 
