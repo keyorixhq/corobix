@@ -182,3 +182,24 @@ pin, the registry records for the module, and a status. It only reads (go proxy,
   record's `next`.
 - Fuzz the pin for exposure and the latest release or default branch for new bugs; a
   crash only on the pin is "bump the pin", a crash on both is a new report.
+
+## Cost oracles (opt-in)
+
+`harnesses/fuzzguard/cost` adds deterministic growth, network and disk checks
+(scope, method limits and the pre-registered success rule are in
+`COST-ORACLES.md`). Targets, not in `run-wave.sh` by default:
+
+| Target | Oracle |
+|---|---|
+| `uritemplate:FuzzURITemplateCost` | Match cost per doubling (template and URI repeated k times) |
+| `yaml:FuzzYAMLCost` | decode cost, document nested k times, four decoders |
+| `jsonschema:FuzzJSONSchemaCost` | compile+validate cost, schema in `allOf` x k and instance in an array x k (schemas with references are skipped) |
+| `jsonschema:FuzzJSONSchemaNoNetwork` | default configuration must not make an HTTP request |
+| `kinopenapi-sibling:FuzzKinVisitCost` | VisitJSON cost, instance array x k, legacy and 2020 validators |
+| `mongoscram:FuzzMongoSCRAMNetCost` | client bytes written versus read, any HTTP |
+| `gomail:FuzzGoMailNetCost` | dials other than the configured host:port, client bytes written versus read |
+
+Run one with `GOMAXPROCS=2 go test -run '^$' -fuzz '^FuzzURITemplateCost$' -fuzztime 4m -parallel 2`
+in its harness directory. A failure is a candidate: replay it, read the code
+path, and move the saved input out of `testdata/fuzz/` into the private tree
+before anything else.
