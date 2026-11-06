@@ -136,6 +136,17 @@ input that replays clean; the real input is a root `$ref` of `//`, now caught by
 the loop check. cellbuf kept producing new shapes of one family, so its ESCAPES
 oracle is parked by default (see above).
 
+## Fuzzing the pin versus the latest upstream (`--target`)
+
+`run-wave.sh --target pin|latest|head|both` (default `pin`).
+
+- `pin` fuzzes what the consumers ship (committed `go.mod`, `check-pins.sh` enforced). A crash here means exposure.
+- `latest` / `head` rebuild the harness in a throw-away copy with the module(s) under test moved to the latest tag or the default-branch tip (`primary_mods` in `run-wave.sh` lists them per harness; other dependencies stay at their pinned versions unless Go needs to raise them). Committed `go.mod`/`go.sum` are never touched and `check-pins.sh` is skipped. A crash here that does not reproduce on the pin is a candidate new report.
+- `both` runs `pin` and `latest`; without `--fuzztime` the default is split in half per run, with `--fuzztime` each run gets the full time.
+- Output of a non-pin target goes to `<private>/targets/<target>/` (same `crashers/` and `runs/` layout, plus `versions.tsv` with the exact `module@version` of each run). Triage with `fz.py intake --wave1 --private-root <private>/targets/<target>`; intake replays against the pinned harness.
+- `--dry-run` prints the resolved versions without fuzzing. Resolution needs network access to the Go module proxy.
+- Limit: sibling harnesses import several libraries but only the primary one(s) move; `latest` for a pseudo-versioned module is the newest default-branch pseudo-version.
+
 ## Pin drift and bumps
 
 `./pin-drift.py [--out FILE]` lists, for every library a harness requires directly,
