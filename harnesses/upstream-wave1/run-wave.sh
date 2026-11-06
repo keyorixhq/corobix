@@ -52,6 +52,8 @@ TARGETS=(
   "kinopenapi-sibling:FuzzKinSiblingLoad"
   "kinopenapi-sibling:FuzzKinSiblingVisit"
   "kinopenapi-sibling:FuzzKinLegacyVs2020"
+  "digitorus-sibling:FuzzPKCS7VerifyRoutes"
+  "digitorus-sibling:FuzzTimestampParseRoutes"
   "../dashdiag-libs:FuzzCellbufWrapProperties"
 )
 
