@@ -1,0 +1,9 @@
+{
+ "dir": "../dashdiag-archdiff/internal/collectors",
+ "pkg": ".",
+ "src": {
+  "*": [
+   "__SEEDS__"
+  ]
+ }
+}

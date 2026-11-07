@@ -1,0 +1,1 @@
+{"dir":"harnesses/libs","pkg":".","src":{"jwt-rs256":["corpus/libs/keyorix-libs-fuzz/FuzzJWTParseIDToken"],"webauthn-xasn1":["corpus/libs/keyorix-libs-fuzz/FuzzWebAuthnXASN1"],"xrv-validate":["corpus/libs/keyorix-libs-fuzz/FuzzEtreeParse"]}}
