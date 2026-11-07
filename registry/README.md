@@ -31,6 +31,7 @@ python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control
 python3 fz.py canaries [--inputs-root CHECKOUT]   # wave-1 known-finding gates; exit 0 required
 python3 fz.py intake --wave1 [--private-root P]   # classify private wave-1 crashers (report only)
 python3 fz.py coverage [--harness-dir D] [--max-drop PTS] [--apply]   # per-target coverage -> COVERAGE.md (replay only, ~1 min)
+python3 fz.py sync-prs [--id ID] [--apply] [--gh CMD | --from-json FILE]   # fix_prs[].state from GitHub (read-only query)
 python3 fz.py shapes [--since 24h] [--private-root P]   # new signatures per wave-1 target (advisory)
 python3 fz.py waiver-checklist <module> <Func> <signature>   # the five artifacts a wave-1 waiver needs
 python3 -m unittest discover -s tests -t tests    # run from registry/
@@ -53,6 +54,9 @@ For each crasher dir not yet in `index/crashers.json` (children of any `Fuzz*` d
 `--attach ID` links new-signature crashers to an existing record instead of creating one (use for defects already tracked).
 
 `--mark-handled CRASHER_DIR_OR_GLOB --ref TEXT --reason TEXT [--apply]` (dry-run by default) records crasher dirs that were fixed or triaged elsewhere (ledger row, PR) without replaying them. It creates one `handled-elsewhere` record per (project, Fuzz function) group and adds the dirs to `index/crashers.json`, so later intake runs count them as `handled` instead of `unmapped`. The argument is a repo-relative dir or an `fnmatch` glob (an entry matches if it or any ancestor dir does); already-known dirs are skipped. With `--attach ID` (and no `--ref`) the dirs are linked to that existing record instead, with a note carrying your `--reason` (state there whether it was replayed). The tool itself never replays in this mode. Only paths, the ref and the reason are stored, never input bytes.
+
+### sync-prs
+Refreshes `fix_prs[].state` with a read-only `pr view N -R owner/repo --json number,state,mergedAt,url` per PR (each PR queried once). Dry-run by default; `--apply` writes `fix_prs[].state` and nothing else. When a PR is `MERGED` and the record has no `dates.fixed`, it prints a suggested `fz.py set ID dates.fixed=...` with the merge date: a merged PR is not proof the defect is gone, so the date is set by hand after checking. Exit 1 on any query error. The CLI is `--gh`, else `$FZ_GH`, else `kgh` if on PATH, else `gh`. In a sandboxed session kgh cannot run from a subprocess: run the `kgh pr view ...` calls by hand, save the objects as a JSON list and pass `--from-json FILE`.
 
 ### Wave-1 triage (fz_wave1.py, report only)
 Nothing in this section writes the registry or uses the network. Every line of subprocess output goes through `fz_scrub` and only names, classes and signatures are printed.
@@ -107,6 +111,9 @@ id, title, module, versions, scope (upstream|first-party), class, severity, disp
 Optional (intake / progress):
 - `signature`: 12-hex crash signature. `crashers`: repo-relative crasher dirs linked to the record.
 - `progression`: `{kind: "go-test"|"script", module, affected_version, test_file, test_name, package?, script, last{checked_at, latest_version, control_version, control_result, latest_result, note}}`. `last` is written by `progress`; the rest is configured by hand with `fz.py set`.
+- `source`: how the defect was found: `fuzz` | `differential` (two implementations or backends compared) | `dast` (a running server driven over its API) | `review` | `external` (reported to us). Absent on older records, which is fine.
+- `fix_prs`: `[{repo, number, state, url, note?}]`, the PRs that fix the defect. `repo` is `owner/name`, `state` is the GitHub state `OPEN` | `MERGED` | `CLOSED` (a draft is `OPEN`), `url` must be `https://github.com/<repo>/pull/<number>`, `note` is optional free text (e.g. "query half only"). `check` validates the shape and warns when a fix PR is `MERGED` on an active record without `dates.fixed`; it never sets the date.
+- `repro.private_path` may also point at first-party evidence kept outside this repo under `~/proj/<name>-private/` (never a public tree). As everywhere: a path, never the bytes.
 - Index files (tool-maintained, committed): `index/crashers.json` (crasher dir -> record id), `index/signatures.json` (signature -> record id).
 
 ## When something happens

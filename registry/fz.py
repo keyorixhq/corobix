@@ -7,6 +7,7 @@ only the PRIVATE PATH of the reproducer.
 
 Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
+          | sync-prs   (fix_prs[].state from GitHub, see fz_prs.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
 intake --wave1 --latest [--head] also replays each crasher on the newest release (and default
 branch) of the harness's target modules (network, temp copy, waivers off) and prints a second
@@ -27,7 +28,13 @@ DISPOSITIONS = ["active", "not-reportable", "withdrawn", "duplicate", "false-pos
 DATE_KEYS = ["found", "reproduced", "reported", "acknowledged", "fixed"]
 WINDOW_DAYS = 90
 ALLOWED_REPRO = ("fuzz-repro/", "crashers/", "registry/", "upstream", "pkcs7-fuzz", "harnesses/")
+# first-party evidence kept outside this repo: ~/proj/<name>-private/... (never a public tree)
+PRIVATE_REPRO = re.compile(r"~/proj/[A-Za-z0-9._-]+-private/")
 REQUIRED = ["id", "title", "module", "scope", "class", "severity", "disposition", "dates"]
+# optional, additive: how the defect was found, and the PRs that fix it
+SOURCES = ("fuzz", "differential", "dast", "review", "external")
+PR_STATES = ("OPEN", "MERGED", "CLOSED")
+_REPO_NAME = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 
 def load():
@@ -129,7 +136,7 @@ def check(recs):
                 warns.append(f"{fid}: repro path is a TODO")
             else:
                 pp = r["repro"]["private_path"]
-                if not any(a in pp for a in ALLOWED_REPRO):
+                if not (any(a in pp for a in ALLOWED_REPRO) or PRIVATE_REPRO.match(pp)):
                     errs.append(f"{fid}: repro path outside allowed locations: {pp}")
                 elif " " not in pp and pp.startswith(("~/", "registry/", "crashers/")):
                     base = os.environ.get("FZ_PROJ")
@@ -168,7 +175,45 @@ def check(recs):
                     errs.append(f"{fid}: crasher path must be repo-relative: {x}")
         if "progression" in r:
             errs += progression_errors(fid, r["progression"])
+        if "source" in r and r["source"] not in SOURCES:
+            errs.append(f"{fid}: source must be one of {SOURCES}")
+        if "fix_prs" in r:
+            e = fix_pr_errors(fid, r["fix_prs"])
+            errs += e
+            if not e and r.get("disposition") == "active" and not r.get("dates", {}).get("fixed") \
+                    and any(p["state"] == "MERGED" for p in r["fix_prs"]):
+                warns.append(f"{fid}: a fix PR is MERGED but dates.fixed is not set (decide by hand)")
     return errs, warns
+
+
+def fix_pr_errors(fid, prs):
+    """fix_prs: [{repo, number, state, url, note?}]; state is the GitHub PR state (a draft is OPEN)."""
+    if not isinstance(prs, list):
+        return [f"{fid}: fix_prs must be a list"]
+    errs, seen = [], set()
+    for i, p in enumerate(prs):
+        at = f"{fid}: fix_prs[{i}]"
+        if not isinstance(p, dict):
+            errs.append(f"{at} must be an object")
+            continue
+        extra = set(p) - {"repo", "number", "state", "url", "note"}
+        if extra:
+            errs.append(f"{at} has unknown keys: {', '.join(sorted(extra))}")
+        repo, num, st, url = p.get("repo"), p.get("number"), p.get("state"), p.get("url")
+        if not isinstance(repo, str) or not _REPO_NAME.fullmatch(repo):
+            errs.append(f"{at}.repo must be owner/name")
+        if not isinstance(num, int) or isinstance(num, bool) or num <= 0:
+            errs.append(f"{at}.number must be a positive integer")
+        if st not in PR_STATES:
+            errs.append(f"{at}.state must be one of {PR_STATES}")
+        if not (isinstance(repo, str) and isinstance(num, int)):
+            continue
+        if url != f"https://github.com/{repo}/pull/{num}":
+            errs.append(f"{at}.url must be https://github.com/{repo}/pull/{num}")
+        if (repo, num) in seen:
+            errs.append(f"{at}: duplicate PR {repo}#{num}")
+        seen.add((repo, num))
+    return errs
 
 
 PROG_KINDS = ("go-test", "script")
@@ -406,6 +451,11 @@ def render(recs):
     for r in recs:
         L.append(f"### {r['id']} {r['title']}\n")
         L.append(f"- module: {r['module']} {r.get('versions','')}  | scope: {r['scope']} | disposition: {r['disposition']}")
+        if r.get("source"):
+            L.append(f"- source: {r['source']}")
+        for p in r.get("fix_prs", []):
+            L.append(f"- fix PR: {p['repo']}#{p['number']} {p['state']} {p['url']}"
+                     + (f" ({p['note']})" if p.get("note") else ""))
         for a in r.get("advisory", []):
             L.append(f"- advisory: {a.get('id','')} ({a.get('visibility','')}) {a.get('url','')}")
         if r.get("cve") or r.get("go_id"):
@@ -526,11 +576,20 @@ def main():
     wc = sp.add_parser("waiver-checklist", help="print the five artifacts a wave-1 waiver needs")
     wc.add_argument("module", help="private-tree module name, e.g. groupd or dashdiag-libs")
     wc.add_argument("func", help="Fuzz function"); wc.add_argument("signature", help="12-hex signature")
+    spr = sp.add_parser("sync-prs", help="read-only GitHub query of fix_prs[] state; --apply writes the state only")
+    spr.add_argument("--id", help="one record (default: every record with fix_prs)")
+    spr.add_argument("--apply", action="store_true", help="write fix_prs[].state (default is dry-run)")
+    spr.add_argument("--gh", help="gh-compatible CLI (default $FZ_GH, else kgh if on PATH, else gh)")
+    spr.add_argument("--from-json", metavar="FILE",
+                     help="use saved `pr view --json number,state,mergedAt,url` output (a list) instead of the network")
     cv = sp.add_parser("coverage", help="per-target statement coverage table (writes COVERAGE.md with --apply)")
     cv.add_argument("--harness-dir", help="fuzz-harness checkout (default ~/proj/fuzz-harness)")
     cv.add_argument("--apply", action="store_true", help="write COVERAGE.md + index/coverage.json")
     cv.add_argument("--max-drop", type=float, default=2.0, help="percentage points; a bigger fall exits 1")
     a = ap.parse_args()
+    if a.cmd == "sync-prs":
+        import fz_prs
+        sys.exit(fz_prs.run(sys.modules[__name__], a))
     if a.cmd == "coverage":
         import fz_coverage
         sys.exit(fz_coverage.run(sys.modules[__name__], a))
