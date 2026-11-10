@@ -68,6 +68,65 @@ WantedBy=timers.target
 ```
 Enable with `systemctl enable --now fz-progress.timer`; check with `systemctl list-timers fz-progress.timer`.
 
+## pve01: weekly third-party check (installed)
+
+Runs `fz-progress-weekly.sh` every Monday 06:00 UTC on pve01 from `/root/fz-progress/`. pve01 has no GitHub credentials and no git checkout: `/root/fz-progress/snap/` is an rsync export of `main` (no `.git`, no `corpus/`; `crashers/` is included because the probes read their test files from it). Results are written into the snapshot and come back to the Mac with a script; you commit them through a PR.
+
+Layout on pve01 (all under `/root/fz-progress/`):
+- `snap/`: snapshot of this repo. `proj/`: private probe files that records reference as `~/proj/...` (`FZ_PROJ` points here). `logs/`: `progress.log` (unit output), `summary-YYYY-MM-DD.txt` (one line per record plus a totals line).
+- `env`, mode 600: one line `NTFY_TOPIC=https://ntfy.sh/<random topic>`. The topic is a secret; it is not stored in this repo.
+
+What the job runs: `registry/fz-progress-weekly.sh`, which calls `fz.py progress --id ID --apply --max-age-days 7` for every active record with a progression, except first-party replay scripts (script probes under `crashers/`, which need Keyorix worktrees that only exist on the Mac). It exits 2 when a record with `dates.fixed` regressed, 1 when a probe errored (harness rot, network), 0 otherwise. `progress` posts an ALERT line to ntfy on a regression; the wrapper also posts one heartbeat line per week with the totals, so silence means the job did not run. Probes that end in a script exit code other than 0 or 2 (for example `rediscovery-check.sh` exits 3 on a network error) are reported as `error`, never as a regression.
+
+`/etc/systemd/system/fz-progress.service`:
+```ini
+[Unit]
+Description=Findings registry weekly progression check (third-party records)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/fz-progress/snap
+EnvironmentFile=/root/fz-progress/env
+Environment=HOME=/root
+ExecStart=/root/fz-progress/snap/registry/fz-progress-weekly.sh
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=200%
+TimeoutStartSec=2h
+StandardOutput=append:/root/fz-progress/logs/progress.log
+StandardError=append:/root/fz-progress/logs/progress.log
+```
+`/etc/systemd/system/fz-progress.timer`:
+```ini
+[Unit]
+Description=Weekly findings progression check
+
+[Timer]
+OnCalendar=Mon *-*-* 06:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+Check with `systemctl list-timers fz-progress.timer`, run now with `systemctl start fz-progress.service`, read `journalctl -u fz-progress` and `/root/fz-progress/logs/`.
+
+ntfy setup: create a random topic (`openssl rand -hex 16`), write `NTFY_TOPIC=https://ntfy.sh/<topic>` to `/root/fz-progress/env` (chmod 600), subscribe to the same topic in the ntfy app, and test with `curl -d "test" "$NTFY_TOPIC"`. Do not reuse a topic that appears in an old crontab or log.
+
+Getting results back (Mac, from a clean checkout of `origin/main`; no pve01 write access to GitHub):
+```
+registry/fz-progress-sync.sh pull      # merges pve01's progression.last into this checkout, prints changed results and the latest summary
+python3 registry/fz.py check && python3 registry/fz.py render
+git add registry && git commit -s     # then open a PR
+registry/fz-progress-sync.sh push      # after the PR merged and you updated main: send the new snapshot (new records, new probes, new scripts) to pve01
+```
+`push` refuses when pve01 holds results that are newer than the checkout (pull and commit first, or `push --force` to discard them). The weekly job only sees records that existed in the last pushed snapshot, so push after every registry change that adds or edits a probe.
+
+KFZ-2026-001/002 use `scripts/rediscovery-check.sh` (the former standalone cron job on the retired dashdiag VM) as their script probe, so that cron entry is no longer needed.
+
+Records that stay manual (no automated progression): see the `manual check` notes in the records, for example KFZ-2026-007. Records with a disposition other than `active` are never run by `progress`.
+
 ## Intake after a rotation
 
 Run by hand or from the end of the rotation script, in a clean checkout of `main` that has the new crashers:
