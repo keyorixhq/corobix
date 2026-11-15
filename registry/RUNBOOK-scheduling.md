@@ -136,3 +136,23 @@ python3 registry/fz.py intake --apply         # writes records + registry/index/
 python3 registry/fz.py check && python3 registry/fz.py render
 ```
 Then commit the new records and index changes. Add `--no-notify` when running it interactively.
+
+## Daily: has upstream already covered an unreported record?
+
+`fz.py watch` lists upstream issues (any state) and default-branch commits since 60 days before the
+finding for every active, unreported upstream record, and prints the ones that share two or more
+distinctive words with the record. A candidate means "maybe already reported or fixed": read it before
+the 90-day clock or a report is spent (KFZ-2026-086 re-found KFZ-2026-037, which upstream had fixed two
+weeks earlier). `--all` also checks records already reported. Report only, needs `gh` and network.
+`fz.py latency` prints the upstream response medians (found to reported, reported to acknowledged,
+reported to fixed) and the reported records nobody has acknowledged for more than `--silent-days`.
+
+Not installed by the repo. Daily on the Mac: the same plist as above with
+`ProgramArguments` = `/usr/bin/python3 .../registry/fz.py watch` and a `StartCalendarInterval` of
+`Hour` 8, `Minute` 30; weekly `fz.py latency` next to the progress job.
+
+`fz.py intake` now replays every new upstream crasher on the latest release and, if it still fails
+there, on the default branch, before it files the record: a fix in a release becomes `not-reportable`
+("bump pin"), a fix only on the default branch becomes `not-reportable` ("bump pin when a release
+contains the fix"). It also prints `possible-duplicate` when the registry already holds the module.
+`--no-latest` skips the replay (offline). A build or network error leaves the record unchanged.

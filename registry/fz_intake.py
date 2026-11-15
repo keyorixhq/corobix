@@ -6,7 +6,7 @@ only copied (by the OS) into a temporary copy of the harness module and replayed
 """
 import datetime as dt, fnmatch, os, re, shutil, subprocess, sys, tempfile, urllib.request
 
-import fz_scrub
+import fz_scrub, fz_triage
 
 IGNORE_PROJECTS = {"upstream-wave1"}   # owned by another session: never touched
 HEX16 = re.compile(r"^[0-9a-f]{16}$")
@@ -284,6 +284,7 @@ def run(fz, a):
         if flaky:
             rcls += "-flaky"
         meta = parse_meta(e["path"])
+        same = fz_triage.possible_duplicates(recs, mod, rcls)
         r = fz.new_record(recs, mod, "%s: %s (intake %s)" % (e["fn"], rcls, sig12), rcls,
                           "first-party" if first_party else "upstream", "unrated", rel)
         if n == RUNS:
@@ -302,6 +303,16 @@ def run(fz, a):
         stats["new"] += 1
         if flaky:
             stats["flaky"] += 1
+        if same:
+            lines.append("dup-check   " + fz_triage.duplicate_line(r["id"], rcls, same))
+            r["notes"] += "; possible duplicate of " + ", ".join(x["id"] for x in same[:3]) + " (same module)"
+        if not first_party and not flaky and not a.no_latest:
+            try:
+                v, ln = fz_triage.latest_check(fz, r, h, e, getattr(a, "latest_fn", None))
+                lines.append(ln)
+                stats["fixed-upstream"] = stats.get("fixed-upstream", 0) + (v in ("pin-only", "fixed-on-head"))
+            except Exception as ex:  # network, go get, build: inconclusive, the record stays as filed
+                lines.append("latest      %s inconclusive (%s)" % (r["id"], type(ex).__name__))
         line = "%s %s %s %s reproduced %d/%d sig %s %s" % (r["id"], rcls, mod, e["fn"], n, RUNS, sig12, rel)
         lines.append("new        " + line)
         if apply_ and not a.no_notify:

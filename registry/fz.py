@@ -8,6 +8,7 @@ only the PRIVATE PATH of the reproducer.
 Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
           | sync-prs   (fix_prs[].state from GitHub, see fz_prs.py)
+          | watch | latency   (upstream may already cover a record; upstream response times, see fz_watch.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
 intake --wave1 --latest [--head] also replays each crasher on the newest release (and default
 branch) of the harness's target modules (network, temp copy, waivers off) and prints a second
@@ -22,7 +23,7 @@ FDIR = os.path.join(ROOT, "findings")
 VIEW = os.path.join(ROOT, "VIEW.md")
 IDIR = os.path.join(ROOT, "index")
 STALE_PROGRESSION_DAYS = 14
-UNREPORTED_DEFECT_DAYS = 14
+UNREPORTED_DEFECT_DAYS = 3  # a defect we hold must not wait: the 90-day clock only starts on report
 DISPOSITIONS = ["active", "not-reportable", "withdrawn", "duplicate", "false-positive",
                 "handled-elsewhere"]
 DATE_KEYS = ["found", "reproduced", "reported", "acknowledged", "fixed"]
@@ -577,6 +578,9 @@ def main():
                     help="record dirs as handled elsewhere (one record per Fuzz function); needs --ref and --reason. "
                          "With --attach ID: link to that existing record instead, without replay")
     it.add_argument("--ref", help="ledger row text or PR number for --mark-handled")
+    it.add_argument("--no-latest", action="store_true",
+                    help="skip the latest-release / default-branch replay of new upstream records (needs network; "
+                         "on by default so a defect upstream already fixed is not filed as a new active record)")
     it.add_argument("--attach", metavar="ID",
                     help="link new-signature crashers to this existing record instead of creating one")
     it.add_argument("--wave1", action="store_true",
@@ -610,11 +614,22 @@ def main():
     spr.add_argument("--gh", help="gh-compatible CLI (default $FZ_GH, else kgh if on PATH, else gh)")
     spr.add_argument("--from-json", metavar="FILE",
                      help="use saved `pr view --json number,state,mergedAt,url` output (a list) instead of the network")
+    wt = sp.add_parser("watch", help="report only: upstream issues/commits that may already cover an active record (needs gh)")
+    wt.add_argument("--id", help="one record")
+    wt.add_argument("--all", action="store_true", help="also records already reported upstream (default: only unreported ones)")
+    lt = sp.add_parser("latency", help="found->reported, reported->acknowledged, reported->fixed medians; silent upstreams")
+    lt.add_argument("--silent-days", type=int, default=14)
     cv = sp.add_parser("coverage", help="per-target statement coverage table (writes COVERAGE.md with --apply)")
     cv.add_argument("--harness-dir", help="fuzz-harness checkout (default ~/proj/fuzz-harness)")
     cv.add_argument("--apply", action="store_true", help="write COVERAGE.md + index/coverage.json")
     cv.add_argument("--max-drop", type=float, default=2.0, help="percentage points; a bigger fall exits 1")
     a = ap.parse_args()
+    if a.cmd == "watch":
+        import fz_watch
+        sys.exit(fz_watch.run_watch(sys.modules[__name__], a))
+    if a.cmd == "latency":
+        import fz_watch
+        sys.exit(fz_watch.run_latency(sys.modules[__name__], a))
     if a.cmd == "sync-prs":
         import fz_prs
         sys.exit(fz_prs.run(sys.modules[__name__], a))
