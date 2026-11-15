@@ -498,6 +498,32 @@ def setpath(r, path, val):
         cur[parts[-1]] = val
 
 
+def existing_for(recs, module, cls):
+    """Records for the same module whose class matches (exact) or that share the module at all."""
+    return [x for x in recs if x.get("module") == module]
+
+
+def duplicate_report(module, cls, same):
+    """Text for a refused `new`: the same module is already in the registry. A new record for a
+    defect we already hold (KFZ-2026-086 re-found KFZ-2026-037, both the jsonschema/v6 huge-exponent
+    panic) wastes the 90-day clock and hides that upstream had already fixed it."""
+    lines = [f"refused: the registry already has {len(same)} record(s) for {module}:"]
+    for x in same:
+        mark = "  <== SAME CLASS" if x.get("class") == cls else ""
+        note = (x.get("notes") or "").replace("\n", " ")[:110]
+        lines.append(f"  {x['id']} [{x.get('disposition')}] class={x.get('class')} {x.get('title', '')[:70]}{mark}")
+        if note:
+            lines.append(f"      {note}")
+    repo = "/".join(module.replace("github.com/", "").split("/")[:2])
+    lines += ["",
+              "Before filing: is it one of these (then `set ID disposition=duplicate` or attach the new",
+              "evidence to that record)? Also search upstream, CLOSED issues included, last 6 months:",
+              f"  gh search issues -R {repo} '<symptom words>' --limit 20 --json number,title,state",
+              f"  gh api repos/{repo}/commits --jq '.[0:20][]|.commit.message' | head",
+              "If it is a different defect, re-run with --force."]
+    return "\n".join(lines)
+
+
 def new_record(recs, module, title, cls, scope="upstream", severity="unrated", private_path="TODO"):
     """Allocate the next id and build (not save) a record. Shared by `new` and `intake`."""
     yr = today().year
@@ -538,6 +564,8 @@ def main():
     n.add_argument("--module", required=True); n.add_argument("--title", required=True)
     n.add_argument("--class", dest="cls", required=True)
     n.add_argument("--scope", default="upstream"); n.add_argument("--severity", default="unrated")
+    n.add_argument("--force", action="store_true",
+                   help="create even if a record for the same module and class already exists")
     s = sp.add_parser("set", help="set a field: set ID path=value (value parsed as JSON, empty clears)")
     s.add_argument("id"); s.add_argument("assign", nargs="+")
     it = sp.add_parser("intake", help="turn crasher dirs into deduplicated, reproduced records")
@@ -637,6 +665,9 @@ def main():
         r = next(x for x in recs if x["id"] == a.id)
         print(json.dumps({k: v for k, v in r.items() if k != "_path"}, indent=2))
     elif a.cmd == "new":
+        same = existing_for(recs, a.module, a.cls)
+        if same and not a.force:
+            sys.exit(duplicate_report(a.module, a.cls, same))
         r = new_record(recs, a.module, a.title, a.cls, a.scope, a.severity)
         save(r); print("created", r["_path"])
     elif a.cmd == "set":
