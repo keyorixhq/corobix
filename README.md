@@ -1,0 +1,29 @@
+# corobix-private
+
+Private architecture, backlog, and internal-reasoning notes for
+[Corobix](https://github.com/keyorixhq/corobix) — kept out of the public repo
+because they reference internal lab hostnames/machine names, pre-disclosure
+specifics, internal PR numbers, or business reasoning not meant for a public
+audience. Mirrors the existing `keyorix-private` pattern for the Keyorix
+product.
+
+## Contents
+
+- `docs/2026-09-18-fuzzer-backlog-not-yet-implemented.md` — the fuzzer backlog:
+  coverage-gap IDs (V/I/K/D/T/B/AI-T/SG) across dated update sections,
+  newest-first.
+- `docs/2026-11-17-ai-guided-security-review-architecture.md` — the broader
+  architecture doc: the DAST/fuzz-harness outage-and-fix saga, the 11-capability
+  map, and the proposed 3-move architecture.
+- `docs/lessons-from-sagax-review.md` — methodology lessons carried over from a
+  separate, already-shelved project ("Sagax", a reachability-index tool, no
+  relation to this project's own pre-rename name) that ran a full adversarial
+  review against Keyorix. Relevant to Corobix's own AI-guided-review ambitions.
+
+## What's NOT here
+
+A genuine third-party finding surfaced incidentally during that same shelved
+project's work (BurntSushi/toml v1.6.0, a Marshal/Unmarshal round-trip
+inconsistency on year-0 dates) is tracked in the private `fuzz-corpus` registry
+instead, per the existing convention that findings and their reproducers live
+there, not in a general private-notes repo.
