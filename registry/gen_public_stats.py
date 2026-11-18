@@ -153,7 +153,12 @@ def main():
         sys.exit(1)
 
     total = len(scoped)
-    today = datetime.date.today().isoformat()
+    # Prose-facing date: "18 November 2026", not ISO — unambiguous either
+    # side of the Atlantic and the format European readers actually expect
+    # in running text. File names / changelog entries elsewhere stay ISO
+    # on purpose (lexicographic sort); this is the one spot meant to be read,
+    # not sorted.
+    today = datetime.date.today().strftime("%-d %B %Y")
 
     lines = []
     lines.append("# Findings")
