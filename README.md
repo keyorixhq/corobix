@@ -19,6 +19,17 @@ product.
   separate, already-shelved project ("Sagax", a reachability-index tool, no
   relation to this project's own pre-rename name) that ran a full adversarial
   review against Keyorix. Relevant to Corobix's own AI-guided-review ambitions.
+- `docs/anti-patterns.md` — validated anti-patterns of AI-guided fuzzing/review (from the shelved Sagax review).
+- `docs/antipatterns-unattended-ai-fuzz-sessions.md`, `docs/antipatterns-orchestration-and-resources.md`,
+  `docs/shared-findings-and-target-model.md` — anti-patterns of unattended AI sessions, orchestration/resource
+  mistakes, and the shared findings/target model (drafts promoted 2026-11-19).
+- `docs/2026-11-18-resguard-pgx-mysql-budget-failures-root-cause.md` — why a per-byte resource budget is wrong for
+  length-prefixed protocols (includes Keyorix-specific reachability detail).
+- `docs/2026-11-16-backlog-extract-resguard-into-shared-fuzz-harness-module.md`,
+  `docs/2026-11-18-mutation-testing-resumable-runs-backlog-mutd.md`,
+  `docs/2026-11-18-fuzz-lane-consolidation.md` — backlog and orchestration notes.
+- `docs/2026-09-16-ai-fuzzing-best-practices-benchmark.md` — field consensus vs our program (the competitive/state-of-the-art view).
+- `docs/2026-09-17-spec-sast-guided-harness-targeting.md`, `docs/2026-09-16-invariant-fuzzing-playbook.md` — specs/method.
 
 ## What's NOT here
 
