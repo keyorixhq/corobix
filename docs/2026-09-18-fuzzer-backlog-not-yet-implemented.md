@@ -21,6 +21,51 @@ coordinated disclosure prep), built on AI-T1–T4 below plus `fuzz-harness` and
 2026-09-23, fuzz-harness continuous rotation on both vCD boxes since 2026-09-18) found while writing
 it. **The DAST half was repaired on 2026-11-18, see the first update below.**
 
+## Update 2026-11-20 (evening): V9GATE + K8K11 pve01 sessions, push sweep, v5ext3 confirmed stale duplicate
+
+Two short unattended pve01 sessions, launched alongside the already-running `fixpve` conflict-resolution
+session (host stayed well under gate.sh thresholds throughout — 65-69C, load ~1.4, 27G mem free):
+
+- **V9GATE** (`fuzz/v9-nightly-strict-gate`): closed backlog item V9. Found `osOracleTypedError`'s "every
+  error body is leak-free" property is proven only via the deterministic `TestOSFErrorMapperCensus` census
+  test, not via `FuzzOpenAPIStateful`'s fuzzed corpus — two separate mechanisms, not one. No nightly-cadence
+  CI wiring existed for the strict gate; proposed one at `docs/fuzzing/v9-nightly-strict-gate.workflow.yml.proposed`
+  (not enabled). Full analysis at `docs/fuzzing/v9-status.md` on the branch. Committed, pushed 2026-11-20
+  (sha `0595dbcd2`), no PR yet.
+- **K8K11**: closed backlog items K8 and K11 with red/green proof rather than assertion. `FuzzAuditCompleteness`
+  (K8) and `FuzzOwedAuditRevocations` are confirmed SEPARATE mechanisms (completeness vs. revocation-path fault
+  tolerance); K8's oracle fires on a planted best-effort-audit-write regression. `FuzzKEKRotationCrashConsistency`
+  (K11) covers passphrase rotation only (7 crash points); `FuzzCombineKEK` (Shamir) and `internal/rotation`'s
+  dynamic-credential rotation fuzzers are unrelated and out of K11's scope. K11's data-loss oracle fires on a
+  planted pending-salt regression. Both CLOSE, scope confirmed, no commit needed (verification only).
+
+Separately, swept every pve01 session directory for git state never pushed to the real
+`github.com/keyorixhq/keyorix`, because several clones' configured `origin` turned out to be another local
+clone or the `/mnt/data/keyorix-main.git` mirror rather than GitHub — `git status`/`ahead-of-upstream` against
+those gives a misleading "ahead" count. Checked every session against the real GitHub ref directly
+(`git ls-remote` / explicit fetch from `https://github.com/keyorixhq/keyorix.git`):
+
+- Already on GitHub, no action needed: `pbg2`, `depmatrix1`, `v5ext6b` (= current tip of
+  `fuzz/v5-authz-model-extension-6`; the separate `v5ext6` clone is just a stale earlier checkout of the same
+  branch, superseded), `kfzfix1`, `v5ext4`, `v5ext5`, `wa1`, `ait3` — local commit is an ancestor of (contained
+  in) the current GitHub tip in every case; the branch has since moved further ahead on GitHub itself.
+- Genuinely never pushed, pushed now (branch created, no PR): `v9gate` (`fuzz/v9-nightly-strict-gate`),
+  `v5ext7` (`fuzz/v5-authz-model-extension-7`, from the 2026-11-20 12:45 Madrid batch alongside wa1/yg2),
+  `pbg1` (`fuzz/pbg1-protobuf-grammar-grpc`), `libknown1` (`fuzz/libconformance-known-classes`), `libknown2`
+  (`fuzz/azurekv-bounded-work`), `libknown3` (`fuzz/awssm-bounded-work`). Spot-checked all six for AI
+  attribution lines before pushing — none found. Pushed via the operator's own `id_ed25519` key (authenticates
+  as `aibeshkov`), since each clone's local `origin` could not push (HTTPS with no credential helper, or a
+  local-path remote).
+- `v5ext2` (`fuzz/v5-authz-model-extension-2`) is also genuinely unpushed, but deliberately left alone: its
+  content likely overlaps #4522 (same as the v5ext3 finding below) and needs a human check before pushing, to
+  avoid creating a duplicate/competing branch.
+- **`v5ext3`** (`clean/v5ext3`, target branch `fuzz/v5-authz-model-extension-3`): 7 local-only commits, never
+  pushed. Confirmed by direct file diff against #4522's current GitHub tip that this is a **stale duplicate,
+  not missing work**: `internal/core/access_review_campaign.go` diffs empty (byte-identical); the two files
+  that do differ (`server/authzdiff/ops_v5ext3_test.go`, `internal/core/actor_active_entrypoints_test.go`)
+  differ only cosmetically (e.g. `slices.Contains` rewritten as a manual loop, same logic). **Do not push.**
+  Noted in `BACKLOG.md` section 1 so this isn't re-investigated.
+
 ## Update 2026-11-20: DUALV1, fuzz both the pinned and the latest version of a library
 
 Status: **backlog, not urgent, should be done.** Full write-up: `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1.md`

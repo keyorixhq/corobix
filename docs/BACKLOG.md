@@ -13,17 +13,25 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | Item | State | Next step |
 |---|---|---|
 | keyorix #4522 V5EXT..V5EXT3 (authz model, core suspended-actor guards) | OPEN | review, merge |
+| pve01 local clone `v5ext3` (7 commits never pushed, branch `clean/v5ext3`) | verified 2026-11-20: byte-identical to #4522's current tip on the shared files (`access_review_campaign.go` diff is empty; `ops_v5ext3_test.go`/`actor_active_entrypoints_test.go` differ only cosmetically) | do not push — stale duplicate, no new content vs #4522 |
 | keyorix #4523 V5EXT4 (bulk.rotate, MFA step-up, SCIM) | OPEN, stacked on #4522 | retarget to main after #4522 merges |
 | keyorix #4494 H6 third-party DB-driver report (docs only) | OPEN, no review | merge |
 | keyorix #4041 authz tuple novelty experiment (no measurable effect) | OPEN draft | decide: close or keep |
 | keyorix #4525 MFA self-service ops answer 400 (waiver `known-12`) | OPEN issue | retired by V5EXT6 item 2 |
 | V5EXT5 branch `fuzz/v5-authz-model-extension-5` | pushed, no PR (not re-verified) | PR on Andrei's word |
+| V9GATE branch `fuzz/v9-nightly-strict-gate` (closes backlog item V9 below) | pushed 2026-11-20, no PR | PR on Andrei's word; see `docs/fuzzing/v9-status.md` and the proposed workflow file on the branch |
+| V5EXT7 branch `fuzz/v5-authz-model-extension-7` | pushed 2026-11-20, no PR | PR on Andrei's word |
+| PBG1 branch `fuzz/pbg1-protobuf-grammar-grpc` | pushed 2026-11-20, no PR | PR on Andrei's word |
+| libknown1 branch `fuzz/libconformance-known-classes` | pushed 2026-11-20, no PR | PR on Andrei's word |
+| libknown2 branch `fuzz/azurekv-bounded-work` | pushed 2026-11-20, no PR | PR on Andrei's word |
+| libknown3 branch `fuzz/awssm-bounded-work` | pushed 2026-11-20, no PR | PR on Andrei's word |
 
 ## 2. Running or unreported work (not re-verified unless noted)
 
-- pve01 sessions v5ext7, wa1, yg2 (started 2026-11-20 about 12:45 Madrid): report due 15:15 Madrid. Check whether
+- pve01 sessions wa1, yg2 (started 2026-11-20 about 12:45 Madrid, reports filed): check whether
   KFZ-2026-153 (cbor re-encoding nondeterminism) is reachable in keyorix via the trace table, and whether the js1
-  `Validate` stack-overflow path is reachable with YAML-sourced data.
+  `Validate` stack-overflow path is reachable with YAML-sourced data. (v5ext7 from the same batch is done and
+  pushed — see section 1.)
 - V5EXT6 (`fuzz/v5-authz-model-extension-6`): report `/mnt/data/wave8/out/v5ext6-REPORT.md`; items: MFA core
   guards, `PreconditionFailed` outcome, `mfa.enroll` with a test encryptor, share write ops and bulk env-copy.
 - Wave6 results never reconciled: JF4 (jsonschema differential), PD2 (PG vs SQLite at scale); also PBG1/PBG2,
@@ -38,11 +46,9 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 |---|---|---|---|
 | DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1` |
 | V5 rest | Unbound authz areas: share write ops, bulk env-copy, schedule/classification/restricted-access, MFA reset request ops, break-glass activation/approval, impersonation, WebAuthn | medium | after V5EXT6 |
-| V9 | Typed error mapper plus nightly strict `FuzzOpenAPIStateful` gate | medium | not verified |
 | V3 | KeyManager lock-split decision #4376 | medium | decision pending |
 | T2 | Protobuf grammar mutators (ASN.1 and XML done) | low | |
 | K12 | Constant-time/timing invariant | low | calibrated measurement, flaky-prone |
-| K8, K11 | Audit completeness, KEK rotation sweep: exist by name, scope not re-verified | low | verify before closing |
 | I5 | Long soak: target exists, long runs not confirmed | low | |
 | AI-T1 | Structured first-pass crash triage (deterministic evidence + LLM reasoning) | medium | consumes `fz.py intake` |
 | AI-T2 | FINDING to regression-test requirement/draft | medium | process change |
