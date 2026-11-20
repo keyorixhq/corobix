@@ -1,6 +1,6 @@
-# DRAFT for corobix-private: antipatterns of AI-guided and unattended fuzz/test-authoring sessions
+# Antipatterns of AI-guided and unattended fuzz/test-authoring sessions
 
-Status: draft 2026-11-19, not yet published to `keyorixhq/corobix-private`. Source: one night of unattended
+Published 2026-11-19. Source: one night of unattended
 `claude -p` sessions building and verifying authorization-differential fuzzers on a shared 8-core host.
 Everything below was observed, not theorised; the evidence line says what happened. Host names, issue and PR
 numbers are deliberately left out so this file can live next to public material.

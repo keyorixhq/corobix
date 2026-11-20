@@ -1,6 +1,6 @@
-# DRAFT for corobix-private: orchestration and resource antipatterns for unattended fuzzing
+# Orchestration and resource antipatterns for unattended fuzzing
 
-Status: draft 2026-11-19, not yet published. Observed on one shared 8-core host running several unattended
+Published 2026-11-19. Observed on one shared 8-core host running several unattended
 AI sessions, a continuous third-party-library fuzz service and scheduled DAST. No host names or IDs.
 
 ## 1. The launch gate must count everything that heats the machine
