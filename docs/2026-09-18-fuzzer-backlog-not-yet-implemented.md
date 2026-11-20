@@ -61,10 +61,14 @@ those gives a misleading "ahead" count. Checked every session against the real G
   avoid creating a duplicate/competing branch.
 - **`v5ext3`** (`clean/v5ext3`, target branch `fuzz/v5-authz-model-extension-3`): 7 local-only commits, never
   pushed. Confirmed by direct file diff against #4522's current GitHub tip that this is a **stale duplicate,
-  not missing work**: `internal/core/access_review_campaign.go` diffs empty (byte-identical); the two files
-  that do differ (`server/authzdiff/ops_v5ext3_test.go`, `internal/core/actor_active_entrypoints_test.go`)
-  differ only cosmetically (e.g. `slices.Contains` rewritten as a manual loop, same logic). **Do not push.**
-  Noted in `BACKLOG.md` section 1 so this isn't re-investigated.
+  not missing work, and strictly behind, not merely different**: `internal/core/access_review_campaign.go`
+  diffs empty (byte-identical). `server/authzdiff/ops_v5ext3_test.go` differs only in that GitHub's tip
+  already uses `slices.Contains` where the local pve01 draft still has the older manual-loop equivalent —
+  GitHub is the more-modernized side, nothing to port from local. `internal/core/actor_active_entrypoints_test.go`
+  differs because GitHub's tip has an *extra* test case (`AssignUserRole`, with a comment tying it to
+  ERRMAP-TAILS-NOV-4) that the local draft never had — GitHub is more complete, not less. Checked the diff
+  direction explicitly both times rather than assuming "differs = needs reconciling"; nothing to apply either
+  way. **Do not push.** Noted in `BACKLOG.md` section 1 so this isn't re-investigated.
 
 ## Update 2026-11-20: DUALV1, fuzz both the pinned and the latest version of a library
 
