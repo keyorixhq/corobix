@@ -1,0 +1,85 @@
+# Fuzzer backlog: open items only
+
+Canonical, short list. Last reconciled **2026-11-20**. History, reasoning and every dated update live in
+`2026-09-18-fuzzer-backlog-not-yet-implemented.md` (read it for the why; edit this file for the what).
+
+Rules for this file: one line per item; id, state, next step, reference. When an item is done, delete the line
+(its history stays in the history file). State is verified unless it says "not re-verified".
+Discipline for every new fuzzer is unchanged (see the history file header): sound oracles only, red-proof first,
+DCO `-s`, no attribution, reproducer bytes private, a real find goes through the FINDING workflow.
+
+## 1. PRs and issues waiting on a human (verified 2026-11-20)
+
+| Item | State | Next step |
+|---|---|---|
+| keyorix #4522 V5EXT..V5EXT3 (authz model, core suspended-actor guards) | OPEN | review, merge |
+| keyorix #4523 V5EXT4 (bulk.rotate, MFA step-up, SCIM) | OPEN, stacked on #4522 | retarget to main after #4522 merges |
+| keyorix #4494 H6 third-party DB-driver report (docs only) | OPEN, no review | merge |
+| keyorix #4041 authz tuple novelty experiment (no measurable effect) | OPEN draft | decide: close or keep |
+| keyorix #4525 MFA self-service ops answer 400 (waiver `known-12`) | OPEN issue | retired by V5EXT6 item 2 |
+| V5EXT5 branch `fuzz/v5-authz-model-extension-5` | pushed, no PR (not re-verified) | PR on Andrei's word |
+
+## 2. Running or unreported work (not re-verified unless noted)
+
+- pve01 sessions v5ext7, wa1, yg2 (started 2026-11-20 about 12:45 Madrid): report due 15:15 Madrid. Check whether
+  KFZ-2026-153 (cbor re-encoding nondeterminism) is reachable in keyorix via the trace table, and whether the js1
+  `Validate` stack-overflow path is reachable with YAML-sourced data.
+- V5EXT6 (`fuzz/v5-authz-model-extension-6`): report `/mnt/data/wave8/out/v5ext6-REPORT.md`; items: MFA core
+  guards, `PreconditionFailed` outcome, `mfa.enroll` with a test encryptor, share write ops and bulk env-copy.
+- Wave6 results never reconciled: JF4 (jsonschema differential), PD2 (PG vs SQLite at scale); also PBG1/PBG2,
+  FSPG, AIT3. Logs under `/mnt/data/wave6/out/`.
+- DAST (CT 221): first scan results after the 2026-11-18 repair not confirmed; `/opt/keyorix-dast` scripts and
+  config are not in the repo (decide: `scripts/dast/` on a branch).
+- libs rig on pve01: `deploy/deploy.sh libs` not run after corobix PR #41 (ships `targets/libs` sources).
+
+## 3. Fuzzers and gaps still to build
+
+| Id | What | Priority | Notes |
+|---|---|---|---|
+| DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1` |
+| V5 rest | Unbound authz areas: share write ops, bulk env-copy, schedule/classification/restricted-access, MFA reset request ops, break-glass activation/approval, impersonation, WebAuthn | medium | after V5EXT6 |
+| V9 | Typed error mapper plus nightly strict `FuzzOpenAPIStateful` gate | medium | not verified |
+| V3 | KeyManager lock-split decision #4376 | medium | decision pending |
+| T2 | Protobuf grammar mutators (ASN.1 and XML done) | low | |
+| K12 | Constant-time/timing invariant | low | calibrated measurement, flaky-prone |
+| K8, K11 | Audit completeness, KEK rotation sweep: exist by name, scope not re-verified | low | verify before closing |
+| I5 | Long soak: target exists, long runs not confirmed | low | |
+| AI-T1 | Structured first-pass crash triage (deterministic evidence + LLM reasoning) | medium | consumes `fz.py intake` |
+| AI-T2 | FINDING to regression-test requirement/draft | medium | process change |
+| AI-T3 | CI re-fuzz gate on PRs touching a path with FINDING history | high leverage, cheapest | wiring only |
+| AI-T4 | Coordinated-disclosure prep: structured registry fields plus draft generation | medium | |
+| SG1 | Field-weighted mutation experiment on authzdiff/faultops ops | speculative | measure over planted-defect suite or drop |
+| SG2/G3 | Reachability pruning, directed fuzzing for Go | speculative | same measure-or-drop bar |
+| P7T | Re-run pkcs7/timestamp library harness (p7t) | medium | recovered harness merged in fuzz-corpus #169 |
+| vCD V9 | vCD scope of V9 | low | |
+
+## 4. Follow-ups from findings and triage
+
+- Registry: add records (or append to KFZ-2026-153) for cb1 F2 (colliding `map[any]any` keys) and the js1
+  `Validate` stack-overflow finding. A follow-up to the cbor maintainer about F2 only on Andrei's word, same private
+  channel, not a public issue.
+- dashdiag: apply the DS1-F4 and F6 fixes (login.defs trailing garbage, /proc start time overflow); decide NET1-F1
+  (os.Root confinement) and upstream reports for pro-bing and go-sdk.
+- Upstream filing decisions: go-redis OOM from an unguarded declared bulk length; go-yaml v4 C1 control
+  characters (check the registry first, a comment was drafted 2026-11-16).
+- Harness fixes proposed 2026-11-15 but not applied: `server/authzdiff/harness_test.go` and
+  `authcache_differential_fuzz_test.go` op-cap (the two false-positive crashers #118/#119 are closed).
+- KFZ-2026-159 config allocation amplification: nested-brace allocation tracked in fuzz-corpus #154.
+- 2026-11-27 check on upstream silence: goxmldsig #209/#210, charmbracelet/x #1046/#1026/#1037 (scheduled task set).
+
+## 5. Infrastructure and operations decisions
+
+- `libsfuzz` (pve01): keep off. Decide: run only in a night window (22:00 to 03:30 Madrid, `Nice=15`,
+  `PARALLEL=2`, `CPUQuota=200%`, away from the DAST window) and make `gate.sh` count it.
+- Unknown owner: a `claude -p` session `fixpve` on pve01 (`/root/work/fixpve/BRIEF.md`) was not started from this
+  workflow; do not touch.
+- Weekly pin sync: launchd job on the Mac (Monday 09:17) opens one PR in corobix; after a merge, run
+  `deploy/deploy.sh libs-extra` (and `libs`).
+- Keep pve01 to 3 or 4 parallel sessions; fuzz in foreground chunks of at most 540 s.
+
+## 6. Explicitly not building
+
+Hybrid symbolic/concolic execution for Go; protocol state-machine inference where keyorix controls both sides;
+firmware/kernel fuzzing; side-channel-guided fuzzing; hardware/data-sensitive fuzzing; fully autonomous
+fuzz-triage-patch-merge agents; LLM-only severity judging; generic byte fuzzing of stdlib parsers, handler
+fuzzers without an oracle, GUI fuzzing. Reasons are in the history file (2026-11-17 part 2).

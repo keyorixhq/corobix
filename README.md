@@ -9,9 +9,11 @@ product.
 
 ## Contents
 
-- `docs/2026-09-18-fuzzer-backlog-not-yet-implemented.md` — the fuzzer backlog:
-  coverage-gap IDs (V/I/K/D/T/B/AI-T/SG) across dated update sections,
-  newest-first.
+- `docs/BACKLOG.md` — **the** fuzzer backlog: open items only, one line each, kept short.
+  Edit this one.
+- `docs/2026-09-18-fuzzer-backlog-not-yet-implemented.md` — backlog history and
+  reasoning: coverage-gap IDs (V/I/K/D/T/B/AI-T/SG) across dated update sections,
+  newest-first. Append-only; do not track open items here.
 - `docs/2026-11-17-ai-guided-security-review-architecture.md` — the broader
   architecture doc: the DAST/fuzz-harness outage-and-fix saga, the 11-capability
   map, and the proposed 3-move architecture.

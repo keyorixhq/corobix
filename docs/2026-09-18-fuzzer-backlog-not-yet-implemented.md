@@ -1,3 +1,5 @@
+> **Open items now live in `BACKLOG.md` (short list, reconciled 2026-11-20). This file is history and reasoning; do not track open items here.**
+
 # Fuzzer backlog (2026-09-18, status reconciled 2026-11-18)
 
 Everything from the frontier plan (`2026-09-17-novel-fuzzing-frontier-and-breakthrough-ideas`),
@@ -18,6 +20,25 @@ coordinated disclosure prep), built on AI-T1–T4 below plus `fuzz-harness` and
 `keyorix-audit-tooling` — including two silently-broken signal sources (DAST on pve01 since
 2026-09-23, fuzz-harness continuous rotation on both vCD boxes since 2026-09-18) found while writing
 it. **The DAST half was repaired on 2026-11-18, see the first update below.**
+
+## Update 2026-11-20: DUALV1, fuzz both the pinned and the latest version of a library
+
+Status: **backlog, not urgent, should be done.** Full write-up: `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1.md`
+(in the Keyorix project docs).
+
+- **Problem:** library L is shipped at x1, upstream has x2, and we cannot upgrade because of another dependency.
+- **Decision:** fuzz both. x1 (shipped) is the primary target, about 70% of the budget, because it is what customers
+  run. x2 (latest) gets about 30% in short runs: every x1 finding must be replayed on x2 before an upstream report,
+  x2-only bugs are the forecast for upgrade day, and a differential x1-vs-x2 harness finds regressions and silent
+  behaviour changes.
+- **To build:** a `-next` sibling of each standalone target module (`targets/libs-extra-next`) kept on latest by the
+  weekly sync; an allowlist row (reason + review date) in `scripts/pin-drift-allowlist.tsv` for the pinned x1; the
+  x1-vs-x2 differential harness; a shared corpus; the fuzzed version recorded in each KFZ record.
+- **Check first:** why x2 cannot be adopted (`replace`, backport fork, or upgrading the blocking dependency often
+  removes the problem).
+- **Trigger:** the first library that really gets pinned back. Today the allowlist is empty: `targets/libs` and
+  `targets/libs-extra` were bumped to keyorix main on 2026-11-20 (corobix PR #41, merged), with a weekly sync job on
+  the Mac (Monday 09:17).
 
 ## Update 2026-11-19: SieveFuzz comparison — reachability-pruning idea for target selection (SG2)
 
