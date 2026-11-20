@@ -25,6 +25,8 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | libknown1 branch `fuzz/libconformance-known-classes` | pushed 2026-11-20, no PR | PR on Andrei's word |
 | libknown2 branch `fuzz/azurekv-bounded-work` | pushed 2026-11-20, no PR | PR on Andrei's word |
 | libknown3 branch `fuzz/awssm-bounded-work` | pushed 2026-11-20, no PR | PR on Andrei's word |
+| AI-T3 branch `fuzz/ait3-finding-regate` (closes backlog item AI-T3 below) | pushed (2026-11-18 session), no PR (checked 2026-11-20: `GET .../pulls?head=...` returns empty) | PR on Andrei's word |
+| `fixpve` on pve01 (`/root/work/fixpve/`, 7-PR conflict-resolution task) | DONE 2026-11-20 — `FIXPVE-1 DONE`; 3 of 7 PRs were already squash-merged, the other 4 (`#4435`, `#4431`, `#4434`, `#4418`) force-with-lease pushed with conflicts resolved, verified against GitHub (SHAs match) | nothing — PRs already exist upstream, this only unblocked their CI |
 
 ## 2. Running or unreported work (not re-verified unless noted)
 
@@ -52,7 +54,6 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | I5 | Long soak: target exists, long runs not confirmed | low | |
 | AI-T1 | Structured first-pass crash triage (deterministic evidence + LLM reasoning) | medium | consumes `fz.py intake` |
 | AI-T2 | FINDING to regression-test requirement/draft | medium | process change |
-| AI-T3 | CI re-fuzz gate on PRs touching a path with FINDING history | high leverage, cheapest | wiring only |
 | AI-T4 | Coordinated-disclosure prep: structured registry fields plus draft generation | medium | |
 | SG1 | Field-weighted mutation experiment on authzdiff/faultops ops | speculative | measure over planted-defect suite or drop |
 | SG2/G3 | Reachability pruning, directed fuzzing for Go | speculative | same measure-or-drop bar |
@@ -77,8 +78,6 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 - `libsfuzz` (pve01): keep off. Decide: run only in a night window (22:00 to 03:30 Madrid, `Nice=15`,
   `PARALLEL=2`, `CPUQuota=200%`, away from the DAST window) and make `gate.sh` count it.
-- Unknown owner: a `claude -p` session `fixpve` on pve01 (`/root/work/fixpve/BRIEF.md`) was not started from this
-  workflow; do not touch.
 - Weekly pin sync: launchd job on the Mac (Monday 09:17) opens one PR in corobix; after a merge, run
   `deploy/deploy.sh libs-extra` (and `libs`).
 - Keep pve01 to 3 or 4 parallel sessions; fuzz in foreground chunks of at most 540 s.
