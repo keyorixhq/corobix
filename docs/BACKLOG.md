@@ -30,6 +30,7 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | AI-T4 disclosure-draft command + cwe/fix_direction/duplicate_check fields (closes backlog item AI-T4 below) | fuzz-corpus repo, branch `fuzz-corpus/ait4-disclosure-draft-gen`, pushed 2026-11-20, sha `6d09b1d5`, no PR | PR on Andrei's word |
 | SG1 field-weighted mutation experiment (closes backlog item SG1 below) | keyorix repo, branch `fuzz/sg1-field-weighted-mutation`, pushed 2026-11-20, no PR — **DROP**: 0/5 plants met the 1.5x KEEP threshold (actual 1.00-1.05x); experimental code left committed, opt-in (`SG1_FW=1`), marked DROPPED; see `server/authzdiff/sg1-field-weighted-mutation.md` on the branch | PR on Andrei's word; SG1 also recommends closing #4041 with the same DROP verdict (two independent null results) |
 | AI-T2 FINDING regression-test requirement and checker (closes backlog item AI-T2 below) | keyorix repo, branch `docs/ait2-finding-regression-test-requirement`, pushed 2026-11-20, sha `22b644a80`, no PR — template at `docs/findings/TEMPLATE.md`, checker `TestFindingRegressionTests_NamedTestsExist` in `internal/docsdrift/finding_regression_test.go`, worked examples backfilled in 3 existing finding docs, workflow documented in CLAUDE.md "Writing a FINDING doc" section | PR on Andrei's word; TODO-ISSUE: 42 pre-existing finding docs predate the requirement and are silently skipped by the checker — a later pass could backfill the unambiguous ones, no blocker |
+| P7T re-run of pkcs7/timestamp harness (closes backlog item P7T below) | fuzz-corpus repo, branch `fuzz/p7t2-rerun-pkcs7-timestamp`, pushed 2026-11-20, sha `a002ed72`, no PR — 10 chunks x 480s, ~88M execs, 0 findings; harness quiet, recommend weekly (not nightly) rotation slot, priority order FuzzParseProcess/FuzzBER2DER/FuzzWatch/FuzzParse(tsd) | PR on Andrei's word |
 
 ## 2. Running or unreported work (not re-verified unless noted)
 
@@ -57,7 +58,6 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | I5 | Long soak: target exists, long runs not confirmed | low | |
 | AI-T1 | Structured first-pass crash triage (deterministic evidence + LLM reasoning) | medium | consumes `fz.py intake` |
 | SG2/G3 | Reachability pruning, directed fuzzing for Go | speculative | same measure-or-drop bar |
-| P7T | Re-run pkcs7/timestamp library harness (p7t) | medium | recovered harness merged in fuzz-corpus #169 |
 | vCD V9 | vCD scope of V9 | low | |
 
 ## 4. Follow-ups from findings and triage
