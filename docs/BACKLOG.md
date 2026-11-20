@@ -33,6 +33,7 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | P7T re-run of pkcs7/timestamp harness (closes backlog item P7T below) | fuzz-corpus repo, branch `fuzz/p7t2-rerun-pkcs7-timestamp`, pushed 2026-11-20, sha `a002ed72`, no PR — 10 chunks x 480s, ~88M execs, 0 findings; harness quiet, recommend weekly (not nightly) rotation slot, priority order FuzzParseProcess/FuzzBER2DER/FuzzWatch/FuzzParse(tsd) | PR on Andrei's word |
 | AI-T1 structured first-pass crash triage (closes backlog item AI-T1 below) | fuzz-corpus repo, branch `fuzz/ait1-structured-crash-triage`, pushed 2026-11-20, sha `3c78b2bf`, no PR — new `fz_ai_triage.py`, `fz.py intake --triage` (flag-gated, default off); deterministic evidence (stack frames via `fz_scrub` + surface heuristics) feeds LLM first-pass note (root_cause_class + attacker_control + trust_boundary + privilege_required); human review required, no auto-fix; `ANTHROPIC_API_KEY` not set in the session so the actual LLM call path wasn't exercised, only the graceful-skip path | PR on Andrei's word; TODO-ISSUE: keyorix-audit-tooling/entrypoints.json trust-boundary integration (repo doesn't exist yet); TODO-ISSUE: DAST-finding coverage not yet built |
 | T2 protobuf grammar mutator (closes backlog item T2 below) | keyorix repo, branch `fuzz/t2-protobuf-grammar-mutator`, pushed 2026-11-20, sha `1a3d2aba0`, no PR — `internal/fuzzutil/grammar/protobuf.go` (ProtoMsg/ProtoField/ProtoFieldMut + DecodeProto, 4 mutation kinds: NonMinimalVarint/WrongWireType/OverlongVarint/LenDelta), wired into new oracle `FuzzProtobufGrammarComplexity` in `internal/libconformance/complexity_protobuf_grammar_fuzz_test.go` (90s run: 128k execs, 95 new coverage paths, 0 crashes) | PR on Andrei's word; TODO-ISSUE: changelog fragment uses branch-slug naming, rename to PR-number once a PR is opened |
+| V5EXT6/6b/7 reconciliation (closes the "V5EXT6 running/unreported" line that was in section 2) | keyorix repo — confirmed already pushed to GitHub (checked 2026-11-20 via `git ls-remote`, not just pve01-local chaining): `fuzz/v5-authz-model-extension-6` sha `4c789a13a`, `...-7` sha `a740b0c8d`. V5EXT6: MFA `requireActorActive` + PreconditionFailed oracle. V5EXT6b: mfa.enroll binding. V5EXT7: verified share write ops + bulk env-copy were ALREADY bound (`phase5Ops()`, stale "not bound" comment removed) and bound schedule/classification/restricted-access ops. | PR on Andrei's word; TODO-ISSUE (from V5EXT7): secret-access-requests endpoints (3 routes, no cheap fixture), secret.render (needs template fixture), secret.transfer-ownership (ownership semantics undefined), HARDENING: ClassifySecret missing requireActorActive, HARDENING: SetSecretSchedule/DeleteSecretSchedule no actorID param |
 
 ## 2. Running or unreported work (not re-verified unless noted)
 
@@ -40,8 +41,6 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
   KFZ-2026-153 (cbor re-encoding nondeterminism) is reachable in keyorix via the trace table, and whether the js1
   `Validate` stack-overflow path is reachable with YAML-sourced data. (v5ext7 from the same batch is done and
   pushed — see section 1.)
-- V5EXT6 (`fuzz/v5-authz-model-extension-6`): report `/mnt/data/wave8/out/v5ext6-REPORT.md`; items: MFA core
-  guards, `PreconditionFailed` outcome, `mfa.enroll` with a test encryptor, share write ops and bulk env-copy.
 - Wave6 results never reconciled: JF4 (jsonschema differential), PD2 (PG vs SQLite at scale); also PBG1/PBG2,
   FSPG, AIT3. Logs under `/mnt/data/wave6/out/`.
 - DAST (CT 221): first scan results after the 2026-11-18 repair not confirmed; `/opt/keyorix-dast` scripts and
@@ -53,7 +52,7 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | Id | What | Priority | Notes |
 |---|---|---|---|
 | DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1` |
-| V5 rest | Unbound authz areas: share write ops, bulk env-copy, schedule/classification/restricted-access, MFA reset request ops, break-glass activation/approval, impersonation, WebAuthn | medium | after V5EXT6 |
+| V5 rest | Unbound authz areas, narrowed 2026-11-20: share write ops/bulk env-copy/schedule/classification/restricted-access are now DONE (see V5EXT7 in section 1) — only MFA reset request ops, break-glass activation/approval, impersonation, WebAuthn remain unbound ("out of scope per prompt" in V5EXT7) | medium | unblocked; launching as V5EXT8 |
 | V3 | KeyManager lock-split decision #4376 | medium | decision pending |
 | K12 | Constant-time/timing invariant | low | calibrated measurement, flaky-prone |
 | I5 | Long soak: target exists, long runs not confirmed | low | |
