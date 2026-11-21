@@ -63,6 +63,25 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 ## 2. Running or unreported work (not re-verified unless noted)
 
+- V3 (#4376, KeyManager KEK-rotation lock-split, step 1 of 3) **launched 2026-11-21 as V3 on
+  pve01**, keyorix repo, branch `fuzz/v3-kek-lock-split-step1`. Andrei approved step 1 only
+  (KEK passphrase rotation; RewrapDEKWithPrepare/RotateDEKWithSweep stay untouched — steps 2/3,
+  separate go-ahead). Verified in code before launch: `KeyManager.mu sync.RWMutex`
+  (`keymanager_lifecycle.go:118`) is held by all three rotation paths across their fsync-heavy
+  commit; five readers (`GetDEK`/`GetKeyVersion`/`GetEvidenceSignKey`/`GetAuditCheckpointKey`/
+  `GetBackupManifestKey`, `keymanager_io.go`) RLock the same mutex, so any rotation's fsync
+  stalls every secret read/write. `TestSlowDiskSync_HoldsReadLockAcrossSync` and
+  `TestSlowDiskSync_KEKRotationAtomicAndRecovers` (`keymanager_slow_disk_sync_test.go`) already
+  characterise this; the first currently *requires* the stall (red-is-expected) and becomes this
+  step's acceptance gate (must flip to green). Design: `docs/design/2026-11-15-key-custody-
+  availability.md` §2 (`rotateMu` + `atomic.Pointer[keyState]`), §2.6 rejected alternatives,
+  §2.7 test plan. Session must pick and justify in writing (narrow the lock-free path to only
+  the fields KEK rotation itself writes, vs. the full keyState migration with Rewrap/Sweep's
+  own stall behaviour deliberately left unchanged) before implementing, add the two §2.7
+  concurrency tests (racing readers under `-race`; concurrent-rotation serialisation), and
+  re-run `FuzzDEKRewrapCrashConsistency`/`FuzzDEKSweepCrashConsistency` as regression proof. No
+  time-box (crash-safety-critical code); explicit permission to stop and document rather than
+  land an unproven fix.
 - DAST (CT 221) **confirmed 2026-11-21**: the post-2026-11-18-repair scan did run (2026-11-20, build sha
   `4c611770`, `zap-admin-*`/`zap-user-*` in `/opt/keyorix-dast/results/`). 6 alerts each run, all Low or
   Informational: Cookie No HttpOnly Flag (already in `accepted-exceptions.yaml` — deliberate for `csrf_token`,
@@ -82,7 +101,6 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | Id | What | Priority | Notes |
 |---|---|---|---|
 | DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1` |
-| V3 | KeyManager lock-split decision #4376 | medium | decision pending |
 
 ## 4. Follow-ups from findings and triage
 
