@@ -83,6 +83,41 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
   security-relevant. #157/#173/#175 have no crasher bytes committed anywhere (confirmed 404s);
   session reconstructs plausible inputs from each harness's own source, same approach as
   KFZ-2026-159/fuzz-corpus#154 (DSCFG1) already used successfully.
+  **Completed and pushed 2026-11-21, sha `bf6f967e7`** (verified via `git ls-remote`). Note: from
+  pve01's network context the `keyorixhq/fuzz-corpus` issues API 404s (repo not reachable there,
+  same asymmetry seen during DSCFG1) — session worked from the orchestrator's description, the
+  keyorix repo's own committed `testdata/fuzz/` corpus, and harness-source reading, not a fresh
+  fetch. Results, 4 of 6 close outright:
+  - **#156, #157, #173, #175 → ARTIFACT, closed.** All four turned out to already be fixed on
+    main (156: go-mail oracle false positives, fixed by `1a50ddfb5`/`13d3fafc4`; 157:
+    kin-openapi `$dynamicRef` skip, fixed by `152d1a41b`) or were never real findings (173: an
+    invalid-UTF-8 seed the harness is documented to skip by design; 175: the cross-tenant-denial
+    oracle correctly denies, confirming the oracle fires on nothing, not that nothing was
+    checked). Seeds pinned into `testdata/fuzz/` for all four so a regression would be caught.
+  - **#171 (Sept part) → SECURITY-DEFECT, already fixed, closed retroactively.** The 2-month-old
+    untriaged crasher *was* a real bug: stale HTTP-auth-cache entries survived
+    `RevokeUserSessions`'s DELETE-then-invalidate race window, letting a revoked session's cache
+    hit still authenticate. Fixed in PR #1955 (`ca0666b05`, 2026-09-20) — same day as the soak
+    run that found it, just never recorded in this backlog. Seed now pinned and passes.
+  - **#153 (DSNHostsCoverDriverHosts) → CANDIDATE, needs Andrei's review.** Differential
+    confirmed by actually running it (`host=[[]]` → `ParseDSNHosts` returns `["[]"]`, pgconn
+    dials `"[[]]"` literally) — real, not a false alarm. Blast radius for this exact input is
+    nil: Go's own `net.SplitHostPort`/`net.LookupHost` can't dial or resolve either `[[]]` or
+    `[]`, so `validateAdminDSNHost` rejects it at registration regardless. **Unexamined:**
+    double-bracket wraps of a *valid* literal (e.g. `[[::1]]`) — if any such form both passes
+    validation and reaches a driver with a different normalisation, the `RevokeTarget`
+    fail-closed comparison this feeds could be bypassed. Needs the variant sweep before any
+    disclosure decision — this is exactly the review the issue itself asked for.
+  - **#171 (Nov part) → CANDIDATE, needs Andrei's review.** No crasher bytes available to
+    confirm. Suspicious same-day coincidence: PAT auth-cache got the identical class of fix
+    (`6737a47eb`, 2026-11-20) that sessions got in September (#1955) — i.e. the November issue
+    may simply be the same DELETE-then-invalidate race, this time on the PAT cache instead of
+    the session cache, and may already be closed by that commit. Needs confirming whether
+    `6737a47eb` is complete (same scope as #1955) or whether a similar window remains open
+    elsewhere (other cache kinds?) before this can be closed or escalated.
+  Full per-issue reasoning: `docs/findings/2026-11-21-triage1-fuzz-corpus-{153,156,157,171,173,175}-*.md`
+  on the branch. PR on Andrei's word for the corpus-seed pins; the two CANDIDATE items are
+  explicitly held — no fix, no disclosure action — pending his review.
 - V3 (#4376, KeyManager KEK-rotation lock-split, step 1 of 3) **launched 2026-11-21 as V3 on
   pve01**, keyorix repo, branch `fuzz/v3-kek-lock-split-step1`. Andrei approved step 1 only
   (KEK passphrase rotation; RewrapDEKWithPrepare/RotateDEKWithSweep stay untouched — steps 2/3,
