@@ -81,7 +81,7 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 |---|---|---|---|
 | DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1` |
 | V3 | KeyManager lock-split decision #4376 | medium | decision pending |
-| SG2/G3 | Reachability pruning, directed fuzzing for Go | speculative | same measure-or-drop bar |
+| SG2/G3 | Reachability pruning, directed fuzzing for Go | speculative | same measure-or-drop bar — **launched 2026-11-21 as SG2G3** on pve01, keyorix repo, branch `fuzz/sg2g3-milestone-pruning-experiment`: time-boxed A/B (milestone-predicate early-exit vs plain mutation) on one `FuzzAuthzDiff`/`FuzzCoreOperationSequence`/`FuzzCrossReplicaOps` mutant via `tools/oraclehealth`, N=10/arm, same 20pp frozen-rule bar as #4041; decision doc + closing text either way, nothing merged regardless of outcome |
 | vCD V9 | vCD scope of V9 | low | |
 
 ## 4. Follow-ups from findings and triage
