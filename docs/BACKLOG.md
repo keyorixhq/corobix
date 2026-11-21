@@ -63,6 +63,26 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 ## 2. Running or unreported work (not re-verified unless noted)
 
+- TRIAGE1 (fuzz-corpus#153/156/157/171/173/175) **launched 2026-11-21 on pve01**, keyorix repo,
+  branch `fuzz/triage1-corpus-issues-repro`. Triage-only (repro + classify + write-up, no
+  production-code fix) across 6 open `keyorixhq/fuzz-corpus` issues (2026-11-18 through
+  2026-11-20). Checked against the public fuzz-corpus repo before launch: #153
+  (`FuzzDSNHostsCoverDriverHosts`, `internal/dynamic`) has a committed crasher (`host=[[]]`) —
+  issue itself claims a potential DSN-host/`RevokeTarget` scoping mismatch and explicitly asks
+  for security review before disclosure/fix, so the session is told to repro+classify+stop,
+  no fix, flagged at the top of its report for Andrei's attention. #156
+  (`FuzzGoMailRenderRoundTrip`) has two committed candidate crashers (pre-dating the issue,
+  same harness). #171 (`FuzzConcurrentOpsLinearizable`) surfaced something unexpected during
+  prep: an OLD (2026-09-20) committed crasher+log for this same harness shows `NOT
+  LINEARIZABLE: register "[sqlite] session revuser"` from a soak run — **never triaged in this
+  backlog before now** (checked: no prior mention anywhere in corobix-private/docs/), unrelated
+  to whether it's the same root cause as the fresh Nov-20 issue event (no crasher bytes
+  committed for that one). Session told to treat both, determine if linked, and — if the
+  session-revocation-visibility finding is confirmed live — flag it with the same
+  no-fix-yet care as #153, since a revocation-visibility inconsistency is potentially
+  security-relevant. #157/#173/#175 have no crasher bytes committed anywhere (confirmed 404s);
+  session reconstructs plausible inputs from each harness's own source, same approach as
+  KFZ-2026-159/fuzz-corpus#154 (DSCFG1) already used successfully.
 - V3 (#4376, KeyManager KEK-rotation lock-split, step 1 of 3) **launched 2026-11-21 as V3 on
   pve01**, keyorix repo, branch `fuzz/v3-kek-lock-split-step1`. Andrei approved step 1 only
   (KEK passphrase rotation; RewrapDEKWithPrepare/RotateDEKWithSweep stay untouched — steps 2/3,
