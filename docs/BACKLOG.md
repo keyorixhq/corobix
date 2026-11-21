@@ -91,9 +91,16 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
   (os.Root confinement) and upstream reports for pro-bing and go-sdk.
 - Upstream filing decisions: go-redis OOM from an unguarded declared bulk length; go-yaml v4 C1 control
   characters (check the registry first, a comment was drafted 2026-11-16).
-- Harness fixes proposed 2026-11-15 but not applied: `server/authzdiff/harness_test.go` and
-  `authcache_differential_fuzz_test.go` op-cap (the two false-positive crashers #118/#119 are closed).
-- KFZ-2026-159 config allocation amplification: nested-brace allocation tracked in fuzz-corpus #154.
+- ~~Harness fixes proposed 2026-11-15~~ — checked 2026-11-21, both already applied on `origin/main`:
+  `server/authzdiff/harness_test.go`'s REST (line ~207) and gRPC (line ~233) legs both carry the
+  `(#118.)` rate-limiter-as-n/a fix; `authcache_differential_fuzz_test.go` has
+  `acdMaxBcryptOpsPerKind`/`acIsBcryptHeavyOp` plus `#119` regression tests. Nothing to do.
+- KFZ-2026-159 config allocation amplification: nested-brace allocation tracked in fuzz-corpus #154 —
+  **launched 2026-11-21 as DSCFG1** on pve01 (dashdiag repo, `internal/config`'s `FuzzConfigLoadFailClosed`;
+  crasher `3385fc1d7fb7abed` is 4000 bytes of `{` nesting, ~536x amplification, breaching the harness's own
+  256x+1MiB-floor budget — see that test's resource-oracle comment, which already tolerates a `[[[[`-nest
+  shape at 371x but has no `{{{{` baseline). Task: characterize scaling, decide recalibrate vs depth-guard
+  vs upstream go.yaml report, apply with red/green proof. Pending gate (temp_max=90C DENY at launch time).
 - 2026-11-27 check on upstream silence: goxmldsig #209/#210, charmbracelet/x #1046/#1026/#1037 (scheduled task set).
 
 ## 5. Infrastructure and operations decisions
