@@ -118,6 +118,30 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
   Full per-issue reasoning: `docs/findings/2026-11-21-triage1-fuzz-corpus-{153,156,157,171,173,175}-*.md`
   on the branch. PR on Andrei's word for the corpus-seed pins; the two CANDIDATE items are
   explicitly held — no fix, no disclosure action — pending his review.
+- FOLLOWUP1 (close out TRIAGE1's two CANDIDATE items) **launched 2026-11-21 on pve01**, keyorix
+  repo, branch `fuzz/followup1-153-171-confirm`, base `6cd4e51c`. Two parts, pre-researched by
+  the orchestrator before launch so the session doesn't waste budget rediscovering it: Part A —
+  #153's open question (double-bracket wrap of a *valid* IPv6 literal, e.g. `host=[[::1]]`;
+  traced by hand: `SplitDSNHostList`'s bracket-strip in `internal/core/dsn/dsn.go` only runs
+  once, so `[[::1]]` strips to `[::1]` — still bracketed, which `net.ParseIP` rejects, so
+  `validateAdminDSNSingleHost` falls through to the "unresolvable, skip validation" branch;
+  session told to confirm experimentally whether the real driver (pgx/mysql) can actually dial
+  that residue — if yes, it's a live bypass and the fix is turning the bracket-strip into a
+  loop; if the driver also can't dial it, it's benign like the already-triaged `[[]]` case).
+  Part B — #171's November event: no crasher bytes exist anywhere (confirmed independently:
+  no commit touches that fuzzer's corpus path since Nov 20). Found `6737a47eb` (same day, 2h
+  after the issue, "re-check a cached PAT's owner account on every cache hit") — corrected my
+  own earlier hypothesis: this is NOT the same DELETE-then-invalidate timing race as the Sept
+  #1955 fix, it's a plain missing-check (PAT branch of `serveAuthCacheHit` never re-read the
+  owner account at all; session/machine-token branches already did). Read all four branches of
+  `serveAuthCacheHit` (server/middleware/auth.go) directly — as of main, all four now carry a
+  live recheck. Session told to (1) confirm that symmetry explicitly as the sibling-call-site
+  check, (2) check whether `FuzzConcurrentOpsLinearizable`'s op grammar can express a
+  PAT-mint → owner-deactivate → cache-hit sequence, and if so build a reconstructed (not
+  byte-identical) red/green repro against `6737a47eb`'s parent vs. HEAD, (3) stop and flag as a
+  fresh CANDIDATE — not fix it — if it finds a sibling gap the commit missed instead. No new
+  production fix for Part B either way; Part A gets one only if step 3 of its own plan proves
+  a live bypass.
 - V3 (#4376, KeyManager KEK-rotation lock-split, step 1 of 3) **launched 2026-11-21 as V3 on
   pve01**, keyorix repo, branch `fuzz/v3-kek-lock-split-step1`. Andrei approved step 1 only
   (KEK passphrase rotation; RewrapDEKWithPrepare/RotateDEKWithSweep stay untouched — steps 2/3,
