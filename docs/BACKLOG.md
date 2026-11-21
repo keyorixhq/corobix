@@ -89,8 +89,15 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 - Registry: add records (or append to KFZ-2026-153) for cb1 F2 (colliding `map[any]any` keys) and the js1
   `Validate` stack-overflow finding. A follow-up to the cbor maintainer about F2 only on Andrei's word, same private
   channel, not a public issue.
-- dashdiag: apply the DS1-F4 and F6 fixes (login.defs trailing garbage, /proc start time overflow); decide NET1-F1
-  (os.Root confinement) and upstream reports for pro-bing and go-sdk.
+- ~~dashdiag: apply the DS1-F4 and F6 fixes; decide NET1-F1~~ — checked 2026-11-21: all three already applied
+  on `origin/main` via commit `dc8bca4` (2026-11-17, "DS1 last-wins/strict-parse fixes; mcp: close NET1-F1
+  symlink escape (#1206)", confirmed ancestor of main tip `6a31497` via `git merge-base --is-ancestor`): DS1-F4
+  (`checkLoginDefsField` in `internal/cis/rules.go` now takes the LAST matching assignment and rejects
+  missing/non-numeric values and `PASS_MAX_DAYS -1`), DS1-F6 (`parseProcStart` in
+  `internal/baseline/since_deploy.go:386` now bound-checks `startTicks/100` against
+  `math.MaxInt64/int64(time.Second)` before the duration conversion), NET1-F1 (`dsd mcp`'s 5 path inputs now
+  routed through an `*os.Root`-confined open, `cmd/mcp.go`). Remaining open: upstream reports for pro-bing and
+  go-sdk (not yet filed).
 - Upstream filing decisions: go-redis OOM from an unguarded declared bulk length; go-yaml v4 C1 control
   characters (check the registry first, a comment was drafted 2026-11-16).
 - ~~Harness fixes proposed 2026-11-15~~ — checked 2026-11-21, both already applied on `origin/main`:
