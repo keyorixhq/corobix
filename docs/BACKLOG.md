@@ -128,6 +128,24 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
   session told to confirm experimentally whether the real driver (pgx/mysql) can actually dial
   that residue — if yes, it's a live bypass and the fix is turning the bracket-strip into a
   loop; if the driver also can't dial it, it's benign like the already-triaged `[[]]` case).
+  **Part A resolved directly by the orchestrator (2026-11-21, before the session's own pass) —
+  ARTIFACT, benign, closed.** Cloned `jackc/pgx` and `go-sql-driver/mysql` from GitHub (network
+  reachable from this side; proxy.golang.org is not) and traced the real code: pgconn's
+  key/value parser does NOT strip brackets at all (settings["host"] is stored raw), so
+  `config.Host` holds the UNSTRIPPED `"[[::1]]"` / `"[[169.254.169.254]]"`, and
+  `pgconn.NetworkAddress` builds the dial address via `net.JoinHostPort(host, port)`. Verified
+  empirically with stdlib only (both the colon-bearing IPv6 case and the colon-free IPv4/IMDS
+  case, since `JoinHostPort` branches on whether the host contains `:`):
+  `JoinHostPort("[[::1]]","5432")="[[[::1]]]:5432"`,
+  `JoinHostPort("[[169.254.169.254]]","5432")="[[169.254.169.254]]:5432"` — both fail
+  `net.SplitHostPort`/`net.ResolveTCPAddr`/`net.Dial` with "missing port in address" before any
+  DNS lookup or TCP attempt. So: our validator skips the check (can't resolve the once-stripped
+  residue) AND the real driver can't dial the same string either (fails address parsing one
+  step earlier) — no bypass, 169.254.169.254/IMDS is not reachable through this vector. Also
+  corrected scope: `host=` key/value DSN syntax is libpq/pgx-specific — go-sql-driver/mysql's
+  DSN format is `user:pass@tcp(host:port)/db`, so this vector is Postgres-only, not MySQL.
+  FOLLOWUP1 still re-confirms this with a real pgx build (stronger, dependency-backed evidence)
+  and adds the pinned regression seed; no fix needed from either pass.
   Part B — #171's November event: no crasher bytes exist anywhere (confirmed independently:
   no commit touches that fuzzer's corpus path since Nov 20). Found `6737a47eb` (same day, 2h
   after the issue, "re-check a cached PAT's owner account on every cache hit") — corrected my
