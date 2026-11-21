@@ -82,6 +82,27 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
   re-run `FuzzDEKRewrapCrashConsistency`/`FuzzDEKSweepCrashConsistency` as regression proof. No
   time-box (crash-safety-critical code); explicit permission to stop and document rather than
   land an unproven fix.
+  **Completed and pushed 2026-11-21, sha `19e5ab70b`** (verified via `git ls-remote`). Chose
+  approach (b) — full `rotateMu` + `atomic.Pointer[keyState]` for all readers and all three
+  rotation paths — with a specific, checked reason to reject the narrower approach (a): (a)
+  would deadlock against `RewrapDEKWithPrepare` (Rewrap holds `mu.Lock()` waiting on the flock;
+  KEK rotation under (a) would hold the flock waiting on a brief `mu.Lock()` to publish
+  `dekSnapshot` — lock-order inversion). Under (b) readers always `state.Load()`, no lock, ever;
+  Rewrap/Sweep still hold `rotateMu` for their whole duration unchanged (steps 2/3 untouched on
+  purpose) but, as a side effect of the shared-state redesign, no longer stall readers either —
+  flagged explicitly as going beyond the step-1 ask, not hidden. Acceptance test flipped and
+  measured: reader latency under a 300ms injected fsync delay dropped from ~150-300ms to
+  ~18-24µs. Both new §2.7 concurrency tests pass under `-race`
+  (`TestKEKLockSplit_ConcurrentReadersUnderRotation_NoRace`,
+  `TestKEKLockSplit_ConcurrentRotations_Serialized`); full `internal/encryption` suite passes
+  (424s, no race); `FuzzDEKRewrapCrashConsistency`/`FuzzDEKSweepCrashConsistency` re-proven at
+  120s each, 0 failures. One accepted trade-off: KEK rotation's old evidence/audit/backup
+  signing-key bytes are released to GC rather than immediately wiped (design doc §2.5 already
+  accepts this; TODO-ISSUE noted in the session's own report for a future wipe-with-grace-period
+  follow-up). **This rewrites KeyManager's entire concurrency model — per CLAUDE.md,
+  security/storage-sensitive changes should go to an Opus review pass with test evidence at the
+  reviewed SHA before a PR, not straight to PR on the strength of this report alone.** PR on
+  Andrei's word, after that review.
 - DAST (CT 221) **confirmed 2026-11-21**: the post-2026-11-18-repair scan did run (2026-11-20, build sha
   `4c611770`, `zap-admin-*`/`zap-user-*` in `/opt/keyorix-dast/results/`). 6 alerts each run, all Low or
   Informational: Cookie No HttpOnly Flag (already in `accepted-exceptions.yaml` — deliberate for `csrf_token`,
