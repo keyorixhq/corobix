@@ -313,6 +313,14 @@ def run(fz, a):
                 stats["fixed-upstream"] = stats.get("fixed-upstream", 0) + (v in ("pin-only", "fixed-on-head"))
             except Exception as ex:  # network, go get, build: inconclusive, the record stays as filed
                 lines.append("latest      %s inconclusive (%s)" % (r["id"], type(ex).__name__))
+        if getattr(a, "triage", False):
+            try:
+                import fz_ai_triage
+                tn, tline = fz_ai_triage.triage(r, res, fuzz_func=e["fn"])
+                r["triage_note"] = tn
+                lines.append(tline)
+            except Exception as ex:
+                lines.append("triage     %s error (%s)" % (r["id"], type(ex).__name__))
         line = "%s %s %s %s reproduced %d/%d sig %s %s" % (r["id"], rcls, mod, e["fn"], n, RUNS, sig12, rel)
         lines.append("new        " + line)
         if apply_ and not a.no_notify:

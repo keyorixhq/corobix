@@ -583,6 +583,9 @@ def main():
                          "on by default so a defect upstream already fixed is not filed as a new active record)")
     it.add_argument("--attach", metavar="ID",
                     help="link new-signature crashers to this existing record instead of creating one")
+    it.add_argument("--triage", action="store_true",
+                    help="run AI-T1 first-pass triage (deterministic evidence + LLM) on each new record; "
+                         "requires ANTHROPIC_API_KEY; default off; never changes intake behaviour when omitted")
     it.add_argument("--wave1", action="store_true",
                     help="report only: classify the private wave-1 crashers (new / known-record / known-waived ...)")
     it.add_argument("--latest", action="store_true",

@@ -27,7 +27,7 @@ python3 fz.py new --module M --title T --class C   # new record, found = today
 python3 fz.py set KFZ-2026-004 dates.acknowledged='"2026-11-12"' next.date='"2026-11-20"'
 python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
-python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attach ID] [--apply] [--no-notify]
+python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attach ID] [--apply] [--no-notify] [--triage]
 python3 fz.py intake --mark-false-positive crashers/<project>/<...> --reason TEXT [--apply]
 python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --reason TEXT [--apply]
 python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
@@ -55,6 +55,10 @@ For each crasher dir not yet in `index/crashers.json` (children of any `Fuzz*` d
 6. A neutral one-line summary is printed per new record (and POSTed to `$NTFY_TOPIC` with `--apply`). Never any input content.
 
 `--attach ID` links new-signature crashers to an existing record instead of creating one (use for defects already tracked).
+
+`--triage` (flag-gated, **default off**; requires `ANTHROPIC_API_KEY` env var) runs the AI-T1 first-pass triage on each new record immediately after it is created: Stage 1 gathers deterministic evidence (crash class, stack frames, module, surface heuristics) from the already-scrubbed replay output; Stage 2 calls the Anthropic Messages API and produces a `triage_note` dict attached to the record (fields: `root_cause_class`, `attacker_control`, `trust_boundary`, `privilege_required`, `note`, `evidence_basis`; plus `generated_by` and `policy` markers). The note is written to the record file only when `--apply` is also given, and is always marked "human review required before any action." Omitting `--triage` leaves intake behaviour 100% unchanged. If `ANTHROPIC_API_KEY` is not set the triage step is silently skipped and the record is still created normally. Use `FZ_TRIAGE_MODEL` to override the model (default: `claude-haiku-4-5-20251001`).
+
+**keyorix-audit-tooling/entrypoints.json integration: not yet built (TODO).** The backlog item AI-T1 specifies that the trust-boundary and authz-mechanism fields should eventually be populated from `keyorix-audit-tooling/entrypoints.json` (which records `auth_state`/`middleware_chain`/`authz_mechanism` for each entry point). That tooling repo and file do not exist yet. Until they do, the `trust_boundary` field in `triage_note` is populated from a heuristic (function-name and frame keywords) rather than traced deterministic evidence. This is called out in a comment in `fz_ai_triage.py`.
 
 `--mark-handled CRASHER_DIR_OR_GLOB --ref TEXT --reason TEXT [--apply]` (dry-run by default) records crasher dirs that were fixed or triaged elsewhere (ledger row, PR) without replaying them. It creates one `handled-elsewhere` record per (project, Fuzz function) group and adds the dirs to `index/crashers.json`, so later intake runs count them as `handled` instead of `unmapped`. The argument is a repo-relative dir or an `fnmatch` glob (an entry matches if it or any ancestor dir does); already-known dirs are skipped. With `--attach ID` (and no `--ref`) the dirs are linked to that existing record instead, with a note carrying your `--reason` (state there whether it was replayed). The tool itself never replays in this mode. Only paths, the ref and the reason are stored, never input bytes.
 
