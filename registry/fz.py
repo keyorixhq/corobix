@@ -184,6 +184,10 @@ def check(recs):
             if not e and r.get("disposition") == "active" and not r.get("dates", {}).get("fixed") \
                     and any(p["state"] == "MERGED" for p in r["fix_prs"]):
                 warns.append(f"{fid}: a fix PR is MERGED but dates.fixed is not set (decide by hand)")
+        for opt_str in ("cwe", "fix_direction", "duplicate_check"):
+            v = r.get(opt_str)
+            if v is not None and not isinstance(v, str):
+                errs.append(f"{fid}: {opt_str} must be a string if present")
     return errs, warns
 
 
@@ -552,6 +556,115 @@ def write_index(name, data):
         f.write("\n")
 
 
+_DRAFT_SEP = "=" * 72
+
+
+def disclosure_draft(r, days, fmt):
+    """Render a rule-7 first-contact disclosure draft. Never opens or reads the repro file; path only."""
+    today_str = today().isoformat()
+    deadline_str = (today() + dt.timedelta(days=days)).isoformat()
+
+    cwe = r.get("cwe") or ("class: " + r.get("class", "(not set)"))
+    versions = r.get("versions") or "(versions not recorded — add before sending)"
+    severity = r.get("severity", "(not rated)")
+    fix_dir = r.get("fix_direction") or "(fix direction not sketched yet — add before sending)"
+    dup_check = r.get("duplicate_check") or "(duplicate check not recorded — verify and add before sending)"
+
+    # Repro: PATH ONLY. The file is never opened or read; only the stored path string is used.
+    repro_path = (r.get("repro") or {}).get("private_path") or "(repro path not recorded)"
+
+    fixed_at = r.get("dates", {}).get("fixed")
+    if fixed_at:
+        fix_status = f"Fixed upstream on {fixed_at}."
+    else:
+        last = (r.get("progression") or {}).get("last") or {}
+        lr = last.get("latest_result")
+        lv = last.get("latest_version")
+        cv = last.get("control_version")
+        if lr == "not reproduced" and lv:
+            fix_status = (f"Not reproduced at {lv} (checked {last.get('checked_at', '?')});"
+                          " may already be fixed upstream.")
+        elif lr == "still present" and lv and lv == cv:
+            fix_status = f"No newer release; present at {lv}."
+        elif lr == "still present" and lv:
+            fix_status = f"Still present at {lv} as of {last.get('checked_at', '?')}."
+        else:
+            fix_status = "No newer-release check on file."
+
+    rc = r.get("reachability") or {}
+    reach_parts = []
+    if rc:
+        kx = rc.get("keyorix", "?")
+        dd = rc.get("dashdiag", "?")
+        reach_parts.append(f"Our products: keyorix={kx}, dashdiag={dd}.")
+        if rc.get("note"):
+            reach_parts.append(rc["note"])
+    reach_text = " ".join(reach_parts) if reach_parts else "(reachability not assessed — add before sending)"
+
+    if fmt == "json":
+        obj = {
+            "id": r["id"],
+            "title": r["title"],
+            "module": r["module"],
+            "cwe": cwe,
+            "affected_versions": versions,
+            "fix_status": fix_status,
+            "severity": severity,
+            "repro_path": repro_path,
+            "reachability": reach_text,
+            "duplicate_check": dup_check,
+            "fix_direction": fix_dir,
+            "disclosure_deadline": deadline_str,
+            "draft_date": today_str,
+        }
+        print(json.dumps(obj, indent=2))
+        return
+
+    lines = [
+        f"DISCLOSURE DRAFT — {r['id']} — generated {today_str}",
+        "Edit for tone and completeness before sending. This is a drafting aid, not an auto-send tool.",
+        _DRAFT_SEP,
+        "",
+        f"To: [maintainer of {r['module']}]",
+        f"Subject: [{r['id']}] Security issue in {r['module']}: {r['title']}",
+        "",
+        "--- SUMMARY ---",
+        r["title"],
+        "(Add a plain-language explanation of impact and trigger before sending.)",
+        "",
+        "--- CWE CLASS ---",
+        cwe,
+        "",
+        "--- AFFECTED VERSIONS ---",
+        versions,
+        fix_status,
+        "",
+        "--- SEVERITY (our read, stated honestly) ---",
+        severity,
+        "",
+        "--- REPRODUCER ---",
+        f"Path (private): {repro_path}",
+        "(Attach or paste the reproducer source from the path above. Do NOT paste raw input bytes.)",
+        "",
+        "--- REACHABILITY / SCOPE ---",
+        reach_text,
+        "",
+        "--- DUPLICATE CHECK ---",
+        dup_check,
+        "",
+        "--- SUGGESTED FIX DIRECTION ---",
+        fix_dir,
+        "",
+        "--- TIMING ---",
+        f"We plan to consider public disclosure on {deadline_str} ({days} days from today, {today_str}),",
+        "absent a response. This is not a hard deadline; earlier coordination is welcome.",
+        "",
+        _DRAFT_SEP,
+        "DRAFT ENDS.",
+    ]
+    print("\n".join(lines))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -561,6 +674,12 @@ def main():
     sp.add_parser("counters")
     sp.add_parser("render")
     sh = sp.add_parser("show"); sh.add_argument("id")
+    dd = sp.add_parser("disclosure-draft",
+                       help="render a rule-7 first-contact disclosure draft for one record (edit before sending)")
+    dd.add_argument("id"); dd.add_argument("--days", type=int, default=30,
+                                           help="N-day disclosure window (default 30)")
+    dd.add_argument("--format", choices=["text", "json"], default="text",
+                    help="output format: plain text (default) or JSON for pasting into email/issue")
     n = sp.add_parser("new")
     n.add_argument("--module", required=True); n.add_argument("--title", required=True)
     n.add_argument("--class", dest="cls", required=True)
@@ -682,6 +801,12 @@ def main():
     elif a.cmd == "show":
         r = next(x for x in recs if x["id"] == a.id)
         print(json.dumps({k: v for k, v in r.items() if k != "_path"}, indent=2))
+    elif a.cmd == "disclosure-draft":
+        try:
+            r = next(x for x in recs if x["id"] == a.id)
+        except StopIteration:
+            sys.exit(f"disclosure-draft: record not found: {a.id}")
+        disclosure_draft(r, a.days, a.format)
     elif a.cmd == "new":
         same = existing_for(recs, a.module, a.cls)
         if same and not a.force:
