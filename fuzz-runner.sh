@@ -432,7 +432,7 @@ pkg_map_bytes() {
   return 0
 }
 
-# minimize_cap_for <pkg> -> the -fuzzminimizetime value to pass for <pkg>, or
+# minimize_cap_for <pkg> [fn] -> the -fuzzminimizetime value to pass for <pkg>, or
 # nothing (keep Go's default). Pure decision given pkg_map_bytes.
 #
 # A per-package override wins over the computed default: MINIMIZE_TIME_<slug>
@@ -452,11 +452,25 @@ pkg_map_bytes() {
 # feature is on at all.
 minimize_cap_for() {
   [ "${MINIMIZE_CAP:-off}" = on ] || return 0
-  local pkg="$1" ov bytes
+  local pkg="$1" fn="${2:-}" ov bytes rate
   ov="MINIMIZE_TIME_$(env_slug "$pkg")"
   if [ -n "${!ov:-}" ]; then
     echo "${!ov}"
     return 0
+  fi
+  # Slow targets (optional 2nd arg = the fuzz function): a minimization step costs
+  # one execution, so at a few executions per second the default 60 s is spent on
+  # one input and the engine counts no executions meanwhile. Measured on both rigs
+  # (2026-11-29): 45 of 376 keyorix and 15 of 140 dashdiag targets were idle for
+  # at least 30% of their slice, the slowest ones for 60 to 91%. A target whose last
+  # measured rate is below MINIMIZE_SLOW_RATE gets MINIMIZE_SLOW_VALUE. Unknown rate
+  # (0) = no slow cap; the map-size rule below still applies.
+  if [ -n "$fn" ]; then
+    rate="$(measured_exec_rate "$fn")"
+    if [ "$rate" -gt 0 ] 2>/dev/null && [ "$rate" -lt "${MINIMIZE_SLOW_RATE:-100}" ]; then
+      echo "${MINIMIZE_SLOW_VALUE:-10x}"
+      return 0
+    fi
   fi
   bytes="$(pkg_map_bytes "$pkg")"
   [[ "$bytes" =~ ^[0-9]+$ ]] || return 0
@@ -549,7 +563,7 @@ run_target_group() {
     gmt=""
     if [ "$MINIMIZE_CAP" = on ]; then
       gmbytes="$(pkg_map_bytes "$gpkg")"
-      [[ "$gmbytes" =~ ^[0-9]+$ ]] && gmt="$(minimize_cap_for "$gpkg")"
+      gmt="$(minimize_cap_for "$gpkg" "$gfn")"
     fi
     [ "$gsize" -eq 1 ] && log "=== fuzzing $gfn ($gpkg) for $gdur${gmt:+ minimizetime=$gmt (map ${gmbytes}B)} ==="
     offs+=("$(wc -c < "$LOG_DIR/${gfn}.log" 2>/dev/null || echo 0)")
@@ -1098,6 +1112,7 @@ main() {
   # Minimize-time cap for heavy coverage maps (off = unchanged behavior; see the
   # section above minimize_cap_for).
   : "${MINIMIZE_CAP:=off}"; : "${MINIMIZE_CAP_VALUE:=100x}"; : "${MINIMIZE_CAP_THRESHOLD:=100000}"
+  : "${MINIMIZE_SLOW_RATE:=100}"; : "${MINIMIZE_SLOW_VALUE:=10x}"
   # Concurrent-target mode (off = unchanged behavior; see the section above
   # is_slow_target). CONCURRENT_MAX_TARGETS floors at 2 inside pick_group_size.
   : "${EXTRA_MODULES:=}"
