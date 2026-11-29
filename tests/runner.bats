@@ -235,6 +235,27 @@ _seed() {  # _seed <fn> <sat-lines-newline-sep> <ratePerSec> <warmupGoDur>
   run is_saturated FuzzWarm;  [ "$status" -ne 0 ]
 }
 
+@test "is_saturated: CONFIRM_MAX_GROWTH tolerates a trickle, default stays strict" {
+  _seed FuzzTrickle "0\n1\n0\n1\n" "" ""
+  run is_saturated FuzzTrickle; [ "$status" -ne 0 ]
+  CONFIRM_MAX_GROWTH=2 run is_saturated FuzzTrickle; [ "$status" -eq 0 ]
+  CONFIRM_MAX_GROWTH=1 run is_saturated FuzzTrickle; [ "$status" -ne 0 ]
+}
+
+@test "is_saturated: CONFIRM_WINDOW judges only the last N runs and needs N of them" {
+  _seed FuzzLate "9\n9\n0\n0\n0\n0\n0\n" "" ""
+  run is_saturated FuzzLate; [ "$status" -ne 0 ]                       # whole history has growth
+  CONFIRM_WINDOW=5 run is_saturated FuzzLate; [ "$status" -eq 0 ]     # last 5 are flat
+  CONFIRM_WINDOW=6 run is_saturated FuzzLate; [ "$status" -ne 0 ]     # one early 9 enters the window
+  _seed FuzzShort "0\n0\n0\n" "" ""
+  CONFIRM_WINDOW=5 run is_saturated FuzzShort; [ "$status" -ne 0 ]    # fewer runs than the window
+}
+
+@test "is_saturated: a non-numeric CONFIRM_WINDOW or CONFIRM_MAX_GROWTH falls back to the strict default" {
+  _seed FuzzBad "0\n1\n0\n" "" ""
+  CONFIRM_WINDOW=abc CONFIRM_MAX_GROWTH=x run is_saturated FuzzBad; [ "$status" -ne 0 ]
+}
+
 # --- resolve_duration: exec-rate-scaled confirmation slices -------------------
 
 @test "resolve_duration: REWEIGHT off keeps the configured budget even when saturated" {

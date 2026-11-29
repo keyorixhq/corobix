@@ -54,14 +54,28 @@ dur_to_secs() {
   echo "$total"
 }
 
-# is_saturated <fn> -> true iff >= CONFIRM_MIN_RUNS recorded runs with zero total
-# new-coverage growth across the window (mirrors sat_verdict's SATURATED verdict,
-# reading the same $STATE_DIR/sat/<fn> history record_saturation writes).
+# is_saturated <fn> -> true iff >= CONFIRM_MIN_RUNS recorded runs whose total
+# new-coverage growth is at most CONFIRM_MAX_GROWTH (default 0: zero growth, mirrors
+# sat_verdict's SATURATED verdict), reading the same $STATE_DIR/sat/<fn> history
+# record_saturation writes. By default the whole history counts. With
+# CONFIRM_WINDOW=N only the LAST N runs count (and at least N must exist), so a target
+# that grew early but has been flat for N runs is judged on what it does now.
+# CONFIRM_MAX_GROWTH>0 tolerates a trickle: on a target doing millions of executions
+# per slot, 1 or 2 new inputs per slot is noise, not a live frontier. Both knobs are
+# opt-in per rig in fuzz.conf; unset, the behavior is unchanged.
 is_saturated() {
-  local f="$STATE_DIR/sat/$1" n=0 s=0
+  local f="$STATE_DIR/sat/$1" n=0 s=0 w="${CONFIRM_WINDOW:-0}" max="${CONFIRM_MAX_GROWTH:-0}"
   [ -r "$f" ] || return 1
-  n="$(awk 'END{print NR+0}' "$f")"; s="$(awk '{t+=$1} END{print t+0}' "$f")"
-  [ "$n" -ge "${CONFIRM_MIN_RUNS:-3}" ] && [ "$s" -eq 0 ]
+  [[ "$w" =~ ^[0-9]+$ ]] || w=0
+  [[ "$max" =~ ^[0-9]+$ ]] || max=0
+  n="$(awk 'END{print NR+0}' "$f")"
+  if [ "$w" -gt 0 ]; then
+    [ "$n" -ge "$w" ] || return 1
+    s="$(tail -n "$w" "$f" | awk '{t+=$1} END{print t+0}')"
+  else
+    s="$(awk '{t+=$1} END{print t+0}' "$f")"
+  fi
+  [ "$n" -ge "${CONFIRM_MIN_RUNS:-3}" ] && [ "$s" -le "$max" ]
 }
 
 # measured_exec_rate <fn> -> execs/sec from the target's last run (its last NON-zero
