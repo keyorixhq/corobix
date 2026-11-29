@@ -247,12 +247,26 @@ prebuilt_slug() { printf '%s' "$1" | tr '/' '_'; }
 # MINIMIZE_TIME_<slug> override variable name below.
 env_slug() { printf '%s' "$1" | tr -c 'A-Za-z0-9_' '_'; }
 
+# target_tags <fn> -> the Go build tag(s) FUZZ_TAGS_<fn> in fuzz.conf asks for, or empty.
+# A reviewed, per-target knob (like ENV_<fn>): the tag changes what the code under test does
+# (e.g. keyorix_fuzz_fastkdf: PBKDF2 with few rounds), so it is NEVER global. Only
+# [A-Za-z0-9_,.] is accepted; anything else is ignored.
+target_tags() {
+  local var="FUZZ_TAGS_${1}" v
+  v="${!var:-}"
+  [[ "$v" =~ ^[A-Za-z0-9_,.]+$ ]] && printf '%s' "$v"
+  return 0
+}
+
+# tag_slug <tags> -> filesystem-safe name for a tagged test binary.
+tag_slug() { printf '%s' "$1" | tr -c 'A-Za-z0-9_' '_'; }
+
 # prebuilt_build <sha> -> builds every fuzz-target package's test binary + its
 # authoritative target list into a STAGING dir, then atomically renames it into
 # place only on FULL success. On any package's build/list failure it removes
 # the staging dir and returns nonzero — a partial generation is never promoted.
 prebuilt_build() {
-  local sha="$1" root staging pkg dir slug bin ok=1 tf mb
+  local sha="$1" root staging pkg dir slug bin ok=1 tf mb tfn tg tgs
   root="$(prebuilt_dir)"; staging="$root/.building-$sha"
   rm -rf "$staging"; mkdir -p "$staging"
   : > "$staging/manifest.tsv"
@@ -280,6 +294,20 @@ prebuilt_build() {
       log "prebuilt: -test.list FAILED for $pkg (sha=$sha)"
       ok=0; break
     fi
+    # Per-target tagged variants (FUZZ_TAGS_<fn>): one extra binary per distinct tag set used
+    # by this package's targets. A failed tagged build is logged and skipped, never fatal:
+    # run_slice falls back to the plain binary for that target.
+    tgs=" "
+    while IFS= read -r tfn; do
+      tg="$(target_tags "$tfn")"
+      [ -n "$tg" ] || continue
+      case "$tgs" in *" $tg "*) continue ;; esac
+      tgs="$tgs$tg "
+      if ! go test -c -tags "$tg" -fuzz='^Fuzz$' -o "$staging/$slug.tag_$(tag_slug "$tg").test" "$pkg" >>"$LOG_DIR/prebuilt-build.log" 2>&1; then
+        log "prebuilt: tagged build (-tags $tg) FAILED for $pkg (sha=$sha) — its tagged targets run untagged"
+        rm -f "$staging/$slug.tag_$(tag_slug "$tg").test"
+      fi
+    done < "$staging/$slug.targets"
     printf '%s\t%s\t%s\n' "$pkg" "$slug" "$dir" >>"$staging/manifest.tsv"
     # Coverage-map size for the minimize-time cap (see minimize_cap_for). The
     # binary is already instrumented, so this is one nm pass; a miss just means
@@ -721,19 +749,25 @@ target_env() {
 }
 
 run_slice() {
-  local pkg="$1" fn="$2" dur="$3" info slug dir gocache mt
-  local -a extra=()
+  local pkg="$1" fn="$2" dur="$3" info slug dir gocache mt tags bin
+  local -a extra=() tagargs=()
   # Optional 4th arg: the minimize cap already resolved by the caller (main
   # resolves it once so it can log the decision); empty = Go's default.
   mt="${4:-}"
   target_env "$fn"
+  tags="$(target_tags "$fn")"
+  [ -n "$tags" ] && tagargs=(-tags "$tags")
   if [ "${FUZZ_PREBUILT:-0}" = 1 ] && [ -n "$PREBUILT_ACTIVE_SHA" ]; then
     info="$(prebuilt_pkg_info "$pkg")"
     if [ -n "$info" ]; then
       slug="${info%%$'\t'*}"; dir="${info#*$'\t'}"
       gocache="$(go env GOCACHE)"
+      bin="$(prebuilt_dir)/$PREBUILT_ACTIVE_SHA/$slug.test"
+      if [ -n "$tags" ] && [ -x "$(prebuilt_dir)/$PREBUILT_ACTIVE_SHA/$slug.tag_$(tag_slug "$tags").test" ]; then
+        bin="$(prebuilt_dir)/$PREBUILT_ACTIVE_SHA/$slug.tag_$(tag_slug "$tags").test"
+      fi
       [ -n "$mt" ] && extra=(-test.fuzzminimizetime="$mt")
-      ( cd "$dir" && { [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"; } && exec "$(prebuilt_dir)/$PREBUILT_ACTIVE_SHA/$slug.test" \
+      ( cd "$dir" && { [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"; } && exec "$bin" \
           -test.paniconexit0 \
           -test.fuzzcachedir="$gocache/fuzz/$pkg" \
           -test.timeout=10m0s \
@@ -750,7 +784,7 @@ run_slice() {
   # nothing else, and `go` stays a shell-function seam for the tests.
   (
     [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
-    go test "$pkg" -run='^$' -fuzz="^${fn}\$" -parallel="$PARALLEL" -fuzztime="$dur" ${extra[@]+"${extra[@]}"}
+    go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run='^$' -fuzz="^${fn}\$" -parallel="$PARALLEL" -fuzztime="$dur" ${extra[@]+"${extra[@]}"}
   )
 }
 
@@ -938,12 +972,15 @@ _new_repro_dir() {
 # non-alert — so a genuinely reproducible crash is never suppressed. (2026-09-14: closes
 # the dashdiag "~92% of CRASH alerts are harness noise" class.)
 reproducer_reverifies() {
-  local fn="$1" pkg="$2" i
+  local fn="$1" pkg="$2" i tags
+  local -a tagargs=()
+  tags="$(target_tags "$fn")"
+  [ -n "$tags" ] && tagargs=(-tags "$tags")
   for ((i=1; i<=${REVERIFY_RUNS:-1}; i++)); do
     target_env "$fn"
     if ! (
         [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
-        go test "$pkg" -run="^${fn}\$" -timeout="${REVERIFY_TIMEOUT:-2m}"
+        go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run="^${fn}\$" -timeout="${REVERIFY_TIMEOUT:-2m}"
       ) >>"$LOG_DIR/${fn}.reverify.log" 2>&1; then
       return 0   # re-failed → real crash
     fi
