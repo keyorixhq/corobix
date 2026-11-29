@@ -54,9 +54,11 @@ import (
 	"testing"
 	"time"
 
+	"fmt"
 	"github.com/beevik/etree"
 	dsig "github.com/russellhaering/goxmldsig"
 	"github.com/russellhaering/goxmldsig/etreeutils"
+	"sync"
 )
 
 var (
@@ -277,7 +279,7 @@ func dsigBuildMultiRefDoc(t *testing.T, signingCtx *dsig.SigningContext, specs [
 	elem.CreateAttr("ID", specs[targetIdx].id)
 	elem.SetText(wireContent)
 
-	sig, err := signingCtx.ConstructSignature(elem, true)
+	sig, err := dsigConstructSignatureCached(signingCtx, elem, true)
 	if err != nil {
 		return nil, false
 	}
@@ -293,7 +295,7 @@ func dsigBuildMultiRefDoc(t *testing.T, signingCtx *dsig.SigningContext, specs [
 		decoy := etree.NewElement("Data")
 		decoy.CreateAttr("ID", s.id)
 		decoy.SetText(s.content)
-		decoySig, err := signingCtx.ConstructSignature(decoy, false)
+		decoySig, err := dsigConstructSignatureCached(signingCtx, decoy, false)
 		if err != nil {
 			return nil, false
 		}
@@ -333,7 +335,7 @@ func dsigBuildMultiRefDoc(t *testing.T, signingCtx *dsig.SigningContext, specs [
 	}
 	h := signingCtx.Hash.New()
 	h.Write(canonical)
-	rawSig, err := rsa.SignPKCS1v15(rand.Reader, dsigKey, signingCtx.Hash, h.Sum(nil))
+	rawSig, err := dsigSignDigestCached(signingCtx, h.Sum(nil))
 	if err != nil {
 		return nil, false
 	}
@@ -348,3 +350,67 @@ func dsigBuildMultiRefDoc(t *testing.T, signingCtx *dsig.SigningContext, specs [
 // whitespace/C14N-normalization case that could make two DIFFERENT content
 // strings canonically equal, so exact comparison cannot false-positive the
 // way it could for richer XML shapes.
+
+// The signing in this harness is deterministic (RSA PKCS#1 v1.5 with one fixed key, a
+// fixed hash, no timestamps or random ids): the same element id and content always give
+// the same Signature element, and the same digest always the same signature value. Profile
+// of one pass (2026-11-29): 80% of the CPU was RSA signing, 3 to 5 signatures per input,
+// and only ONE of them (the final SignedInfo) is not a pure function of an (id, content)
+// pair from a pool of 12; the decoy signatures are built only to take their Reference.
+// Caching them changes nothing the oracle sees (TestDsigSigningCacheEquivalence compares
+// the documents byte for byte) and the library's own validation still runs unchanged.
+var (
+	dsigCacheMu      sync.Mutex
+	dsigSigCache     = map[string]*etree.Element{}
+	dsigRawSigCache  = map[string][]byte{}
+	dsigDisableCache bool // test hook: bypass both caches
+)
+
+const dsigCacheMax = 4096
+
+func dsigConstructSignatureCached(signingCtx *dsig.SigningContext, el *etree.Element, enveloped bool) (*etree.Element, error) {
+	if dsigDisableCache {
+		return signingCtx.ConstructSignature(el, enveloped)
+	}
+	key := fmt.Sprintf("%t|%q|%q", enveloped, el.SelectAttrValue("ID", ""), el.Text())
+	dsigCacheMu.Lock()
+	if c, ok := dsigSigCache[key]; ok {
+		out := c.Copy()
+		dsigCacheMu.Unlock()
+		return out, nil
+	}
+	dsigCacheMu.Unlock()
+	sig, err := signingCtx.ConstructSignature(el, enveloped)
+	if err != nil {
+		return nil, err
+	}
+	dsigCacheMu.Lock()
+	if len(dsigSigCache) < dsigCacheMax {
+		dsigSigCache[key] = sig.Copy()
+	}
+	dsigCacheMu.Unlock()
+	return sig, nil
+}
+
+func dsigSignDigestCached(signingCtx *dsig.SigningContext, digest []byte) ([]byte, error) {
+	if dsigDisableCache {
+		return rsa.SignPKCS1v15(rand.Reader, dsigKey, signingCtx.Hash, digest)
+	}
+	key := fmt.Sprintf("%d|%x", signingCtx.Hash, digest)
+	dsigCacheMu.Lock()
+	if v, ok := dsigRawSigCache[key]; ok {
+		dsigCacheMu.Unlock()
+		return append([]byte(nil), v...), nil
+	}
+	dsigCacheMu.Unlock()
+	raw, err := rsa.SignPKCS1v15(rand.Reader, dsigKey, signingCtx.Hash, digest)
+	if err != nil {
+		return nil, err
+	}
+	dsigCacheMu.Lock()
+	if len(dsigRawSigCache) < dsigCacheMax {
+		dsigRawSigCache[key] = append([]byte(nil), raw...)
+	}
+	dsigCacheMu.Unlock()
+	return raw, nil
+}
