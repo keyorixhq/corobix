@@ -26,6 +26,7 @@
 package libsextra
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/digitorus/pkcs7"
@@ -202,11 +203,51 @@ var pkcs7ContentInfoSeed = []byte{
 	0xa0, 0x00, // [0] EXPLICIT, empty
 }
 
+var (
+	pkcs7SeedOnce       sync.Once
+	pkcs7SignedDataSeed []byte
+)
+
+// buildPKCS7SignedDataSeed builds a real SignedData (one signer, small payload) with the
+// harness's throwaway RSA key (created in init() of the dsig harness, hence built lazily),
+// so tree mutations start from a structure parseSignedData fully walks.
+func buildPKCS7SignedDataSeed() []byte {
+	sd, err := pkcs7.NewSignedData([]byte("keyorix-libs-extra seed payload"))
+	if err != nil {
+		return nil
+	}
+	if err := sd.AddSigner(dsigCert, dsigKey, pkcs7.SignerInfoConfig{}); err != nil {
+		return nil
+	}
+	der, err := sd.Finish()
+	if err != nil {
+		return nil
+	}
+	return der
+}
+
 func FuzzPKCS7ParseTreeMutated(f *testing.F) {
 	f.Add([]byte{})
-	f.Add([]byte{0, 0, 1, 1, 2, 2, 3, 3, 4, 4})
+	f.Add([]byte{0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4})
+	f.Add([]byte{1})
+	f.Add([]byte{1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4})
 	f.Fuzz(func(t *testing.T, ops []byte) {
-		nodes := parseDER(pkcs7ContentInfoSeed)
+		seed := pkcs7ContentInfoSeed
+		if len(ops) > 0 {
+			// first byte picks the seed (odd: a real, well-formed SignedData with one
+			// signer; even: the minimal empty-content ContentInfo this harness started
+			// with), the rest is the mutation program. With the minimal seed alone the
+			// tree mutator could never reach pkcs7.parseSignedData's field walk
+			// (reach measurement 2026-11-29: parseSignedData 16.7%, Verify-side 0%).
+			if ops[0]&1 == 1 {
+				pkcs7SeedOnce.Do(func() { pkcs7SignedDataSeed = buildPKCS7SignedDataSeed() })
+				if len(pkcs7SignedDataSeed) > 0 {
+					seed = pkcs7SignedDataSeed
+				}
+			}
+			ops = ops[1:]
+		}
+		nodes := parseDER(seed)
 		nodes = mutateDER(nodes, ops)
 		var mutated []byte
 		for _, n := range nodes {
