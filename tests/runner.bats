@@ -483,6 +483,70 @@ _fake_nm() {   # go tool nm output with the two counter symbols 0x1555 = 5461 ap
   [[ "$output" != *"minimizetime"* ]] || false
 }
 
+# --- target_tags / FUZZ_TAGS_<fn>: per-target build tags, never global ----------------------
+
+@test "target_tags reads FUZZ_TAGS_<fn> for that target only" {
+  FUZZ_TAGS_FuzzA="keyorix_fuzz_fastkdf"
+  run target_tags FuzzA
+  [ "$output" = "keyorix_fuzz_fastkdf" ]
+  run target_tags FuzzB
+  [ -z "$output" ]
+}
+
+@test "target_tags ignores a value with anything but [A-Za-z0-9_,.]" {
+  FUZZ_TAGS_FuzzA='x; rm -rf /'
+  run target_tags FuzzA
+  [ -z "$output" ]
+  FUZZ_TAGS_FuzzA='a -ldflags=-X'
+  run target_tags FuzzA
+  [ -z "$output" ]
+}
+
+@test "run_slice (go test path): passes -tags only to a target that has FUZZ_TAGS" {
+  FUZZ_PREBUILT=0 PARALLEL=2
+  FUZZ_TAGS_FuzzX="keyorix_fuzz_fastkdf"
+  go() { echo "go $*"; }
+  run run_slice example.com/m/internal/core FuzzX 15m ""
+  [[ "$output" == "go test -tags keyorix_fuzz_fastkdf "* ]] || false
+  run run_slice example.com/m/internal/core FuzzY 15m ""
+  [[ "$output" != *"-tags"* ]] || false
+}
+
+@test "run_slice (prebuilt path): a tagged target execs the tagged binary, others the plain one" {
+  FUZZ_PREBUILT=1 PARALLEL=2 PREBUILT_DIR="$BATS_TEST_TMPDIR/pb3"; PREBUILT_ACTIVE_SHA=s1
+  FUZZ_TAGS_FuzzX="keyorix_fuzz_fastkdf"
+  mkdir -p "$PREBUILT_DIR/s1" "$BATS_TEST_TMPDIR/src"
+  printf 'example.com/m/internal/core\tcore\t%s\n' "$BATS_TEST_TMPDIR/src" > "$PREBUILT_DIR/s1/manifest.tsv"
+  printf '#!/bin/sh\necho plain\n' > "$PREBUILT_DIR/s1/core.test"
+  printf '#!/bin/sh\necho tagged\n' > "$PREBUILT_DIR/s1/core.tag_keyorix_fuzz_fastkdf.test"
+  chmod +x "$PREBUILT_DIR/s1/core.test" "$PREBUILT_DIR/s1/core.tag_keyorix_fuzz_fastkdf.test"
+  go() { [ "$1" = env ] && echo "$BATS_TEST_TMPDIR/gocache"; }
+  run run_slice example.com/m/internal/core FuzzX 15m ""
+  [ "$output" = "tagged" ]
+  run run_slice example.com/m/internal/core FuzzY 15m ""
+  [ "$output" = "plain" ]
+}
+
+@test "run_slice (prebuilt path): a missing tagged binary falls back to the plain one" {
+  FUZZ_PREBUILT=1 PARALLEL=2 PREBUILT_DIR="$BATS_TEST_TMPDIR/pb4"; PREBUILT_ACTIVE_SHA=s1
+  FUZZ_TAGS_FuzzX="keyorix_fuzz_fastkdf"
+  mkdir -p "$PREBUILT_DIR/s1" "$BATS_TEST_TMPDIR/src"
+  printf 'example.com/m/internal/core\tcore\t%s\n' "$BATS_TEST_TMPDIR/src" > "$PREBUILT_DIR/s1/manifest.tsv"
+  printf '#!/bin/sh\necho plain\n' > "$PREBUILT_DIR/s1/core.test"; chmod +x "$PREBUILT_DIR/s1/core.test"
+  go() { [ "$1" = env ] && echo "$BATS_TEST_TMPDIR/gocache"; }
+  run run_slice example.com/m/internal/core FuzzX 15m ""
+  [ "$output" = "plain" ]
+}
+
+@test "reproducer_reverifies replays a tagged target with its tags" {
+  LOG_DIR="$BATS_TEST_TMPDIR/logs"; mkdir -p "$LOG_DIR"
+  FUZZ_TAGS_FuzzX="keyorix_fuzz_fastkdf"
+  go() { echo "go $*" >> "$BATS_TEST_TMPDIR/calls"; return 1; }
+  run reproducer_reverifies FuzzX example.com/m/internal/core
+  [ "$status" -eq 0 ]
+  grep -qF -- "go test -tags keyorix_fuzz_fastkdf example.com/m/internal/core -run=^FuzzX" "$BATS_TEST_TMPDIR/calls"
+}
+
 # --- env_slug -----------------------------------------------------------------
 
 @test "env_slug: dots and slashes become underscores (valid bash identifier)" {
