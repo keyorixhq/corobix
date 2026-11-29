@@ -92,6 +92,13 @@ func FuzzXMLRoundtripValidate(f *testing.F) {
 // ships) -- re-enabled, no EXCLUDE in examples/libs-extra.conf.
 func FuzzTimestampParseResponse(f *testing.F) {
 	f.Add([]byte{0x30, 0x03, 0x02, 0x01, 0x00})
+	// Real RFC3161 responses (granted, signed TSTInfo, with and without the TSA
+	// certificate / nonce): the 3-byte seed above never gets past the outer SEQUENCE, so
+	// the byte mutator had no way to reach the TSTInfo / SignedData field decoding
+	// (reach measurement 2026-11-29: timestamp.Parse 19%).
+	for _, b := range tsaResponseSeeds() {
+		f.Add(b)
+	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		withinDeadline(t, func() { _, _ = timestamp.ParseResponse(data) })
 	})
