@@ -366,6 +366,43 @@ _fake_nm() {   # go tool nm output with the two counter symbols 0x1555 = 5461 ap
   [ -z "$output" ]
 }
 
+@test "minimize_cap_for: slow target (rate below MINIMIZE_SLOW_RATE) -> 10x even for a small map" {
+  pkg_map_bytes() { echo 5461; }
+  measured_exec_rate() { echo 13; }
+  MINIMIZE_CAP=on run minimize_cap_for example.com/m/p FuzzSlow
+  [ "$output" = "10x" ]
+}
+
+@test "minimize_cap_for: slow target and huge map -> the slow cap wins (smaller)" {
+  pkg_map_bytes() { echo 479378; }
+  measured_exec_rate() { echo 1; }
+  MINIMIZE_CAP=on run minimize_cap_for example.com/m/internal/core FuzzSlow
+  [ "$output" = "10x" ]
+}
+
+@test "minimize_cap_for: fast target, small map -> no flag" {
+  pkg_map_bytes() { echo 5461; }
+  measured_exec_rate() { echo 5000; }
+  MINIMIZE_CAP=on run minimize_cap_for example.com/m/p FuzzFast
+  [ -z "$output" ]
+}
+
+@test "minimize_cap_for: unknown rate (0) falls back to the map-size rule" {
+  pkg_map_bytes() { echo 479378; }
+  measured_exec_rate() { echo 0; }
+  MINIMIZE_CAP=on run minimize_cap_for example.com/m/internal/core FuzzNew
+  [ "$output" = "100x" ]
+}
+
+@test "minimize_cap_for: slow-rate cap is tunable" {
+  pkg_map_bytes() { echo 5461; }
+  measured_exec_rate() { echo 50; }
+  MINIMIZE_CAP=on MINIMIZE_SLOW_RATE=40 run minimize_cap_for p FuzzMid
+  [ -z "$output" ]
+  MINIMIZE_CAP=on MINIMIZE_SLOW_RATE=100 MINIMIZE_SLOW_VALUE=0 run minimize_cap_for p FuzzMid
+  [ "$output" = "0" ]
+}
+
 @test "minimize_cap_for: unknown size -> no flag (fail-safe)" {
   pkg_map_bytes() { :; }
   MINIMIZE_CAP=on run minimize_cap_for p
