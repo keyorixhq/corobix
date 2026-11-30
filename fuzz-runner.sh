@@ -679,7 +679,7 @@ pick_group_size() {
 # resumes at the correct next position exactly as a kill mid-single-target
 # slice always has.
 run_target_group() {
-  local i="$1" gsize="$2" gi gentry gpkg gfn gdur gmt gmbytes newrepro idx rc wkmsg
+  local i="$1" gsize="$2" gi gentry gpkg gfn gdur gmt gmbytes newrepro idx rc wkmsg usig
   local -a group_fns=() pids=() offs=()
   for (( gi = 0; gi < gsize; gi++ )); do
     group_fns+=("${TARGETS[$((i + gi))]}")
@@ -712,7 +712,9 @@ run_target_group() {
     if [ -n "$newrepro" ]; then
       if [ "${REVERIFY_CRASH:-on}" = on ] && ! reproducer_reverifies "$gfn" "$gpkg"; then
         log "$gfn: reproducer did NOT re-fail on ${REVERIFY_RUNS:-1}x replay — transient worker death, not alerting (local copy kept in $FINDINGS_DIR/$gfn)"
-        quarantine_unverified "$gfn"
+        usig="$(slice_failure_signature "$gfn" "${offs[$idx]:-0}")"
+        quarantine_unverified "$gfn" "$usig"
+        report_recurring_unverified "$gfn" "$usig"
       else
         handle_crash "$gfn" "$gpkg" "$rc"
       fi
@@ -1121,11 +1123,64 @@ $body"
 }
 
 quarantine_unverified() {
-  local fn="$1" ts src dest
+  local fn="$1" sig="${2:-}" ts src dest
   ts="$(date -u +%Y%m%dT%H%M%SZ)"
   src="$(_new_repro_dir "$fn")"; [ -n "$src" ] || return 0
   dest="$FINDINGS_DIR/$fn/unverified-$ts"; mkdir -p "$dest"
   cp -a "$src"/. "$dest"/ 2>/dev/null || true
+  # The failure class travels with the reproducer so report_recurring_unverified can tell
+  # "same failure again" from "unrelated worker death". Empty when the slice log had none.
+  [ -z "$sig" ] || printf '%s\n' "$sig" >"$dest/signature.txt" 2>/dev/null || true
+}
+
+# slice_failure_signature <fn> <offset> -> a short, number-free failure class for this slice, taken
+# from the first Go failure line ("file.go:N: message") in the output appended to
+# $LOG_DIR/<fn>.log after byte <offset>: "<file.go> <first two message words>", e.g.
+# "budget.go RESGUARD mongo_reply:". Counts, sizes and timings vary run to run, so they never
+# take part. Prints nothing when the slice shows no such line (a bare worker death), which keeps
+# that case out of the recurrence check: no class, no claim.
+slice_failure_signature() {
+  local fn="$1" off="${2:-0}" line
+  line="$(tail -c +"$((off + 1))" "$LOG_DIR/${fn}.log" 2>/dev/null \
+    | grep -m1 -E '^[[:space:]]+[A-Za-z0-9_./-]+\.go:[0-9]+:')" || return 0
+  [ -n "$line" ] || return 0
+  printf '%s\n' "$line" \
+    | sed -E 's#^[[:space:]]+([A-Za-z0-9_./-]*/)?([A-Za-z0-9_.-]+\.go):[0-9]+:[[:space:]]*#\2 #' \
+    | awk '{print $1, $2, $3}' | cut -c1-100
+}
+
+# unverified_recurrence <fn> <sig> -> how many quarantined unverified findings of <fn> carry
+# exactly this signature (the one just written included). 0 for an empty signature.
+unverified_recurrence() {
+  local fn="$1" sig="${2:-}" f n=0
+  [ -n "$sig" ] || { echo 0; return 0; }
+  for f in "$FINDINGS_DIR/$fn"/unverified-*/signature.txt; do
+    [ -f "$f" ] || continue
+    [ "$(cat "$f" 2>/dev/null)" = "$sig" ] && n=$((n + 1))
+  done
+  echo "$n"
+}
+
+# report_recurring_unverified <fn> <sig>: a reproducer that replays clean is downgraded to
+# "transient" (reproducer_reverifies), but the SAME failure signature showing up again and again
+# under live fuzzing is not noise: it is a failure that depends on timing or load (e.g. a
+# connection-churn budget, a heartbeat loop) and a single replay misses it. From the
+# UNVERIFIED_RECUR_ALERT-th occurrence (default 2) it is alerted, once per target+signature per
+# day. Detect-and-tell only: it neither pushes the reproducer nor changes the quarantine.
+# (2026-11-30: FuzzMongoReply was dismissed as transient 3 times in 9 days; all three were the
+# same moreToCome heartbeat-flood class.)
+report_recurring_unverified() {
+  local fn="$1" sig="${2:-}" n today stamp
+  [ -n "$sig" ] || return 0
+  n="$(unverified_recurrence "$fn" "$sig")"
+  [ "$n" -ge "${UNVERIFIED_RECUR_ALERT:-2}" ] 2>/dev/null || return 0
+  log "$fn: RECURRING unverified failure — $n quarantined reproducers share the signature '$sig'; replays clean but keeps failing under live fuzzing, so treat it as a timing/load-dependent finding, not infra (see $FINDINGS_DIR/$fn/unverified-*)"
+  today="$(date -u +%Y-%m-%d)"
+  stamp="${STATE_DIR:-.}/recurring-${fn}"
+  if [ "$(cat "$stamp" 2>/dev/null)" != "$today $sig" ]; then
+    printf '%s %s\n' "$today" "$sig" >"$stamp" 2>/dev/null || true
+    notify_alert "RECURRING unverified failure: $fn failed $n times with the same signature ('$sig') on $(hostname) but replays clean — likely a timing/load-dependent finding; reproducers in $FINDINGS_DIR/$fn/unverified-*" "$fn"
+  fi
 }
 
 handle_crash() { # $1=fn $2=pkg $3=rc ; called only when a real reproducer exists
