@@ -189,8 +189,18 @@ setup_extra_modules() {
 
 discover() {    # emit "pkg|Func"; drift-proof (same go test -list CI uses)
   local pkg m modpath
+  local listing rc
   while IFS= read -r pkg; do
-    go test -list '^Fuzz' "$pkg" 2>/dev/null | grep '^Fuzz' | while IFS= read -r fn; do
+    # A package whose tests do not compile (missing cgo headers, a bad import, a build
+    # tag) lists nothing, and with stderr discarded its targets used to vanish from the
+    # rotation without a trace (internal/crypto: no openssl headers on the rig, targets
+    # unfuzzed for weeks). Say so, once per discovery, and keep going.
+    listing="$(go test -list '^Fuzz' "$pkg" 2>&1)"; rc=$?
+    if [ "$rc" -ne 0 ]; then
+      log "discover: WARNING — cannot list fuzz targets in $pkg (go test -list rc=$rc); its targets are NOT in the rotation: $(printf '%s\n' "$listing" | grep -v '^Fuzz' | grep -m1 -iE 'error|fatal|cannot|undefined|not found|FAIL' | cut -c1-160)"
+      continue
+    fi
+    printf '%s\n' "$listing" | grep '^Fuzz' | while IFS= read -r fn; do
       printf '%s|%s\n' "$pkg" "$fn"
     done
   done < <(go list ./... 2>/dev/null

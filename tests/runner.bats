@@ -852,6 +852,19 @@ _extra_fixture() {
   [[ "$output" == *"example.com/mod/sub/subpkg|FuzzSub"* ]]
 }
 
+@test "discover logs a package whose tests do not build instead of dropping its targets silently" {
+  _extra_fixture
+  mkdir -p "$FIX/brokenpkg"
+  printf 'package brokenpkg\n\nimport "testing"\n\nfunc FuzzBroken(f *testing.F) { undefinedSymbol() }\n' >"$FIX/brokenpkg/b_test.go"
+  LOG_DIR="$BATS_TEST_TMPDIR/logs"; mkdir -p "$LOG_DIR"
+  EXTRA_MODULES=""
+  cd "$FIX"
+  run discover
+  [[ "$output" == *"example.com/mod/rootpkg|FuzzRoot"* ]]
+  [[ "$output" != *"|FuzzBroken"* ]]
+  grep -q "discover: WARNING — cannot list fuzz targets in example.com/mod/brokenpkg" "$LOG_DIR/rotation.log"
+}
+
 @test "setup_extra_modules writes the workspace outside the checkout and skips a dir with no go.mod" {
   _extra_fixture
   EXTRA_MODULES="sub nonexistent"
