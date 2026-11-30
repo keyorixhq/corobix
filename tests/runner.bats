@@ -862,6 +862,102 @@ _fake_nm() {   # go tool nm output with the two counter symbols 0x1555 = 5461 ap
   [ ! -s "$BATS_TEST_TMPDIR/calls" ] || false
 }
 
+# --- recurring "transient" failures --------------------------------------------
+# A reproducer that replays clean is quarantined as transient; the SAME failure class coming
+# back is not noise and must be alerted (2026-11-30, FuzzMongoReply x3 in 9 days).
+
+@test "slice_failure_signature: file + first two message words, no numbers" {
+  LOG_DIR="$BATS_TEST_TMPDIR"
+  printf 'old line\n' >"$LOG_DIR/FuzzA.log"
+  off="$(wc -c <"$LOG_DIR/FuzzA.log")"
+  cat >>"$LOG_DIR/FuzzA.log" <<'EOF'
+--- FAIL: FuzzA (0.71s)
+    --- FAIL: FuzzA/abc (0.71s)
+        budget.go:318: RESGUARD mongo_reply: input=7 bytes elapsed=701ms over budget
+EOF
+  run slice_failure_signature FuzzA "$off"
+  [ "$status" -eq 0 ]
+  [ "$output" = "budget.go RESGUARD mongo_reply:" ]
+}
+
+@test "slice_failure_signature: only this slice's output counts and a bare worker death has no class" {
+  LOG_DIR="$BATS_TEST_TMPDIR"
+  printf '        old_test.go:9: earlier failure\n' >"$LOG_DIR/FuzzA.log"
+  off="$(wc -c <"$LOG_DIR/FuzzA.log")"
+  printf 'fuzzing process hung or terminated unexpectedly: exit status 2\n' >>"$LOG_DIR/FuzzA.log"
+  run slice_failure_signature FuzzA "$off"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "unverified_recurrence: counts only quarantined findings with the exact signature" {
+  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"
+  mkdir -p "$FINDINGS_DIR/FuzzA/unverified-1" "$FINDINGS_DIR/FuzzA/unverified-2" "$FINDINGS_DIR/FuzzA/unverified-3" "$FINDINGS_DIR/FuzzA/unverified-4"
+  echo "budget.go RESGUARD mongo_reply:" >"$FINDINGS_DIR/FuzzA/unverified-1/signature.txt"
+  echo "budget.go RESGUARD mongo_reply:" >"$FINDINGS_DIR/FuzzA/unverified-2/signature.txt"
+  echo "other_test.go boom x" >"$FINDINGS_DIR/FuzzA/unverified-3/signature.txt"
+  # unverified-4: a legacy dir without signature.txt
+  run unverified_recurrence FuzzA "budget.go RESGUARD mongo_reply:"
+  [ "$output" = "2" ]
+  run unverified_recurrence FuzzA ""
+  [ "$output" = "0" ]
+}
+
+@test "report_recurring_unverified: silent on the first occurrence, alerts on the second, once per day" {
+  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
+  sig="budget.go RESGUARD mongo_reply:"
+  mkdir -p "$FINDINGS_DIR/FuzzA/unverified-1"; echo "$sig" >"$FINDINGS_DIR/FuzzA/unverified-1/signature.txt"
+  notify_alert() { echo "alert $2" >> "$BATS_TEST_TMPDIR/alerts"; }
+  log() { :; }
+  report_recurring_unverified FuzzA "$sig"
+  [ ! -e "$BATS_TEST_TMPDIR/alerts" ]
+  mkdir -p "$FINDINGS_DIR/FuzzA/unverified-2"; echo "$sig" >"$FINDINGS_DIR/FuzzA/unverified-2/signature.txt"
+  report_recurring_unverified FuzzA "$sig"
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 1 ]
+  report_recurring_unverified FuzzA "$sig"     # same day, same signature: no second page
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 1 ]
+}
+
+@test "report_recurring_unverified: no signature, no alert" {
+  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
+  notify_alert() { echo "alert" >> "$BATS_TEST_TMPDIR/alerts"; }
+  log() { :; }
+  report_recurring_unverified FuzzA ""
+  [ ! -e "$BATS_TEST_TMPDIR/alerts" ]
+}
+
+@test "quarantine_unverified: stores the signature next to the reproducer" {
+  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"
+  _new_repro_dir() { mkdir -p "$BATS_TEST_TMPDIR/stage"; echo x >"$BATS_TEST_TMPDIR/stage/repro1"; echo "$BATS_TEST_TMPDIR/stage"; }
+  quarantine_unverified FuzzA "budget.go RESGUARD mongo_reply:"
+  f="$(ls "$FINDINGS_DIR"/FuzzA/unverified-*/signature.txt)"
+  [ "$(cat "$f")" = "budget.go RESGUARD mongo_reply:" ]
+}
+
+@test "run_target_group: an unverified reproducer passes its failure signature on and checks for recurrence" {
+  TARGETS=("pkgA|FuzzA")
+  LOG_DIR="$BATS_TEST_TMPDIR"; FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"
+  resolve_duration() { echo 15m; }
+  MINIMIZE_CAP=off REVERIFY_CRASH=on
+  mkdir -p "$BATS_TEST_TMPDIR/sub5/testdata/fuzz/FuzzA"
+  cd "$BATS_TEST_TMPDIR/sub5"
+  run_slice() {
+    echo x > "$BATS_TEST_TMPDIR/sub5/testdata/fuzz/FuzzA/repro1"
+    echo "        budget.go:318: RESGUARD mongo_reply: input=7 bytes"
+    return 1
+  }
+  reproducer_reverifies() { return 1; }
+  handle_crash() { echo "SHOULD NOT BE CALLED" >> "$BATS_TEST_TMPDIR/calls"; }
+  quarantine_unverified() { echo "quarantined $1 [$2]" >> "$BATS_TEST_TMPDIR/calls"; }
+  report_recurring_unverified() { echo "recurring $1 [$2]" >> "$BATS_TEST_TMPDIR/calls"; }
+  record_saturation() { :; }
+  run run_target_group 0 1
+  [ "$status" -eq 0 ]
+  grep -q '^quarantined FuzzA \[budget.go RESGUARD mongo_reply:\]$' "$BATS_TEST_TMPDIR/calls"
+  grep -q '^recurring FuzzA \[budget.go RESGUARD mongo_reply:\]$' "$BATS_TEST_TMPDIR/calls"
+  ! grep -q 'SHOULD NOT' "$BATS_TEST_TMPDIR/calls"
+}
+
 # --- stall_summary -----------------------------------------------------------
 
 @test "stall_summary is silent when the slice saw no freezes" {
