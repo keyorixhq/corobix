@@ -568,6 +568,72 @@ _fake_nm() {   # go tool nm output with the two counter symbols 0x1555 = 5461 ap
   grep -qF -- "go test -tags keyorix_fuzz_fastkdf example.com/m/internal/core -run=^FuzzX" "$BATS_TEST_TMPDIR/calls"
 }
 
+# --- taintoverlay targets: overlay flags, generation, discovery ------------------------------
+
+@test "run_slice: a taintoverlay target gets -overlay and -vet=off, other tagged targets do not" {
+  FUZZ_PREBUILT=0 PARALLEL=2 TAINT_OVERLAY_JSON=/o/overlay.json
+  FUZZ_TAGS_FuzzTaintX="taintoverlay"
+  FUZZ_TAGS_FuzzK="keyorix_fuzz_fastkdf"
+  go() { echo "go $*"; }
+  run run_slice example.com/m/internal/core FuzzTaintX 15m ""
+  [[ "$output" == "go test -tags taintoverlay -overlay /o/overlay.json -vet=off "* ]] || false
+  run run_slice example.com/m/internal/core FuzzK 15m ""
+  [[ "$output" != *"-overlay"* ]] || false
+}
+
+@test "run_slice: without an overlay a taintoverlay target gets only -tags" {
+  FUZZ_PREBUILT=0 PARALLEL=2 TAINT_OVERLAY_JSON=""
+  FUZZ_TAGS_FuzzTaintX="taintoverlay"
+  go() { echo "go $*"; }
+  run run_slice example.com/m/internal/core FuzzTaintX 15m ""
+  [[ "$output" == "go test -tags taintoverlay "* ]] || false
+  [[ "$output" != *"-overlay"* ]] || false
+}
+
+@test "reproducer_reverifies replays a taintoverlay target with the overlay" {
+  LOG_DIR="$BATS_TEST_TMPDIR/logs"; mkdir -p "$LOG_DIR"
+  TAINT_OVERLAY_JSON=/o/overlay.json FUZZ_TAGS_FuzzTaintX="taintoverlay"
+  go() { echo "go $*" >> "$BATS_TEST_TMPDIR/calls"; return 1; }
+  run reproducer_reverifies FuzzTaintX example.com/m/internal/core
+  grep -qF -- "go test -tags taintoverlay -overlay /o/overlay.json -vet=off example.com/m/internal/core -run=^FuzzTaintX" "$BATS_TEST_TMPDIR/calls"
+}
+
+@test "ensure_taint_overlay: generates once per toolchain, reuses the cache, disables on failure" {
+  STATE_DIR="$BATS_TEST_TMPDIR/st"; LOG_DIR="$BATS_TEST_TMPDIR/lg"; mkdir -p "$STATE_DIR" "$LOG_DIR"
+  mkdir -p "$BATS_TEST_TMPDIR/gen"; echo 'package main' > "$BATS_TEST_TMPDIR/gen/main.go"
+  TAINT_OVERLAY_GEN="$BATS_TEST_TMPDIR/gen" TAINT_OVERLAY_JSON=""
+  go() {
+    case "$1" in
+      env) [ "$2" = GOVERSION ] && echo go9.9.9 || echo /goroot ;;
+      run) echo run >> "$BATS_TEST_TMPDIR/gen-calls"; mkdir -p "$4" && echo '{}' > "$4/overlay.json" ;;
+    esac
+  }
+  ensure_taint_overlay
+  [[ "$TAINT_OVERLAY_JSON" == "$STATE_DIR/taintoverlay/go9.9.9-"*"/overlay.json" ]] || false
+  TAINT_OVERLAY_JSON=""; ensure_taint_overlay
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/gen-calls")" -eq 1 ]
+  # generator failure: no overlay, no half-written cache dir, a log line
+  rm -rf "$STATE_DIR/taintoverlay"; TAINT_OVERLAY_JSON=""
+  go() { case "$1" in env) echo x ;; run) mkdir -p "$4"; return 1 ;; esac; }
+  ensure_taint_overlay
+  [ -z "$TAINT_OVERLAY_JSON" ]
+  [ ! -d "$STATE_DIR/taintoverlay/x-$(printf '%s\n' x | sha256sum | cut -c1-8)" ]
+}
+
+@test "discover lists a taintoverlay-only target through the overlay, once" {
+  MODULE_DIR="$BATS_TEST_TMPDIR/mod"; mkdir -p "$MODULE_DIR/internal/core"; LOG_DIR="$BATS_TEST_TMPDIR/lg"; mkdir -p "$LOG_DIR"
+  printf '//go:build taintoverlay\n\npackage core\n' > "$MODULE_DIR/internal/core/taint_fuzz_test.go"
+  TAINT_OVERLAY_JSON=/o/overlay.json TAINT_DIRS=""; EXTRA_MODULES=""
+  go() {
+    case "$1" in
+      list) if [ "$2" = "-f" ]; then echo "$MODULE_DIR/internal/core"; else echo example.com/m/internal/core; fi ;;
+      test) case " $* " in *" -overlay "*) printf 'FuzzPlain\nFuzzTaintA\n' ;; *) printf 'FuzzPlain\n' ;; esac ;;
+    esac
+  }
+  run discover
+  [ "$output" = "$(printf 'example.com/m/internal/core|FuzzPlain\nexample.com/m/internal/core|FuzzTaintA')" ]
+}
+
 # --- env_slug -----------------------------------------------------------------
 
 @test "env_slug: dots and slashes become underscores (valid bash identifier)" {
