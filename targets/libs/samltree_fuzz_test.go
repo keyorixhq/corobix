@@ -71,6 +71,9 @@ func collectElements(e *etree.Element, out *[]*etree.Element) {
 // parent to attach a sibling to) are silently no-ops — this keeps the
 // mutation space total (every byte sequence is a valid program) without
 // ever panicking on an edge case.
+// maxSAMLMutatedBytes bounds the serialized size of a mutated SAML document.
+const maxSAMLMutatedBytes = 1 << 20
+
 func mutateTree(doc *etree.Document, ops []byte) {
 	for i := 0; i+1 < len(ops); i += 2 {
 		opcode := ops[i] % 7
@@ -131,6 +134,13 @@ func FuzzSAMLParseXMLResponseTreeMutated(f *testing.F) {
 		mutated, err := doc.WriteToBytes()
 		if err != nil {
 			return // a mutation etree itself refuses to serialize is not a finding
+		}
+		// A mutation program of a few KB can inflate the document to ~9 MB; the parser handles
+		// that linearly (~1.4 s) but it trips the 2 s deadline under rig load, which flagged
+		// the seed corpus as an algorithmic-complexity DoS every slot. Skip oversized documents:
+		// the deadline is for complexity, not for size.
+		if len(mutated) > maxSAMLMutatedBytes {
+			return
 		}
 
 		var perr error

@@ -137,6 +137,48 @@ func collectNodes(nodes []*derNode, out *[]*derNode) {
 	}
 }
 
+// maxDERBytes bounds the encoded size of a mutated tree (see mutateDER).
+const maxDERBytes = 256 << 10
+
+// derEncodedSize returns the encoded size of n without encoding it. The memo is keyed by
+// node pointer: duplicate operations append the same pointers again, so the tree is a DAG
+// whose unfolded size is exponential in the number of duplicates. Sizes saturate at 2^40.
+func derEncodedSize(n *derNode, memo map[*derNode]int) int {
+	if v, ok := memo[n]; ok {
+		return v
+	}
+	const sat = 1 << 40
+	body := len(n.content)
+	if n.constructed() {
+		body = 0
+		for _, c := range n.children {
+			body += derEncodedSize(c, memo)
+			if body > sat {
+				body = sat
+			}
+		}
+	}
+	size := 1 + len(encodeLength(body)) + body
+	if size > sat {
+		size = sat
+	}
+	memo[n] = size
+	return size
+}
+
+// derForestSize is the encoded size of all top-level nodes.
+func derForestSize(nodes []*derNode) int {
+	memo := map[*derNode]int{}
+	total := 0
+	for _, n := range nodes {
+		total += derEncodedSize(n, memo)
+		if total > 1<<40 {
+			return 1 << 40
+		}
+	}
+	return total
+}
+
 // mutateDER applies len(ops)/2 structural mutations to the forest, opcode
 // selecting the operation and param selecting the target node — never
 // touching raw tag/length bytes outside these fixed operations, so the
@@ -144,6 +186,13 @@ func collectNodes(nodes []*derNode, out *[]*derNode) {
 // construction.
 func mutateDER(nodes []*derNode, ops []byte) []*derNode {
 	for i := 0; i+1 < len(ops); i += 2 {
+		// The duplicate operation doubles a subtree, so k of them encode to ~2^k bytes: a
+		// 2.7 KB mutation program inflated the tree past 5 GB and the OOM killer ended
+		// FuzzPKCS7ParseTreeMutated within seconds of every slot. Stop mutating once the
+		// encoded size passes maxDERBytes; the size is computed without building the bytes.
+		if derForestSize(nodes) > maxDERBytes {
+			break
+		}
 		opcode := ops[i] % 5
 		param := ops[i+1]
 
