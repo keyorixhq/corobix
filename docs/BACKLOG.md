@@ -230,6 +230,7 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | Id | What | Priority | Notes |
 |---|---|---|---|
 | DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1` |
+| CANARY-TOK1 | Give `FuzzCanarySecretLeakage` a rejected token that is itself a canary: a revoked PAT or session (or a real canary token with one character changed) presented in `tokenFor`, so an echo of a rejected token on the 401 or in the log is seen | should be done | found 2026-12-01 by an oracle-health plant (`server/middleware/auth.go`, 401 "Invalid or expired token" echoing the token): MISSED, because the harness's "garbage-token" is the fixed string `garbage-not-a-real-token`, not a canary, so the scan cannot tell it was echoed. Not a product bug; a harness blind spot. Once fixed, re-add the plant as an oracle-health entry (`http-canary-invalid-token-echoed`). Related: the harness never sends a request that reaches the update handler's error log as a non-admin (the route gate stops it first), so a value logged there is unreachable by design |
 
 ## 4. Follow-ups from findings and triage
 
