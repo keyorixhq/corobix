@@ -74,6 +74,9 @@ func collectElements(e *etree.Element, out *[]*etree.Element) {
 // maxSAMLMutatedBytes bounds the serialized size of a mutated SAML document.
 const maxSAMLMutatedBytes = 1 << 20
 
+// maxSAMLMutatedElements bounds the element count while mutating (about 100 bytes each).
+const maxSAMLMutatedElements = 20000
+
 func mutateTree(doc *etree.Document, ops []byte) {
 	for i := 0; i+1 < len(ops); i += 2 {
 		opcode := ops[i] % 7
@@ -82,6 +85,13 @@ func mutateTree(doc *etree.Document, ops []byte) {
 		var elems []*etree.Element
 		collectElements(doc.Root(), &elems)
 		if len(elems) == 0 {
+			return
+		}
+		// The duplicate op doubles a subtree, so k of them yield ~2^k elements: a committed
+		// 2.7 KB reproducer took 91 s and 3 GB just to build its mutant, and under rig load
+		// it tripped the parse deadline in every slot. Stop mutating once the tree is large;
+		// the serialized-size check in the fuzz body then skips anything over the byte cap.
+		if len(elems) > maxSAMLMutatedElements {
 			return
 		}
 		target := elems[int(param)%len(elems)]
