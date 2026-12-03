@@ -36,9 +36,32 @@ CPR_SSH=${CPR_SSH:-ssh}
 CPR_GIT=${CPR_GIT:-git}
 CPR_GH=${CPR_GH:-gh}
 CPR_MAX_PER_RUN=${CPR_MAX_PER_RUN:-20}
+CPR_BASELINE_SECS=${CPR_BASELINE_SECS:-3600}   # first run only: ledger rows older than this are history, not work
 
 plog() { echo "[$(date -u +%FT%TZ)] crasher-process: $*" >&2; }
 ssh_to() { local dest="$1"; shift; "$CPR_SSH" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes "$dest" "$@"; }
+
+epoch_of() { date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$1" +%s 2>/dev/null || date -u -d "$1" +%s 2>/dev/null || echo 0; }
+
+# First run on a machine (no processed.tsv yet): everything already in the ledger is history that was
+# handled by hand or by an earlier tool. Without this the first run would replay and file the whole
+# ledger (2026-12-03: 50 crashers, 47 already in the corpus). Rows older than CPR_BASELINE_SECS are
+# marked "baseline"; a crasher pulled within the last hour is still real work and is processed.
+baseline_if_first_run() {
+  [ ! -e "$CPR_PROCESSED" ] || return 0
+  local now ts host target hash status _tp n=0 e
+  now=$(date -u +%s)
+  : > "$CPR_PROCESSED" || return 1 # GUARD:baseline-once
+  [ -f "$CP_LEDGER" ] || return 0
+  while IFS=$'\t' read -r ts host target hash status _tp; do
+    [ "$status" = "pulled-ok" ] || continue
+    e=$(epoch_of "$ts")
+    if [ "$e" -gt 0 ] && [ $((now - e)) -gt "$CPR_BASELINE_SECS" ]; then
+      printf '%s\t%s\t%s\t%s\tbaseline\tbaseline\thistory at first run, not filed\n' "$(date -u +%FT%TZ)" "$host" "$target" "$hash" >> "$CPR_PROCESSED"; n=$((n+1))
+    fi
+  done < "$CP_LEDGER"
+  plog "first run: baselined $n historic ledger row(s) as already handled (younger than $((CPR_BASELINE_SECS / 60)) min are still processed)"
+}
 
 processed_has() { [ -f "$CPR_PROCESSED" ] && awk -F'\t' -v h="$1" -v t="$2" -v x="$3" '$2==h && $3==t && $4==x {f=1} END{exit !f}' "$CPR_PROCESSED"; }
 
@@ -151,6 +174,7 @@ main() {
   fi
   echo $$ > "$CP_STATE/process.lock/pid"; trap 'rm -rf "$CP_STATE/process.lock"' EXIT
   local _ts host target hash status _tp n=0 done_n=0 failed=0
+  baseline_if_first_run || { plog "cannot create $CPR_PROCESSED"; return 1; }
   plog "run start"
   while IFS=$'\t' read -r _ts host target hash status _tp <&3; do
     [ "$status" = "pulled-ok" ] || continue
