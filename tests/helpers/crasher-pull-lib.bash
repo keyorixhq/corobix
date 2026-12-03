@@ -24,6 +24,8 @@ cp_setup() {
   export CW_STATE="$T/wstate" CW_TOKEN_FILE="$T/token" CW_NTFY_FILE="$T/ntfy-url" CW_CURL="$T/bin/curl" CW_PULL="$T/bin/pull-stub"
   echo 'ghp_FakeToken123' > "$CW_TOKEN_FILE"; echo 'https://ntfy.example/topic-x' > "$CW_NTFY_FILE"
   unset FAKE_RSYNC_MODE FAKE_SSH_DOWN FAKE_SSH_FAIL_DELETE
+  export CP_ON_NEW=""   # never start the real processing step (it would ssh to real hosts)
+  printf '#!/usr/bin/env bash\necho "onnew argc=$#" >> "$T/onnew.log"\n' > "$T/bin/on-new"; chmod +x "$T/bin/on-new"
 
   cat > "$T/bin/ssh" <<'EOF'
 #!/usr/bin/env bash
@@ -268,4 +270,39 @@ sc_spoofed_trigger_has_no_args() {
   CW_NTFY_ONESHOT=1 "$WATCH" --ntfy > "$T/wout" 2> "$T/werr" || true
   need "no injected command ran (ntfy)" no_pwned || return 1
   need "ntfy message ran one pass, zero arguments" [ "$(cat "$T/pulls.log")" = "pull argc=0" ] || return 1
+}
+
+# --- processing trigger + heartbeat ---------------------------------------------------------
+wait_for() { local i; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do "$@" && return 0; sleep 0.25; done; return 1; }
+onnew_ran() { [ -f "$T/onnew.log" ]; }
+sc_trigger_after_pull() {
+  mk fakea Fuzz1 aaaaaaaa11111111
+  CP_ON_NEW="$T/bin/on-new" run_pull
+  need "processing step started after a pass that pulled something" wait_for onnew_ran || return 1
+  need "started with no arguments, exactly once" test "$(cat "$T/onnew.log")" = "onnew argc=0"
+}
+sc_no_trigger_when_nothing_pulled() {
+  CP_ON_NEW="$T/bin/on-new" run_pull; sleep 1
+  need "nothing pulled: processing step not started" not test -e "$T/onnew.log"
+}
+sc_no_trigger_on_dry_run() {
+  mk fakea Fuzz1 aaaaaaaa11111111
+  CP_ON_NEW="$T/bin/on-new" run_pull --dry-run; sleep 1
+  need "dry-run never starts processing" not test -e "$T/onnew.log"
+}
+sc_failing_trigger_keeps_exit_code() {
+  mk fakea Fuzz1 aaaaaaaa11111111
+  printf '#!/usr/bin/env bash\nexit 9\n' > "$T/bin/bad-on-new"; chmod +x "$T/bin/bad-on-new"
+  CP_ON_NEW="$T/bin/bad-on-new" run_pull
+  need "a failing processing step does not change the pass result" test "$PULL_RC" = 0
+}
+sc_heartbeat_written() {
+  mk fakea Fuzz1 aaaaaaaa11111111
+  run_pull
+  need "heartbeat exists after a pass" test -s "$CP_STATE/heartbeat" || return 1
+  need "heartbeat: epoch, hosts=2, handled=1, failed=0" grep -Eq '^[0-9]+	2	1	0$' "$CP_STATE/heartbeat"
+}
+sc_no_heartbeat_on_dry_run() {
+  run_pull --dry-run
+  need "dry-run writes no heartbeat" not test -e "$CP_STATE/heartbeat"
 }

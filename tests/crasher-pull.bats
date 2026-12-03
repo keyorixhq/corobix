@@ -82,3 +82,22 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- puller st
   [[ "${lines[0]}" == vcd-keyorix-fuzz* ]]
   [[ "${lines[1]}" == vcd-dashdiag-fuzz* ]]
 }
+
+@test "a pass that pulled something starts the processing step once, with no arguments" {
+  holds sc_trigger_after_pull
+}
+@test "a pass that pulled nothing does not start the processing step" {
+  holds sc_no_trigger_when_nothing_pulled
+}
+@test "dry-run never starts the processing step" {
+  holds sc_no_trigger_on_dry_run
+}
+@test "a failing processing step does not change the pass exit code" {
+  holds sc_failing_trigger_keeps_exit_code
+}
+@test "every real pass writes a heartbeat (epoch, hosts, handled, failed)" {
+  holds sc_heartbeat_written
+}
+@test "dry-run writes no heartbeat" {
+  holds sc_no_heartbeat_on_dry_run
+}

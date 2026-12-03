@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== shellcheck =="
-shellcheck fuzz-runner.sh harvest-crashers.sh crasher-pull.sh crasher-watch.sh scripts/require-deadline.sh scripts/sync-stall.sh scripts/check-shared-pins.sh crossversion/replay-diff.sh scripts/triage-crasher.sh
+shellcheck fuzz-runner.sh harvest-crashers.sh crasher-pull.sh crasher-watch.sh crasher-process.sh crasher-health.sh scripts/crasher-replay.sh scripts/require-deadline.sh scripts/sync-stall.sh scripts/check-shared-pins.sh crossversion/replay-diff.sh scripts/triage-crasher.sh
 
 echo "== stall.go copies in sync =="
 scripts/sync-stall.sh --check

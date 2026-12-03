@@ -1,0 +1,192 @@
+# Shared by tests/crasher-process.bats (the controls hold) and tests/crasher-process-redproof.bats
+# (the same scenarios must FAIL against a copy of the script with one control removed).
+# A scenario returns 0 when the control holds; on failure it sets SC_WHY and returns 1.
+# No real host, GitHub or Postgres is involved: ssh and gh are shims, git talks to a local bare repo.
+
+REPO="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+PROC="${PROC:-$REPO/crasher-process.sh}"
+HEALTH="${HEALTH:-$REPO/crasher-health.sh}"
+PULLSH="${PULLSH:-$REPO/crasher-pull.sh}"
+REPLAY="${REPLAY:-$REPO/scripts/crasher-replay.sh}"
+
+need() { SC_WHY="$1"; shift; "$@"; }
+not() { ! "$@"; }
+HASH=0123456789abcdef
+
+cpr_setup() {
+  T="$(mktemp -d)"; export T HOME="$T/home"
+  mkdir -p "$HOME" "$T/bin" "$T/rt"; cd "$T" || return 1
+  export TMPDIR="$T/rt" GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+  export CP_STATE="$T/state" CP_QUARANTINE="$T/quar" CP_LEDGER="$T/state/ledger.tsv"
+  export CPR_CONF="$T/process.conf" CPR_CORPUS="$T/corpus" CPR_CORPUS_REMOTE="$T/origin.git"
+  export CPR_SSH="$T/bin/ssh" CPR_GH="$T/bin/gh" CPR_REPLAY_SCRIPT="$T/replay-stub.sh" CPR_PROCESSED="$T/state/processed.tsv"
+  export CP_ON_NEW="" CH_NTFY_FILE="$T/ntfy-url" CH_CURL="$T/bin/curl" CH_PROCESS="$T/bin/process-stub"
+  mkdir -p "$CP_STATE"
+  printf 'rig-a\tkeyorix\treplayhost\t/wt/lane\t/wt/main\texample.com/mod\n' > "$CPR_CONF"
+  echo 'echo replay-script-body' > "$CPR_REPLAY_SCRIPT"
+  git init -q --bare -b main "$T/origin.git"
+  git clone -q "$T/origin.git" "$T/seed" 2>/dev/null; ( cd "$T/seed" && echo hi > README && git add README && git commit -q -m init && git push -q origin HEAD:main )
+  unset FAKE_REPLAY_DOWN FAKE_GH_FAIL
+  export FAKE_LANE_LINE=$'FAIL\t3/3\tinternal/foo\t0\tfoo_test.go:12: boom' FAKE_MAIN_LINE=$'FAIL\t3/3\tinternal/foo\t0\tfoo_test.go:12: boom'
+  cat > "$T/bin/ssh" <<'EOF'
+#!/usr/bin/env bash
+# fake replay host: swallows ssh options; runs the temp-dir and rm commands for real (under $TMPDIR),
+# answers the replay command with the canned line for the lane or main worktree.
+while [ $# -gt 0 ]; do case "$1" in -o|-J|-p|-i) shift 2 ;; -*) shift ;; *) shift; break ;; esac; done
+cmd="$*"; echo "ssh $cmd" >> "$T/ssh.log"
+[ -z "$FAKE_REPLAY_DOWN" ] || { echo "ssh: cannot connect" >&2; exit 255; }
+case "$cmd" in
+  *"bash -s -- '/wt/lane'"*) cat > /dev/null; printf '%s\n' "$FAKE_LANE_LINE" ;;
+  *"bash -s -- '/wt/main'"*) cat > /dev/null; printf '%s\n' "$FAKE_MAIN_LINE" ;;
+  *) sh -c "$cmd" ;;
+esac
+EOF
+  cat > "$T/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+echo "gh $*" >> "$T/gh.log"
+[ -z "$FAKE_GH_FAIL" ] || exit 1
+echo "https://github.com/keyorixhq/fuzz-corpus/pull/9999"
+EOF
+  cat > "$T/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+echo "curl $*" >> "$T/curl.log"
+EOF
+  cat > "$T/bin/process-stub" <<'EOF'
+#!/usr/bin/env bash
+echo "process argc=$#" >> "$T/process.log"
+EOF
+  chmod +x "$T/bin/"*
+  : > "$T/gh.log"; : > "$T/ssh.log"
+}
+cpr_teardown() { rm -rf "$T"; }
+
+# fixtures
+add_crasher() { # <target> <hash>  -> ledger row + quarantine dir
+  local d="$CP_QUARANTINE/rig-a/$1/$2"; mkdir -p "$d"
+  printf 'go test fuzz v1\n[]byte("x")\n' > "$d/$2"; echo "meta" > "$d/meta.txt"
+  printf '%s\trig-a\t%s\t%s\tpulled-ok\t-\n' "$(date -u +%FT%TZ)" "$1" "$2" >> "$CP_LEDGER"
+}
+run_proc() { PROC_RC=0; "$PROC" "$@" > "$T/out" 2> "$T/err" || PROC_RC=$?; need "processor completed a run (precondition)" grep -q 'run done\|already\|nothing to do' "$T/err"; }
+n_gh() { grep -c '^gh pr create' "$T/gh.log" 2>/dev/null || true; }
+pr_title() { grep -o -- '--title [^-]*' "$T/gh.log" | head -n1; }
+origin_has() { git --git-dir="$T/origin.git" ls-tree -r --name-only "$1" 2>/dev/null | grep -q -- "$2"; }
+any_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' refs/heads | grep -v '^main$' | head -n1; }
+
+# --- scenarios: processing ------------------------------------------------------------
+sc_fixed_on_main() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_MAIN_LINE=$'PASS\t0/3\tinternal/foo\t0\t-'
+  run_proc
+  need "exactly one PR opened" test "$(n_gh)" = 1 || return 1
+  need "title says fixed on main" grep -q 'fixed on main' "$T/gh.log" || return 1
+  need "PR is a draft" grep -q -- '--draft' "$T/gh.log" || return 1
+  need "reproducer filed under crashers/<project>/<module_pkg>/<Func>/<file> on a pushed branch" origin_has "$(any_branch)" "crashers/keyorix/example.com_mod_internal_foo/FuzzFoo/$HASH" || return 1
+  need "processed row written with PR url" grep -q 'pull/9999' "$CPR_PROCESSED" || return 1
+  need "exit 0" test "$PROC_RC" = 0
+}
+sc_reproduces_on_main() {
+  add_crasher FuzzFoo $HASH
+  run_proc
+  need "title says reproduces on main (needs triage)" grep -q 'reproduces on main' "$T/gh.log" || return 1
+  need "no claim of a fix" not grep -q 'fixed on main' "$T/gh.log"
+}
+sc_skip_is_unverified() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_MAIN_LINE=$'SKIP\t0/3\tinternal/foo\t3\t-'
+  export FAKE_LANE_LINE=$'FAIL\t3/3\tinternal/foo\t0\tboom'
+  run_proc
+  need "a skipped test is UNVERIFIED" grep -q 'UNVERIFIED' "$T/gh.log" || return 1
+  need "a skipped test is never reported as fixed" not grep -q 'fixed on main' "$T/gh.log"
+}
+sc_second_run_idempotent() {
+  add_crasher FuzzFoo $HASH
+  run_proc; run_proc
+  need "one PR in total after two runs" test "$(n_gh)" = 1 || return 1
+  need "one processed row" test "$(wc -l < "$CPR_PROCESSED" | tr -d ' ')" = 1
+}
+sc_replay_host_down_retries() {
+  add_crasher FuzzFoo $HASH
+  FAKE_REPLAY_DOWN=1 run_proc
+  need "no PR while the replay host is down" test "$(n_gh)" = 0 || return 1
+  need "no processed row, so it is retried" not test -s "$CPR_PROCESSED" || return 1
+  need "non-zero exit" test "$PROC_RC" != 0 || return 1
+  unset FAKE_REPLAY_DOWN; run_proc
+  need "retry files it" test "$(n_gh)" = 1
+}
+sc_pr_failure_not_marked_done() {
+  add_crasher FuzzFoo $HASH
+  FAKE_GH_FAIL=1 run_proc
+  need "PR creation failed: not marked processed" not test -s "$CPR_PROCESSED" || return 1
+  need "non-zero exit" test "$PROC_RC" != 0
+}
+sc_hostile_ledger_ignored() {
+  # rows whose names would break out of a path or a remote command, WITH a matching quarantine dir
+  # so that only the name validation (not a missing dir) can keep them out of the ssh command line
+  local evil="FuzzFoo'; touch PWNED #" d
+  d="$CP_QUARANTINE/rig-a/$evil/$HASH"; mkdir -p "$d"; printf 'go test fuzz v1\n[]byte("x")\n' > "$d/$HASH"
+  printf '%s\trig-a\t%s\t%s\tpulled-ok\t-\n' "$(date -u +%FT%TZ)" "$evil" "$HASH" >> "$CP_LEDGER"
+  printf '%s\trig-a\tFuzzFoo\t%s\tpulled-ok\t-\n' "$(date -u +%FT%TZ)" '$(touch PWNED)' >> "$CP_LEDGER"
+  run_proc
+  need "no PR for hostile rows" test "$(n_gh)" = 0 || return 1
+  need "hostile name never reached a replay command line" not grep -q 'PWNED' "$T/ssh.log" || return 1
+  need "nothing executed from a ledger field" not test -e "$T/PWNED"
+}
+sc_no_arguments_accepted() {
+  PROC_RC=0; "$PROC" --host evil > "$T/out" 2> "$T/err" || PROC_RC=$?
+  need "arguments are refused (64)" test "$PROC_RC" = 64 || return 1
+  need "nothing ran on the replay host" not test -s "$T/ssh.log"
+}
+sc_unknown_host_left_unprocessed() {
+  add_crasher FuzzFoo $HASH
+  : > "$CPR_CONF"
+  run_proc
+  need "no config for the host: no PR, not marked done" test "$(n_gh)" = 0 || return 1
+  need "not marked done" not test -s "$CPR_PROCESSED"
+}
+
+# --- scenarios: health watchdog --------------------------------------------------------------
+hb() { printf '%s\t2\t%s\t%s\n' "$1" "${2:-0}" "${3:-0}" > "$CP_STATE/heartbeat"; }
+NOW=1800000000
+run_health() { HEALTH_RC=0; CH_NOW=$NOW "$HEALTH" > "$T/out" 2> "$T/err" || HEALTH_RC=$?; }
+sc_health_ok() {
+  hb $((NOW - 300)); run_health
+  need "exit 0" test "$HEALTH_RC" = 0 || return 1
+  need "says ok" grep -q '^ok' "$T/out" || return 1
+  need "no push" not test -s "$T/curl.log"
+}
+sc_health_stale_alerts() {
+  echo 'https://ntfy.example/topic-x' > "$CH_NTFY_FILE"
+  hb $((NOW - 4000)); run_health
+  need "exit 1" test "$HEALTH_RC" = 1 || return 1
+  need "says puller stopped" grep -q 'puller stopped' "$T/out" || return 1
+  need "push sent" grep -q 'ntfy.example' "$T/curl.log"
+}
+sc_health_missing_heartbeat_alerts() {
+  run_health
+  need "exit 1" test "$HEALTH_RC" = 1 || return 1
+  need "says never completed" grep -q 'never completed' "$T/out"
+}
+sc_health_realert_throttled() {
+  echo 'https://ntfy.example/topic-x' > "$CH_NTFY_FILE"
+  hb $((NOW - 4000)); run_health; run_health
+  need "one push for two identical hourly runs" test "$(grep -c ntfy.example "$T/curl.log")" = 1
+}
+sc_health_failed_crashers_alert() {
+  hb $((NOW - 100)) 1 2; run_health
+  need "exit 1" test "$HEALTH_RC" = 1 || return 1
+  need "mentions crashers left on a host" grep -q 'left or failed' "$T/out"
+}
+epoch_of() { date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$1" +%s 2>/dev/null || date -u -d "$1" +%s; }
+sc_health_backlog_alerts_and_retries() {
+  printf '2027-01-15T07:00:00Z\trig-a\tFuzzFoo\t%s\tpulled-ok\t-\n' "$HASH" > "$CP_LEDGER"
+  NOW=$(epoch_of 2027-01-15T12:00:00Z); hb $((NOW - 100)); run_health
+  need "exit 1" test "$HEALTH_RC" = 1 || return 1
+  need "says not processed" grep -q 'not processed' "$T/out" || return 1
+  need "processing step re-run once with no arguments" grep -qx 'process argc=0' "$T/process.log"
+}
+sc_health_processed_backlog_clear() {
+  printf '2027-01-15T07:00:00Z\trig-a\tFuzzFoo\t%s\tpulled-ok\t-\n' "$HASH" > "$CP_LEDGER"
+  printf '2027-01-15T08:00:00Z\trig-a\tFuzzFoo\t%s\tFAIL\tFAIL\turl\n' "$HASH" > "$CPR_PROCESSED"
+  NOW=$(epoch_of 2027-01-15T12:00:00Z); hb $((NOW - 100)); run_health
+  need "a processed crasher is not a backlog" test "$HEALTH_RC" = 0
+}
