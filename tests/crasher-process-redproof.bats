@@ -60,3 +60,11 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
   PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:refresh-main/s#\|\| \{.*#|| true#')
   red 'nothing filed' sc_stale_main_fails_closed
 }
+@test "red: no first-run baseline -> the whole ledger history would be replayed and filed" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E 's#^  baseline_if_first_run \|\| .*#  :#')
+  red 'no PR for historic rows' sc_first_run_baselines_history
+}
+@test "red: baseline on every run -> new crashers would be swallowed as history" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E 's#^  \[ ! -e "\$CPR_PROCESSED" \] \|\| return 0#  :#')
+  red 'unprocessed row is work|and it is the late one' sc_baseline_only_once
+}

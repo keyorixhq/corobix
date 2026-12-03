@@ -21,6 +21,9 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- stderr"; 
 @test "a host with no replay config is left unprocessed" { holds sc_unknown_host_left_unprocessed; }
 @test "the main checkout is refreshed on the replay host before the main replay" { holds sc_main_refreshed_before_replay; }
 @test "main cannot be refreshed: fail closed, nothing filed, retried" { holds sc_stale_main_fails_closed; }
+@test "first run (no processed.tsv): historic ledger rows are baselined, not replayed or filed" { holds sc_first_run_baselines_history; }
+@test "first run: a crasher pulled within the last hour is still processed" { holds sc_first_run_still_processes_recent; }
+@test "baselining happens once: later unprocessed rows are work" { holds sc_baseline_only_once; }
 @test "health: fresh heartbeat is ok" { holds sc_health_ok; }
 @test "health: stale heartbeat alerts (exit 1, push)" { holds sc_health_stale_alerts; }
 @test "health: no heartbeat at all alerts" { holds sc_health_missing_heartbeat_alerts; }

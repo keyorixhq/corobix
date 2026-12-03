@@ -205,3 +205,36 @@ sc_stale_main_fails_closed() {
   need "main could not be refreshed: nothing filed" test "$(n_gh)" = 0 || return 1
   need "not marked processed (retried)" not test -s "$CPR_PROCESSED"
 }
+
+age_row() { # <target> <hash> <ts>: ledger row with an explicit time
+  local d="$CP_QUARANTINE/rig-a/$1/$2"; mkdir -p "$d"; printf 'go test fuzz v1\n[]byte("x")\n' > "$d/$2"
+  printf '%s\trig-a\t%s\t%s\tpulled-ok\t-\n' "$3" "$1" "$2" >> "$CP_LEDGER"
+}
+sc_first_run_baselines_history() {
+  rm -f "$CPR_PROCESSED"
+  age_row FuzzOld 0000000000000001 2020-01-01T00:00:00Z
+  age_row FuzzOlder 0000000000000002 2020-01-02T00:00:00Z
+  run_proc
+  need "no PR for historic rows on a first run" test "$(n_gh)" = 0 || return 1
+  need "processed.tsv created with both rows baselined" test "$(grep -c baseline "$CPR_PROCESSED")" = 2 || return 1
+  need "no replay was run" not grep -q "bash -s" "$T/ssh.log" || return 1
+  need "says so in the log" grep -q 'baselined 2' "$T/err"
+}
+sc_first_run_still_processes_recent() {
+  rm -f "$CPR_PROCESSED"
+  age_row FuzzOld 0000000000000001 2020-01-01T00:00:00Z
+  age_row FuzzNew 0000000000000003 "$(date -u +%FT%TZ)"
+  run_proc
+  need "the recent crasher is filed" test "$(n_gh)" = 1 || return 1
+  need "the PR is for the recent one" grep -q 'FuzzNew' "$T/gh.log" || return 1
+  need "the old one is only baselined" grep -q 'FuzzOld.*baseline\|baseline.*FuzzOld' "$CPR_PROCESSED"
+}
+sc_baseline_only_once() {
+  rm -f "$CPR_PROCESSED"
+  age_row FuzzOld 0000000000000001 2020-01-01T00:00:00Z
+  run_proc
+  age_row FuzzLate 0000000000000004 2020-01-03T00:00:00Z   # old timestamp, but added AFTER the first run
+  run_proc
+  need "after the first run an unprocessed row is work, however old its timestamp" test "$(n_gh)" = 1 || return 1
+  need "and it is the late one" grep -q 'FuzzLate' "$T/gh.log"
+}
