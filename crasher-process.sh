@@ -158,6 +158,14 @@ process_one() { # <host> <target> <hash>
   [ -d "$dir" ] || { plog "$host $target/$hash: not in quarantine — left unprocessed"; return 1; }
   file=$(input_file "$dir") || { plog "$host $target/$hash: no Go fuzz reproducer file inside — left unprocessed"; return 1; }
   replay_both "$dest" "$lane" "$mainwt" "$target" "$file" "${dsn:-}" || { plog "$host $target/$hash: replay failed (host down?) — will retry"; return 1; }
+  # A committed seed that was harvested (name seed_*: Go itself names a failing input by hash) which
+  # does not fail on either side is not a crasher: record it, open no PR. A seed that DOES fail still
+  # goes through file_pr below, so the skip never hides a real failure.
+  if [[ "$(basename "$file")" == seed_* ]] && [[ "$(field "$LANE_LINE" 1)" == PASS ]] && [[ "$(field "$MAIN_LINE" 1)" == PASS ]]; then # GUARD:seed-artifact
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$host" "$target" "$hash" PASS PASS "artifact:seed-only" >> "$CPR_PROCESSED"
+    plog "$host $target/$hash: ARTIFACT (harvested seed $(basename "$file"), passes on lane and main) — no PR"
+    return 0
+  fi
   url=$(file_pr "$project" "$module" "$host" "$target" "$hash" "$file") || return 1
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$host" "$target" "$hash" "$(field "$LANE_LINE" 1)" "$(field "$MAIN_LINE" 1)" "$url" >> "$CPR_PROCESSED"
   plog "$host $target/$hash: filed $url (lane $(field "$LANE_LINE" 1), main $(field "$MAIN_LINE" 1))"

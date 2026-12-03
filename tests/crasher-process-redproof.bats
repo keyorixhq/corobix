@@ -68,3 +68,11 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
   PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E 's#^  \[ ! -e "\$CPR_PROCESSED" \] \|\| return 0#  :#')
   red 'unprocessed row is work|and it is the late one' sc_baseline_only_once
 }
+@test "red: no seed-artifact rule -> a passing harvested seed opens a draft PR (the #247 case)" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:seed-artifact/s#== seed_\*#== NOSEED_*#')
+  red 'no PR for a passing harvested seed' sc_seed_passing_is_artifact
+}
+@test "red: seed rule ignores the verdict -> a failing seed is swallowed" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:seed-artifact/s#\[\[ "\$\(field "\$LANE_LINE" 1\)" == PASS \]\] && \[\[ "\$\(field "\$MAIN_LINE" 1\)" == PASS \]\]#true#')
+  red 'a failing seed is NOT skipped' sc_seed_failing_still_filed
+}
