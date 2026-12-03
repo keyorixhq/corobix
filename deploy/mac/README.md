@@ -87,6 +87,10 @@ crasher-health.sh (hourly, com.keyorix.crasher-health.plist): heartbeat fresh? l
 - **No judgement.** No KFZ record, severity or class is created. The PR says which of: *fixed on main*,
   *reproduces on main (needs triage)*, *flaky*, *UNVERIFIED*. A test that SKIPs (no Postgres superuser DSN)
   or does not build is UNVERIFIED, never a pass: `go test` exits 0 on a skip.
+- **One exception, no PR:** a harvested input named `seed_*` (Go names its own failing inputs by hash, so this
+  is a committed seed picked up from a worktree) that PASSES on both lane and main is recorded in
+  `processed.tsv` as `artifact:seed-only` and logged as ARTIFACT. A `seed_*` input that fails on either side
+  is filed like any other. (Case: fuzz-corpus #247, closed as ARTIFACT.)
 - Hosts, worktrees and module paths come from `deploy/mac/crasher-process.conf` (reviewed file); the
   replay host needs a lane checkout, a main checkout kept fresh, Go, and for Postgres-backed targets a DSN
   file (last column of the conf, a path on the replay host, never in the repo).

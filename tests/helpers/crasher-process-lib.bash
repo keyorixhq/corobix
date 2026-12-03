@@ -73,6 +73,12 @@ pr_title() { grep -o -- '--title [^-]*' "$T/gh.log" | head -n1; }
 origin_has() { git --git-dir="$T/origin.git" ls-tree -r --name-only "$1" 2>/dev/null | grep -q -- "$2"; }
 any_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' refs/heads | grep -v '^main$' | head -n1; }
 
+add_seed_crasher() { # <target> <hash> <seedname> -> a harvested committed seed (no hash-named file)
+  local d="$CP_QUARANTINE/rig-a/$1/$2"; mkdir -p "$d"
+  printf 'go test fuzz v1\n[]byte("x")\n' > "$d/$3"
+  printf '%s\trig-a\t%s\t%s\tpulled-ok\t-\n' "$(date -u +%FT%TZ)" "$1" "$2" >> "$CP_LEDGER"
+}
+
 # --- scenarios: processing ------------------------------------------------------------
 sc_fixed_on_main() {
   add_crasher FuzzFoo $HASH
@@ -237,4 +243,18 @@ sc_baseline_only_once() {
   run_proc
   need "after the first run an unprocessed row is work, however old its timestamp" test "$(n_gh)" = 1 || return 1
   need "and it is the late one" grep -q 'FuzzLate' "$T/gh.log"
+}
+sc_seed_passing_is_artifact() {
+  add_seed_crasher FuzzFoo $HASH seed_mixed_program
+  export FAKE_LANE_LINE=$'PASS\t0/3\tinternal/foo\t0\t-' FAKE_MAIN_LINE=$'PASS\t0/3\tinternal/foo\t0\t-'
+  run_proc
+  need "no PR for a passing harvested seed" test "$(n_gh)" = 0 || return 1
+  need "no branch pushed" test -z "$(any_branch)" || return 1
+  need "recorded as processed with an artifact marker" grep -q 'artifact:seed-only' "$CPR_PROCESSED" || return 1
+  need "second run does not reprocess it" test "$(grep -c "$HASH" "$CPR_PROCESSED")" = 1
+}
+sc_seed_failing_still_filed() {
+  add_seed_crasher FuzzFoo $HASH seed_mixed_program
+  run_proc
+  need "a failing seed is NOT skipped: PR opened" test "$(n_gh)" = 1
 }

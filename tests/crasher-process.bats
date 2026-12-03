@@ -19,6 +19,8 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- stderr"; 
 @test "hostile ledger rows (path traversal, command substitution) are ignored" { holds sc_hostile_ledger_ignored; }
 @test "no arguments are accepted" { holds sc_no_arguments_accepted; }
 @test "a host with no replay config is left unprocessed" { holds sc_unknown_host_left_unprocessed; }
+@test "a harvested seed_* input that passes on lane and main is an ARTIFACT: recorded, no PR" { holds sc_seed_passing_is_artifact; }
+@test "a seed_* input that FAILS is still filed (the artifact skip never hides a failure)" { holds sc_seed_failing_still_filed; }
 @test "the main checkout is refreshed on the replay host before the main replay" { holds sc_main_refreshed_before_replay; }
 @test "main cannot be refreshed: fail closed, nothing filed, retried" { holds sc_stale_main_fails_closed; }
 @test "first run (no processed.tsv): historic ledger rows are baselined, not replayed or filed" { holds sc_first_run_baselines_history; }
