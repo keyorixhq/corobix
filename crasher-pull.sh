@@ -37,6 +37,7 @@ CP_LEDGER=${CP_LEDGER:-$CP_STATE/ledger.tsv}
 CP_SSH=${CP_SSH:-ssh}
 CP_RSYNC=${CP_RSYNC:-rsync}
 CP_MAX_PER_PASS=${CP_MAX_PER_PASS:-200}    # a host listing more than this is not a fuzz lane
+CP_ON_NEW=${CP_ON_NEW-$SELF_DIR/crasher-process.sh}   # run (no args, detached) after a pass that pulled something; "" disables
 
 # Fixed host-side layout. Never built from input.
 REMOTE_ROOT_REL='lane/crashers'
@@ -197,7 +198,21 @@ main() {
     nh=$((nh+1)); pass_host "$name" "$dest" "$jump"
   done 3< "$CP_HOSTS_FILE"
   plog "pass done: hosts=$nh crashers_handled=$PULLED left_or_failed=$FAILED"
+  if [ "$DRY" = 0 ]; then
+    # heartbeat for crasher-health.sh: epoch of this pass, hosts, handled, failed
+    printf '%s\t%s\t%s\t%s\n' "$(date -u +%s)" "$nh" "$PULLED" "$FAILED" > "$CP_STATE/heartbeat"
+    [ "$PULLED" -eq 0 ] || trigger_processing
+  fi
   [ "$FAILED" -eq 0 ]
+}
+
+# Something was pulled: start the processing step. Detached, after the pass: it must not hold up
+# the next pass, and nothing it does can change this script's exit code. NO arguments, the
+# same rule as every trigger: the crasher names it works on come from the ledger, not from here.
+trigger_processing() {
+  [ -n "$CP_ON_NEW" ] && [ -x "$CP_ON_NEW" ] || { [ -z "$CP_ON_NEW" ] || plog "processing step $CP_ON_NEW is not executable — skipped"; return 0; }
+  plog "starting processing step (detached)"
+  ( "$CP_ON_NEW" < /dev/null >> "$CP_STATE/process.log" 2>&1 & ) # GUARD:process-no-args
 }
 
 main "$@"

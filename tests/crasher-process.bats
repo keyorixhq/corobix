@@ -1,0 +1,35 @@
+#!/usr/bin/env bats
+# crasher-process.sh / crasher-health.sh: the controls hold. Shims for ssh/gh/curl, a local bare
+# repo as fuzz-corpus; see helpers/crasher-process-lib.bash. The same scenarios are shown RED
+# against control-less mutants in crasher-process-redproof.bats.
+
+load helpers/crasher-process-lib
+
+setup()    { cpr_setup; }
+teardown() { cpr_teardown; }
+
+holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- stderr"; cat "$T/err" 2>/dev/null; return 1; }; }
+
+@test "lane FAIL + main PASS: draft PR 'fixed on main', reproducer filed under the module path, processed row written" { holds sc_fixed_on_main; }
+@test "lane FAIL + main FAIL: 'reproduces on main (needs triage)', no claim of a fix" { holds sc_reproduces_on_main; }
+@test "a skipped test is UNVERIFIED, never 'fixed' or 'passes'" { holds sc_skip_is_unverified; }
+@test "second run files nothing again" { holds sc_second_run_idempotent; }
+@test "replay host down: nothing filed, nothing marked done, retried when it is back" { holds sc_replay_host_down_retries; }
+@test "PR creation fails: not marked processed (retried)" { holds sc_pr_failure_not_marked_done; }
+@test "hostile ledger rows (path traversal, command substitution) are ignored" { holds sc_hostile_ledger_ignored; }
+@test "no arguments are accepted" { holds sc_no_arguments_accepted; }
+@test "a host with no replay config is left unprocessed" { holds sc_unknown_host_left_unprocessed; }
+@test "the main checkout is refreshed on the replay host before the main replay" { holds sc_main_refreshed_before_replay; }
+@test "main cannot be refreshed: fail closed, nothing filed, retried" { holds sc_stale_main_fails_closed; }
+@test "health: fresh heartbeat is ok" { holds sc_health_ok; }
+@test "health: stale heartbeat alerts (exit 1, push)" { holds sc_health_stale_alerts; }
+@test "health: no heartbeat at all alerts" { holds sc_health_missing_heartbeat_alerts; }
+@test "health: the same outage pushes once per window, not every hour" { holds sc_health_realert_throttled; }
+@test "health: crashers left on a host alert" { holds sc_health_failed_crashers_alert; }
+@test "health: pulled-but-unprocessed backlog alerts and re-runs the processing step with no arguments" { holds sc_health_backlog_alerts_and_retries; }
+@test "health: a processed crasher is not a backlog" { holds sc_health_processed_backlog_clear; }
+@test "schedule: the shipped health plist runs the watchdog at most hourly" {
+  grep -q 'crasher-health.sh' "$REPO/deploy/mac/com.keyorix.crasher-health.plist"
+  grep -Eq '<key>StartInterval</key><integer>(3600|[0-9]{1,3}|[1-2][0-9]{3}|3[0-5][0-9]{2})</integer>' "$REPO/deploy/mac/com.keyorix.crasher-health.plist"
+  plutil -lint "$REPO/deploy/mac/com.keyorix.crasher-health.plist" || true
+}

@@ -73,3 +73,12 @@ EOS
   plutil -replace RunAtLoad -bool NO "$T/mut/no-load.plist"
   red 'login' sc_schedule_plist "$T/mut/no-load.plist"
 }
+
+@test "red: processing trigger gets arguments -> a trigger could steer it" {
+  PULL=$(mutant "$REPO/crasher-pull.sh" crasher-pull.sh -E 's#\( "\$CP_ON_NEW" < /dev/null#( "$CP_ON_NEW" x < /dev/null#')
+  red 'no arguments' sc_trigger_after_pull
+}
+@test "red: heartbeat written on dry-run too -> a dry run would hide a dead puller" {
+  PULL=$(mutant "$REPO/crasher-pull.sh" crasher-pull.sh -E 's#^  if \[ "\$DRY" = 0 \]; then$#  if true; then#')
+  red 'dry-run writes no heartbeat' sc_no_heartbeat_on_dry_run
+}
