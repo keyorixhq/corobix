@@ -58,11 +58,11 @@ input_file() {
 
 # replay_both <dest> <lane_wt> <main_wt> <func> <file> -> sets LANE_LINE, MAIN_LINE (tab separated)
 replay_both() {
-  local dest="$1" lane="$2" mainwt="$3" fn="$4" file="$5" rd
+  local dest="$1" lane="$2" mainwt="$3" fn="$4" file="$5" dsnfile="${6:-$CPR_PG_DSN_FILE}" rd
   rd=$(ssh_to "$dest" 'd=$(mktemp -d) && cat > "$d/input" && echo "$d"' < "$file") || return 1
   [[ "$rd" =~ ^/[A-Za-z0-9._/-]+$ ]] || { plog "replay host returned an unsafe temp dir — nothing run"; return 1; }
   local pre=""
-  [ -z "$CPR_PG_DSN_FILE" ] || pre="CR_PG_DSN_FILE=$CPR_PG_DSN_FILE "
+  [ -z "$dsnfile" ] || pre="CR_PG_DSN_FILE=$dsnfile "
   # "reproduces on main" must mean the CURRENT main: refresh the replay host's main checkout first,
   # and fail closed (crasher stays unprocessed, retried) if that is not possible
   ssh_to "$dest" "git -C '$mainwt' fetch -q origin && git -C '$mainwt' checkout -q --detach origin/main" </dev/null \
@@ -125,16 +125,16 @@ file_pr() {
 }
 
 process_one() { # <host> <target> <hash>
-  local host="$1" target="$2" hash="$3" project dest lane mainwt module dir file url
-  while read -r chost cproject cdest clane cmain cmodule _; do
+  local host="$1" target="$2" hash="$3" project dest lane mainwt module dsn dir file url
+  while read -r chost cproject cdest clane cmain cmodule cdsn _; do
     case "$chost" in ''|'#'*) continue ;; esac
-    [ "$chost" = "$host" ] && { project=$cproject; dest=$cdest; lane=$clane; mainwt=$cmain; module=$cmodule; break; }
+    [ "$chost" = "$host" ] && { project=$cproject; dest=$cdest; lane=$clane; mainwt=$cmain; module=$cmodule; dsn=${cdsn:-}; break; }
   done < "$CPR_CONF"
   [ -n "${project:-}" ] || { plog "$host $target/$hash: no replay config for this host — left unprocessed"; return 1; }
   dir="$CP_QUARANTINE/$host/$target/$hash"
   [ -d "$dir" ] || { plog "$host $target/$hash: not in quarantine — left unprocessed"; return 1; }
   file=$(input_file "$dir") || { plog "$host $target/$hash: no Go fuzz reproducer file inside — left unprocessed"; return 1; }
-  replay_both "$dest" "$lane" "$mainwt" "$target" "$file" || { plog "$host $target/$hash: replay failed (host down?) — will retry"; return 1; }
+  replay_both "$dest" "$lane" "$mainwt" "$target" "$file" "${dsn:-}" || { plog "$host $target/$hash: replay failed (host down?) — will retry"; return 1; }
   url=$(file_pr "$project" "$module" "$host" "$target" "$hash" "$file") || return 1
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$host" "$target" "$hash" "$(field "$LANE_LINE" 1)" "$(field "$MAIN_LINE" 1)" "$url" >> "$CPR_PROCESSED"
   plog "$host $target/$hash: filed $url (lane $(field "$LANE_LINE" 1), main $(field "$MAIN_LINE" 1))"

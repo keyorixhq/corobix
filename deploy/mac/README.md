@@ -89,7 +89,7 @@ crasher-health.sh (hourly, com.keyorix.crasher-health.plist): heartbeat fresh? l
   or does not build is UNVERIFIED, never a pass: `go test` exits 0 on a skip.
 - Hosts, worktrees and module paths come from `deploy/mac/crasher-process.conf` (reviewed file); the
   replay host needs a lane checkout, a main checkout kept fresh, Go, and for Postgres-backed targets a DSN
-  file (`CPR_PG_DSN_FILE`, on the replay host, not in the repo).
+  file (last column of the conf, a path on the replay host, never in the repo).
 - Files on the Mac: `~/.crasher-pull/{heartbeat,processed.tsv,process.log,process.heartbeat,health.log}`,
   clone `~/.crasher-pull/fuzz-corpus`. Alerts use the same ntfy topic file as the watcher
   (`~/.config/crasher-pull/ntfy-url`).
