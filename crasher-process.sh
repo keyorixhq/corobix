@@ -63,6 +63,10 @@ replay_both() {
   [[ "$rd" =~ ^/[A-Za-z0-9._/-]+$ ]] || { plog "replay host returned an unsafe temp dir — nothing run"; return 1; }
   local pre=""
   [ -z "$CPR_PG_DSN_FILE" ] || pre="CR_PG_DSN_FILE=$CPR_PG_DSN_FILE "
+  # "reproduces on main" must mean the CURRENT main: refresh the replay host's main checkout first,
+  # and fail closed (crasher stays unprocessed, retried) if that is not possible
+  ssh_to "$dest" "git -C '$mainwt' fetch -q origin && git -C '$mainwt' checkout -q --detach origin/main" </dev/null \
+    || { plog "cannot refresh the main checkout on the replay host — will retry"; ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; } # GUARD:refresh-main
   LANE_LINE=$(ssh_to "$dest" "${pre}bash -s -- '$lane' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
   MAIN_LINE=$(ssh_to "$dest" "${pre}bash -s -- '$mainwt' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
   ssh_to "$dest" "rm -rf '$rd'" </dev/null || true

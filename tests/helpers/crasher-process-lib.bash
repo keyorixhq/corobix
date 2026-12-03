@@ -26,7 +26,7 @@ cpr_setup() {
   echo 'echo replay-script-body' > "$CPR_REPLAY_SCRIPT"
   git init -q --bare -b main "$T/origin.git"
   git clone -q "$T/origin.git" "$T/seed" 2>/dev/null; ( cd "$T/seed" && echo hi > README && git add README && git commit -q -m init && git push -q origin HEAD:main )
-  unset FAKE_REPLAY_DOWN FAKE_GH_FAIL
+  unset FAKE_REPLAY_DOWN FAKE_GH_FAIL FAKE_FETCH_FAIL
   export FAKE_LANE_LINE=$'FAIL\t3/3\tinternal/foo\t0\tfoo_test.go:12: boom' FAKE_MAIN_LINE=$'FAIL\t3/3\tinternal/foo\t0\tfoo_test.go:12: boom'
   cat > "$T/bin/ssh" <<'EOF'
 #!/usr/bin/env bash
@@ -36,6 +36,7 @@ while [ $# -gt 0 ]; do case "$1" in -o|-J|-p|-i) shift 2 ;; -*) shift ;; *) shif
 cmd="$*"; echo "ssh $cmd" >> "$T/ssh.log"
 [ -z "$FAKE_REPLAY_DOWN" ] || { echo "ssh: cannot connect" >&2; exit 255; }
 case "$cmd" in
+  *"git -C '/wt/main' fetch"*) [ -z "$FAKE_FETCH_FAIL" ] || exit 1 ;;
   *"bash -s -- '/wt/lane'"*) cat > /dev/null; printf '%s\n' "$FAKE_LANE_LINE" ;;
   *"bash -s -- '/wt/main'"*) cat > /dev/null; printf '%s\n' "$FAKE_MAIN_LINE" ;;
   *) sh -c "$cmd" ;;
@@ -189,4 +190,18 @@ sc_health_processed_backlog_clear() {
   printf '2027-01-15T08:00:00Z\trig-a\tFuzzFoo\t%s\tFAIL\tFAIL\turl\n' "$HASH" > "$CPR_PROCESSED"
   NOW=$(epoch_of 2027-01-15T12:00:00Z); hb $((NOW - 100)); run_health
   need "a processed crasher is not a backlog" test "$HEALTH_RC" = 0
+}
+
+sc_main_refreshed_before_replay() {
+  add_crasher FuzzFoo $HASH
+  run_proc
+  local f r; f=$(grep -n "git -C '/wt/main' fetch" "$T/ssh.log" | head -n1 | cut -d: -f1); r=$(grep -n "bash -s -- '/wt/main'" "$T/ssh.log" | head -n1 | cut -d: -f1)
+  need "main checkout refreshed on the replay host" test -n "$f" || return 1
+  need "refresh happens before the main replay" test "$f" -lt "$r"
+}
+sc_stale_main_fails_closed() {
+  add_crasher FuzzFoo $HASH
+  FAKE_FETCH_FAIL=1 run_proc
+  need "main could not be refreshed: nothing filed" test "$(n_gh)" = 0 || return 1
+  need "not marked processed (retried)" not test -s "$CPR_PROCESSED"
 }

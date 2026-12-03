@@ -56,3 +56,7 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
   HEALTH=$(mutant "$REPO/crasher-health.sh" crasher-health.sh -E 's#if \[ "\$backlog" -gt 0 \]; then#if false; then#')
   red 'exit 1' sc_health_backlog_alerts_and_retries
 }
+@test "red: stale main replayed anyway -> 'reproduces on main' could be about an old main" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:refresh-main/s#\|\| \{.*#|| true#')
+  red 'nothing filed' sc_stale_main_fails_closed
+}

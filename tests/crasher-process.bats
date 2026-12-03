@@ -19,6 +19,8 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- stderr"; 
 @test "hostile ledger rows (path traversal, command substitution) are ignored" { holds sc_hostile_ledger_ignored; }
 @test "no arguments are accepted" { holds sc_no_arguments_accepted; }
 @test "a host with no replay config is left unprocessed" { holds sc_unknown_host_left_unprocessed; }
+@test "the main checkout is refreshed on the replay host before the main replay" { holds sc_main_refreshed_before_replay; }
+@test "main cannot be refreshed: fail closed, nothing filed, retried" { holds sc_stale_main_fails_closed; }
 @test "health: fresh heartbeat is ok" { holds sc_health_ok; }
 @test "health: stale heartbeat alerts (exit 1, push)" { holds sc_health_stale_alerts; }
 @test "health: no heartbeat at all alerts" { holds sc_health_missing_heartbeat_alerts; }
