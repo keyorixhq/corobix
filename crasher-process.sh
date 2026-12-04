@@ -22,6 +22,12 @@
 # shellcheck disable=SC2015,SC2016
 set -uo pipefail
 
+# launchd starts jobs with PATH=/usr/bin:/bin:/usr/sbin:/sbin, where Homebrew's gh is not found.
+# Found 2026-12-04: five crashers failed every run with "gh: command not found" AFTER their branch
+# was already pushed, leaving 23 orphan crash-intake-* branches in fuzz-corpus (one per retry).
+CPR_PATH_EXTRA=${CPR_PATH_EXTRA-/opt/homebrew/bin:/usr/local/bin}
+[ -z "$CPR_PATH_EXTRA" ] || PATH="$CPR_PATH_EXTRA:$PATH" # GUARD:path-extra
+
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CP_STATE=${CP_STATE:-$HOME/.crasher-pull}
 CP_QUARANTINE=${CP_QUARANTINE:-$HOME/crasher-quarantine}
@@ -143,7 +149,10 @@ file_pr() {
     "" \
     "To do (human): decide real bug / oracle false positive / not reachable, create or attach the KFZ record, link the crash issue.")
   url=$("$CPR_GH" pr create -R keyorixhq/fuzz-corpus --draft --base main --head "$branch" \
-        --title "intake (needs triage): $fn $short — $vt" --body "$body") || { plog "$fn/$hash: branch pushed but PR creation failed"; return 1; }
+        --title "intake (needs triage): $fn $short — $vt" --body "$body") || {
+    plog "$fn/$hash: PR creation failed — removing the pushed branch so a retry does not leave one orphan per run"
+    ( cd "$CPR_CORPUS" && "$CPR_GIT" push -q origin --delete "$branch" ) </dev/null >/dev/null 2>&1 || plog "$fn/$hash: could not delete branch $branch (remove by hand)" # GUARD:branch-cleanup
+    return 1; }
   printf '%s\n' "$url"
 }
 
@@ -175,6 +184,10 @@ main() {
   [ $# -eq 0 ] || { echo "usage: $0   (no arguments: everything comes from the ledger and $CPR_CONF)" >&2; return 64; }
   [ -f "$CPR_CONF" ] || { plog "no config at $CPR_CONF"; return 1; }
   [ -f "$CP_LEDGER" ] || { plog "no ledger yet — nothing to do"; return 0; }
+  local t
+  for t in "$CPR_GIT" "$CPR_GH" "$CPR_SSH"; do
+    command -v "$t" >/dev/null 2>&1 || { plog "required tool not found: $t (PATH=$PATH) — nothing processed, nothing pushed"; return 1; } # GUARD:preflight-tools
+  done
   umask 077; mkdir -p "$CP_STATE" || return 1
   if ! mkdir "$CP_STATE/process.lock" 2>/dev/null; then
     if kill -0 "$(cat "$CP_STATE/process.lock/pid" 2>/dev/null)" 2>/dev/null; then plog "another run is active — skip"; return 0; fi
