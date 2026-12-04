@@ -60,6 +60,10 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
   PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:refresh-main/s#\|\| \{.*#|| true#')
   red 'nothing filed' sc_stale_main_fails_closed
 }
+@test "red: fetch origin + origin/main (no refspec) -> main checkout silently stale" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/fetch -q origin main/{s#fetch -q origin main#fetch -q origin#;s#--detach FETCH_HEAD#--detach origin/main#;s# && \[ .* \]"#"#}')
+  red "remote's current commit" sc_main_checkout_really_moves
+}
 @test "red: no first-run baseline -> the whole ledger history would be replayed and filed" {
   PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E 's#^  baseline_if_first_run \|\| .*#  :#')
   red 'no PR for historic rows' sc_first_run_baselines_history

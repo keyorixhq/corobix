@@ -26,6 +26,7 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- stderr"; 
 @test "launchd's minimal PATH: gh is found through the script's own PATH additions" { holds sc_launchd_path_finds_gh; }
 @test "the main checkout is refreshed on the replay host before the main replay" { holds sc_main_refreshed_before_replay; }
 @test "main cannot be refreshed: fail closed, nothing filed, retried" { holds sc_stale_main_fails_closed; }
+@test "the main checkout really moves to the remote's current commit, even without a fetch refspec" { holds sc_main_checkout_really_moves; }
 @test "first run (no processed.tsv): historic ledger rows are baselined, not replayed or filed" { holds sc_first_run_baselines_history; }
 @test "first run: a crasher pulled within the last hour is still processed" { holds sc_first_run_still_processes_recent; }
 @test "baselining happens once: later unprocessed rows are work" { holds sc_baseline_only_once; }
