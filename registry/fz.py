@@ -27,6 +27,12 @@ UNREPORTED_DEFECT_DAYS = 3  # a defect we hold must not wait: the 90-day clock o
 DISPOSITIONS = ["active", "not-reportable", "withdrawn", "duplicate", "false-positive",
                 "handled-elsewhere"]
 DATE_KEYS = ["found", "reproduced", "reported", "acknowledged", "fixed"]
+# Closed vocabularies. `defect_counters` splits on scope == "first-party" and treats every other
+# value as upstream, so a variant spelling ("product", "keyorix", "third-party") silently moved
+# defects into the wrong block (found 2026-12-04: 41 records). Severity is compared case-sensitively
+# by readers, so "Moderate" and "moderate" were two values.
+SCOPES = ["upstream", "first-party"]
+SEVERITIES = ["unrated", "none", "informational", "low", "low-medium", "medium", "moderate", "high", "critical"]
 WINDOW_DAYS = 90
 ALLOWED_REPRO = ("fuzz-repro/", "crashers/", "registry/", "upstream", "pkcs7-fuzz", "harnesses/")
 # first-party evidence kept outside this repo: ~/proj/<name>-private/... (never a public tree)
@@ -152,6 +158,12 @@ def check(recs):
         for u in r.get("public_proof", []):
             if not u.startswith("http"):
                 errs.append(f"{fid}: public_proof entry is not a URL")
+        if r.get("scope") not in SCOPES:
+            errs.append(f"{fid}: scope must be one of {SCOPES}, got {r.get('scope')!r}")
+        if r.get("severity") not in SEVERITIES:
+            errs.append(f"{fid}: severity must be one of {SEVERITIES}, got {r.get('severity')!r}")
+        if r.get("disposition") == "active" and "security" not in r:
+            warns.append(f"{fid}: active record has no security flag (unclassified; counted as a vulnerability until set)")
         if "security" in r and not isinstance(r["security"], bool):
             errs.append(f"{fid}: security must be true or false")
         if r.get("security") is False and not ((r.get("security_note") or "").strip()
@@ -349,6 +361,9 @@ def counter_lines(recs):
         L.append("unverified (excluded from the counts): " + ", ".join(dc["unverified"]))
     if dc["not-present"]:
         L.append("not present at latest release (excluded): " + ", ".join(dc["not-present"]))
+    uncl = [r["id"] for r in recs if r.get("disposition") == "active" and "security" not in r]
+    if uncl:
+        L.append("unclassified, counted as vulnerabilities until `security` is set: " + ", ".join(uncl))
     if c["other"]:
         L.append("")
         L.append(f"Not counted: {c['other']} record(s) with another disposition.")
