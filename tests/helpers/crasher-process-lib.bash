@@ -39,6 +39,7 @@ case "$cmd" in
   *"git -C '/wt/main' fetch"*) [ -z "$FAKE_FETCH_FAIL" ] || exit 1 ;;
   *"bash -s -- '/wt/lane'"*) cat > /dev/null; printf '%s\n' "$FAKE_LANE_LINE" ;;
   *"bash -s -- '/wt/main'"*) cat > /dev/null; printf '%s\n' "$FAKE_MAIN_LINE" ;;
+  *"bash -s -- '$T/wtreal'"*) cat > /dev/null; printf '%s\n' "$FAKE_MAIN_LINE" ;;
   *) sh -c "$cmd" ;;
 esac
 EOF
@@ -280,4 +281,20 @@ sc_launchd_path_finds_gh() {
   PROC_RC=0; env -u CPR_GH PATH=/usr/bin:/bin CPR_PATH_EXTRA="$T/extra" "$PROC" > "$T/out" 2> "$T/err" || PROC_RC=$?
   need "gh found through the added PATH, PR opened" test "$(n_gh)" = 1 || return 1
   need "exit 0" test "$PROC_RC" = 0
+}
+
+# The refresh must MOVE the main checkout, not just run a fetch. Real git, no mocks: a clone without the
+# fetch refspec (pve01's state on 2026-12-04, where `fetch origin` left origin/main 237 commits behind),
+# and a newer commit on the remote. The ssh shim runs the refresh command for real because the worktree
+# path is not /wt/main.
+sc_main_checkout_really_moves() {
+  git clone -q "$T/origin.git" "$T/wtreal" 2>/dev/null
+  git -C "$T/wtreal" config --unset-all remote.origin.fetch
+  ( cd "$T/seed" && echo newer > NEWER && git add NEWER && git commit -q -m newer && git push -q origin HEAD:main )
+  local want; want=$(git --git-dir="$T/origin.git" rev-parse main)
+  printf 'rig-a\tkeyorix\treplayhost\t/wt/lane\t%s\texample.com/mod\n' "$T/wtreal" > "$CPR_CONF"
+  add_crasher FuzzFoo $HASH
+  run_proc
+  need "a refspec-less clone: the main checkout is the remote's current commit" test "$(git -C "$T/wtreal" rev-parse HEAD)" = "$want" || return 1
+  need "the crasher was filed against that main" test "$(n_gh)" = 1
 }

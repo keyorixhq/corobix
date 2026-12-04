@@ -94,7 +94,10 @@ replay_both() {
   [ -z "$dsnfile" ] || pre="CR_PG_DSN_FILE=$dsnfile "
   # "reproduces on main" must mean the CURRENT main: refresh the replay host's main checkout first,
   # and fail closed (crasher stays unprocessed, retried) if that is not possible
-  ssh_to "$dest" "git -C '$mainwt' fetch -q origin && git -C '$mainwt' checkout -q --detach origin/main" </dev/null \
+  # Fetches the branch by name and checks out FETCH_HEAD: `fetch origin` + `origin/main` only moves if the clone has
+  # a fetch refspec, and pve01's did not (origin/main sat 237 commits behind, 2026-12-04). The last test compares the
+  # checked-out commit with the remote's own answer, so a ref that did not move fails closed instead of lying.
+  ssh_to "$dest" "git -C '$mainwt' fetch -q origin main && git -C '$mainwt' checkout -q --detach FETCH_HEAD && [ \"\$(git -C '$mainwt' rev-parse HEAD)\" = \"\$(git -C '$mainwt' ls-remote origin refs/heads/main | cut -f1)\" ]" </dev/null \
     || { plog "cannot refresh the main checkout on the replay host — will retry"; ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; } # GUARD:refresh-main
   LANE_LINE=$(ssh_to "$dest" "${pre}bash -s -- '$lane' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
   MAIN_LINE=$(ssh_to "$dest" "${pre}bash -s -- '$mainwt' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
