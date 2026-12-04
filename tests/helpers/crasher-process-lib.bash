@@ -258,3 +258,26 @@ sc_seed_failing_still_filed() {
   run_proc
   need "a failing seed is NOT skipped: PR opened" test "$(n_gh)" = 1
 }
+
+sc_missing_tool_pushes_nothing() {
+  add_crasher FuzzFoo $HASH
+  PROC_RC=0; CPR_GH="$T/bin/no-such-gh" "$PROC" > "$T/out" 2> "$T/err" || PROC_RC=$?
+  need "run refused with a non-zero exit" test "$PROC_RC" != 0 || return 1
+  need "nothing pushed to the corpus" test -z "$(any_branch)" || return 1
+  need "says which tool is missing" grep -q 'required tool not found' "$T/err" || return 1
+  need "not marked processed" not test -s "$CPR_PROCESSED"
+}
+sc_pr_failure_leaves_no_branch() {
+  add_crasher FuzzFoo $HASH
+  FAKE_GH_FAIL=1 run_proc
+  need "a branch was pushed before the PR step (precondition: the shim saw the PR attempt)" grep -q '^gh pr create' "$T/gh.log" || return 1
+  need "the pushed branch is removed again, so retries cannot pile up orphans" test -z "$(any_branch)"
+}
+sc_launchd_path_finds_gh() {
+  # launchd PATH has no Homebrew: gh lives only in an extra dir that the script must add itself
+  mkdir -p "$T/extra"; cp "$T/bin/gh" "$T/extra/gh"
+  add_crasher FuzzFoo $HASH
+  PROC_RC=0; env -u CPR_GH PATH=/usr/bin:/bin CPR_PATH_EXTRA="$T/extra" "$PROC" > "$T/out" 2> "$T/err" || PROC_RC=$?
+  need "gh found through the added PATH, PR opened" test "$(n_gh)" = 1 || return 1
+  need "exit 0" test "$PROC_RC" = 0
+}

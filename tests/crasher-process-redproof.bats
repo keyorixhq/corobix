@@ -33,7 +33,7 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
   red 'one PR in total|one processed row' sc_second_run_idempotent
 }
 @test "red: processed even when the PR failed -> a failed filing would be lost" {
-  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E 's#--body "\$body"\) \|\| \{ plog[^}]*\}#--body "$body") || true#')
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:branch-cleanup/{n;s#return 1; \}#true; }#;}')
   red 'not marked processed' sc_pr_failure_not_marked_done
 }
 @test "red: ledger names not validated -> a hostile name reaches the replay command line" {
@@ -75,4 +75,16 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
 @test "red: seed rule ignores the verdict -> a failing seed is swallowed" {
   PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:seed-artifact/s#\[\[ "\$\(field "\$LANE_LINE" 1\)" == PASS \]\] && \[\[ "\$\(field "\$MAIN_LINE" 1\)" == PASS \]\]#true#')
   red 'a failing seed is NOT skipped' sc_seed_failing_still_filed
+}
+@test "red: no preflight -> a missing gh is only discovered at the PR step, with no clear message" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:preflight-tools/s#command -v "\$t" >/dev/null 2>&1 \|\|#true ||#')
+  red 'says which tool is missing' sc_missing_tool_pushes_nothing
+}
+@test "red: no branch cleanup -> every failed retry leaves an orphan branch (23 on 2026-12-04)" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:branch-cleanup/s#--delete#--dry-run#')
+  red 'the pushed branch is removed again' sc_pr_failure_leaves_no_branch
+}
+@test "red: no PATH additions -> under launchd the processor cannot find gh" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:path-extra/s#PATH=.*#:#')
+  red 'gh found through the added PATH' sc_launchd_path_finds_gh
 }
