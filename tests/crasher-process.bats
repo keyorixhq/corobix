@@ -30,6 +30,13 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- stderr"; 
 @test "first run (no processed.tsv): historic ledger rows are baselined, not replayed or filed" { holds sc_first_run_baselines_history; }
 @test "first run: a crasher pulled within the last hour is still processed" { holds sc_first_run_still_processes_recent; }
 @test "baselining happens once: later unprocessed rows are work" { holds sc_baseline_only_once; }
+@test "the intake PR links the single open crash issue with 'Closes #N'" { holds sc_pr_links_the_open_crash_issue; }
+@test "several open crash issues for the target: no Closes line, human links by hand" { holds sc_pr_no_link_when_ambiguous; }
+@test "no open crash issue: no Closes line" { holds sc_pr_no_link_when_no_issue; }
+@test "an intake PR closed WITHOUT merge closes its linked crash issue (GitHub would not)" { holds sc_closed_unmerged_intake_pr_closes_issue; }
+@test "only 'fuzz(crash): ...' issues are ever closed by the sweep" { holds sc_issue_with_other_title_left_alone; }
+@test "an already closed issue is not touched again" { holds sc_already_closed_issue_left_alone; }
+@test "a closed intake PR with no Closes line closes nothing" { holds sc_pr_without_link_closes_nothing; }
 @test "health: fresh heartbeat is ok" { holds sc_health_ok; }
 @test "health: stale heartbeat alerts (exit 1, push)" { holds sc_health_stale_alerts; }
 @test "health: no heartbeat at all alerts" { holds sc_health_missing_heartbeat_alerts; }

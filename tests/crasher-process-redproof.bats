@@ -92,3 +92,12 @@ export_real_replay() { export CPR_REPLAY_SCRIPT="$T/replay-stub.sh"; }
   PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:path-extra/s#PATH=.*#:#')
   red 'gh found through the added PATH' sc_launchd_path_finds_gh
 }
+
+@test "red: no issue link -> the intake PR never mentions its crash issue" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:issue-link/s#-n "\$issue_no"#-z "$issue_no"#')
+  red "Closes #275" sc_pr_links_the_open_crash_issue
+}
+@test "red: sweep closes any issue -> a human-written issue linked by mistake would be closed" {
+  PROC=$(mutant "$REPO/crasher-process.sh" crasher-process.sh -E '/GUARD:issue-title/s#== "fuzz\(crash\): "\*#== *#')
+  red "never closed" sc_issue_with_other_title_left_alone
+}
