@@ -1,0 +1,448 @@
+[
+  {
+    "module": "gopkg.in/yaml.v3",
+    "vulnerable_version": "v3.0.0",
+    "fixed_version": "v3.0.1",
+    "entrypoint": "yaml.Unmarshal([]byte, &any)",
+    "class": "panic",
+    "advisory_ids": [
+      "CVE-2022-28948",
+      "GHSA-hp87-p4gw-j4gq",
+      "GO-2022-0603"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-hp87-p4gw-j4gq",
+      "https://pkg.go.dev/vuln/GO-2022-0603",
+      "https://github.com/go-yaml/yaml/issues/665",
+      "https://github.com/go-yaml/yaml/issues/666",
+      "https://github.com/go-yaml/yaml/commit/f6f7691b1fdeb513f56608cd2c32c51f8194bf51"
+    ],
+    "harness_reachable": "yes",
+    "id": "B01",
+    "input_type": "bytes (YAML document)",
+    "status": "verified"
+  },
+  {
+    "module": "gopkg.in/yaml.v2",
+    "vulnerable_version": "v2.2.3",
+    "fixed_version": "v2.2.4",
+    "entrypoint": "yaml.Unmarshal / Decoder.Decode ([]byte)",
+    "class": "cpu-or-memory (resource exhaustion)",
+    "advisory_ids": [
+      "CVE-2022-3064",
+      "GHSA-6q6q-88xp-6f2r",
+      "GO-2022-0956"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-6q6q-88xp-6f2r",
+      "https://pkg.go.dev/vuln/GO-2022-0956",
+      "https://github.com/go-yaml/yaml/releases/tag/v2.2.4",
+      "https://github.com/go-yaml/yaml/commit/f221b8435cfb71e54062f6c6e99e9ade30b124d5"
+    ],
+    "harness_reachable": "unsure",
+    "id": "B02",
+    "input_type": "bytes (YAML document)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/go-jose/go-jose/v4",
+    "vulnerable_version": "v4.0.4",
+    "fixed_version": "v4.0.5",
+    "entrypoint": "jose.ParseSignedCompact / ParseEncryptedCompact / ParseEncrypted (string)",
+    "class": "memory (amplification)",
+    "advisory_ids": [
+      "CVE-2025-27144",
+      "GHSA-c6gw-w398-hv78",
+      "GO-2025-3485"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-c6gw-w398-hv78",
+      "https://pkg.go.dev/vuln/GO-2025-3485",
+      "https://github.com/go-jose/go-jose/releases/tag/v4.0.5",
+      "https://github.com/golang/go/issues/71490",
+      "https://github.com/go-jose/go-jose/commit/99b346cec4e86d102284642c5dcbe9bb0cacfc22"
+    ],
+    "harness_reachable": "unsure",
+    "id": "B03",
+    "input_type": "string (compact JWS/JWE token)",
+    "status": "verified"
+  },
+  {
+    "module": "golang.org/x/crypto/ssh",
+    "vulnerable_version": "parent of fix commit: 1ad67e1f0ef495d4014b6ffd8f2cf80f91fffbce (module golang.org/x/crypto, pseudo-version before v0.0.0-20200220183623-bac4c82f6975)",
+    "fixed_version": "v0.0.0-20200220183623-bac4c82f6975",
+    "entrypoint": "ssh.ParsePublicKey (parseED25519) then PublicKey.Verify(data, *Signature)",
+    "class": "panic",
+    "advisory_ids": [
+      "CVE-2020-9283",
+      "GHSA-ffhg-7mh4-33c4",
+      "GO-2020-0012"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-ffhg-7mh4-33c4",
+      "https://pkg.go.dev/vuln/GO-2020-0012",
+      "https://github.com/golang/crypto/commit/bac4c82f69751a6dd76e702d54b3ceb88adab236",
+      "https://github.com/golang/crypto/commit/bac4c82f69751a6dd76e702d54b3ceb88adab236"
+    ],
+    "harness_reachable": "yes, but only with a parse-then-use harness",
+    "id": "B04",
+    "input_type": "bytes (SSH wire-format public key) plus a signature",
+    "status": "verified"
+  },
+  {
+    "module": "google.golang.org/protobuf",
+    "vulnerable_version": "v1.32.0",
+    "fixed_version": "v1.33.0",
+    "entrypoint": "protojson.Unmarshal / UnmarshalOptions.Unmarshal ([]byte, proto.Message)",
+    "class": "hang (infinite loop)",
+    "advisory_ids": [
+      "CVE-2024-24786",
+      "GHSA-8r3f-844c-mc37",
+      "GO-2024-2611"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-8r3f-844c-mc37",
+      "https://pkg.go.dev/vuln/GO-2024-2611",
+      "https://github.com/protocolbuffers/protobuf-go/releases/tag/v1.33.0",
+      "https://github.com/protocolbuffers/protobuf-go/commit/f01a588e5810b90996452eec4a28f22a0afae023"
+    ],
+    "harness_reachable": "yes, with a configuration choice",
+    "id": "B05",
+    "input_type": "bytes (JSON) into a message type",
+    "status": "verified"
+  },
+  {
+    "module": "golang.org/x/text",
+    "vulnerable_version": "v0.3.2",
+    "fixed_version": "v0.3.3",
+    "entrypoint": "encoding/unicode utf16Decoder.Transform via transform.String/Bytes with a decoder built with UseBOM or ExpectBOM",
+    "class": "hang (infinite loop)",
+    "advisory_ids": [
+      "CVE-2020-14040",
+      "GHSA-5rcv-m4m3-hfh7",
+      "GO-2020-0015"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-5rcv-m4m3-hfh7",
+      "https://pkg.go.dev/vuln/GO-2020-0015",
+      "https://github.com/golang/go/issues/39491",
+      "https://github.com/golang/text/commit/23ae387dee1f90d29a23c0e87ee0b46038fbed0e"
+    ],
+    "harness_reachable": "yes",
+    "id": "B06",
+    "input_type": "bytes",
+    "status": "verified"
+  },
+  {
+    "module": "golang.org/x/text",
+    "vulnerable_version": "v0.3.6",
+    "fixed_version": "v0.3.7",
+    "entrypoint": "language.ParseAcceptLanguage / language.Parse / MatchStrings (string)",
+    "class": "panic (out-of-bounds read)",
+    "advisory_ids": [
+      "CVE-2021-38561",
+      "GHSA-ppp9-7jff-5vj2",
+      "GO-2021-0113"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-ppp9-7jff-5vj2",
+      "https://pkg.go.dev/vuln/GO-2021-0113",
+      "https://go.dev/cl/340830",
+      "https://go.dev/cl/340830"
+    ],
+    "harness_reachable": "yes",
+    "id": "B07",
+    "input_type": "string (BCP 47 tag or Accept-Language header)",
+    "status": "verified"
+  },
+  {
+    "module": "golang.org/x/net/html",
+    "vulnerable_version": "parent of fix commit: 4163338589ed626ba11276b63facaef1f55349d4 (module golang.org/x/net)",
+    "fixed_version": "v0.0.0-20210520170846-37e1c6afe023",
+    "entrypoint": "html.Parse / ParseFragment / ParseFragmentWithOptions (io.Reader / context node)",
+    "class": "hang (infinite loop)",
+    "advisory_ids": [
+      "CVE-2021-33194",
+      "GHSA-83g2-8m93-v3w7",
+      "GO-2021-0238"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-83g2-8m93-v3w7",
+      "https://pkg.go.dev/vuln/GO-2021-0238",
+      "https://github.com/golang/net/commit/37e1c6afe02340126705deced573a85ab75209d7",
+      "https://github.com/golang/net/commit/37e1c6afe02340126705deced573a85ab75209d7"
+    ],
+    "harness_reachable": "yes",
+    "id": "B08",
+    "input_type": "bytes (HTML)",
+    "status": "verified"
+  },
+  {
+    "module": "golang.org/x/image/tiff",
+    "vulnerable_version": "v0.17.0",
+    "fixed_version": "v0.18.0",
+    "entrypoint": "tiff.Decode (io.Reader)",
+    "class": "panic",
+    "advisory_ids": [
+      "CVE-2024-24792",
+      "GHSA-9phm-fm57-rhg8",
+      "GO-2024-2937"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-9phm-fm57-rhg8",
+      "https://pkg.go.dev/vuln/GO-2024-2937",
+      "https://go.dev/issue/67624",
+      "https://go.dev/cl/588115"
+    ],
+    "harness_reachable": "yes",
+    "id": "B09",
+    "input_type": "bytes (TIFF image)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/ulikunitz/xz",
+    "vulnerable_version": "v0.5.7",
+    "fixed_version": "v0.5.8",
+    "entrypoint": "xz.NewReader(...).Read (readUvarint in the container reader)",
+    "class": "hang (infinite loop)",
+    "advisory_ids": [
+      "CVE-2021-29482",
+      "GHSA-25xm-hr59-7c27",
+      "GO-2020-0016"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-25xm-hr59-7c27",
+      "https://pkg.go.dev/vuln/GO-2020-0016",
+      "https://github.com/ulikunitz/xz/issues/35",
+      "https://github.com/ulikunitz/xz/commit/69c6093c7b2397b923acf82cb378f55ab2652b9b"
+    ],
+    "harness_reachable": "yes",
+    "id": "B10",
+    "input_type": "bytes (xz stream)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/tidwall/gjson",
+    "vulnerable_version": "v1.6.5",
+    "fixed_version": "v1.6.6",
+    "entrypoint": "gjson.Get(json, path) / GetMany / Result.ForEach",
+    "class": "panic (slice bounds out of range)",
+    "advisory_ids": [
+      "CVE-2020-36067",
+      "GHSA-p64j-r5f4-pwwx",
+      "GO-2021-0054"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-p64j-r5f4-pwwx",
+      "https://pkg.go.dev/vuln/GO-2021-0054",
+      "https://github.com/tidwall/gjson/issues/196",
+      "https://github.com/tidwall/gjson/commit/bf4efcb3c18d1825b2988603dea5909140a5302b"
+    ],
+    "harness_reachable": "yes",
+    "id": "B11",
+    "input_type": "two strings (JSON, path)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/buger/jsonparser",
+    "vulnerable_version": "v1.1.0",
+    "fixed_version": "v1.1.1",
+    "entrypoint": "jsonparser.Get / ArrayEach / EachKey / Delete (data []byte, keys ...string)",
+    "class": "panic (out-of-bounds read)",
+    "advisory_ids": [
+      "CVE-2020-35381",
+      "GHSA-8vrw-m3j9-j27c",
+      "GO-2021-0057"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-8vrw-m3j9-j27c",
+      "https://pkg.go.dev/vuln/GO-2021-0057",
+      "https://github.com/buger/jsonparser/pull/221",
+      "https://github.com/buger/jsonparser/issues/219",
+      "https://github.com/buger/jsonparser/commit/df3ea76ece10095374fd1c9a22a4fb85a44efc42"
+    ],
+    "harness_reachable": "yes",
+    "id": "B12",
+    "input_type": "bytes (JSON) plus path keys",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/buger/jsonparser",
+    "vulnerable_version": "parent of fix commit: 1a29609e0929ccd5666069e2e7213c2c69fa4ac2 (no earlier tag exists below the fixed tag v1.0.0)",
+    "fixed_version": "v1.0.0",
+    "entrypoint": "jsonparser.Delete (findKeyStart)",
+    "class": "hang (infinite loop)",
+    "advisory_ids": [
+      "CVE-2020-10675",
+      "GHSA-rmh2-65xw-9m6q",
+      "GO-2021-0089"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-rmh2-65xw-9m6q",
+      "https://pkg.go.dev/vuln/GO-2021-0089",
+      "https://github.com/buger/jsonparser/pull/192",
+      "https://github.com/buger/jsonparser/issues/188",
+      "https://github.com/buger/jsonparser/commit/91ac96899e492584984ded0c8f9a08f10b473717"
+    ],
+    "harness_reachable": "yes",
+    "id": "B13",
+    "input_type": "bytes (JSON) plus path keys",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/gomarkdown/markdown",
+    "vulnerable_version": "parent of fix commit: afa4a469d4f9a75c1dfba0b8c41775ee7cc7537e",
+    "fixed_version": "v0.0.0-20240729212818-a2a9c4f76ef5",
+    "entrypoint": "markdown.ToHTML / Parser.Parse (paragraph in parser/block.go)",
+    "class": "hang (infinite loop)",
+    "advisory_ids": [
+      "CVE-2024-44337",
+      "GHSA-xhr3-wf7j-h255",
+      "GO-2024-3205"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-xhr3-wf7j-h255",
+      "https://pkg.go.dev/vuln/GO-2024-3205",
+      "https://github.com/gomarkdown/markdown/commit/a2a9c4f76ef5a5c32108e36f7c47f8d310322252",
+      "https://github.com/gomarkdown/markdown/commit/a2a9c4f76ef5a5c32108e36f7c47f8d310322252"
+    ],
+    "harness_reachable": "yes, with a configuration choice",
+    "id": "B14",
+    "input_type": "bytes (Markdown)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/gomarkdown/markdown",
+    "vulnerable_version": "parent of fix commit: 7478c230c7cd3e7328803d89abe591d0b61c41e4",
+    "fixed_version": "v0.0.0-20230922105210-14b16010c2ee",
+    "entrypoint": "Parser.Inline -> citation (citation.go) with parser.Mmark extension",
+    "class": "panic (out-of-bounds read)",
+    "advisory_ids": [
+      "CVE-2023-42821",
+      "GHSA-m9xq-6h2j-65r2",
+      "GO-2023-2074"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-m9xq-6h2j-65r2",
+      "https://pkg.go.dev/vuln/GO-2023-2074",
+      "https://github.com/gomarkdown/markdown/commit/14b16010c2ee7ff33a940a541d993bd043a88940",
+      "https://github.com/gomarkdown/markdown/commit/14b16010c2ee7ff33a940a541d993bd043a88940"
+    ],
+    "harness_reachable": "yes, with a configuration choice",
+    "id": "B15",
+    "input_type": "bytes (Markdown)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/dhowden/tag",
+    "vulnerable_version": "parent of first fix commit: 6b18201aa5c5535511802ddfb4e4117686b4866d (fixes span 4b595ed..d52dcb2, 2020-11-19/20)",
+    "fixed_version": "v0.0.0-20201120070457-d52dcb253c63",
+    "entrypoint": "tag.ReadFrom(io.ReadSeeker) (ReadID3v2Tags, ReadAtoms, ReadDSFTags, readPICFrame)",
+    "class": "panic (index out of range)",
+    "advisory_ids": [
+      "CVE-2020-29242",
+      "GHSA-9xm8-8qvc-vw3p",
+      "GO-2021-0097"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-9xm8-8qvc-vw3p",
+      "https://pkg.go.dev/vuln/GO-2021-0097",
+      "https://github.com/dhowden/tag/issues/77",
+      "https://github.com/dhowden/tag/issues/80",
+      "https://github.com/dhowden/tag/commit/d52dcb253c63a153632bfee5f269dd411dcd8e96"
+    ],
+    "harness_reachable": "yes",
+    "id": "B16",
+    "input_type": "bytes (audio file with ID3/MP4/DSF tags)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/graphql-go/graphql",
+    "vulnerable_version": "v0.8.0",
+    "fixed_version": "v0.8.1",
+    "entrypoint": "parser.Parse (type definition parser)",
+    "class": "stack overflow / infinite recursion",
+    "advisory_ids": [
+      "CVE-2022-37315",
+      "GHSA-h3qm-jrrf-cgj3",
+      "GO-2022-0942"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-h3qm-jrrf-cgj3",
+      "https://pkg.go.dev/vuln/GO-2022-0942",
+      "https://github.com/graphql-go/graphql/pull/642",
+      "https://github.com/graphql-go/graphql/issues/637",
+      "https://github.com/graphql-go/graphql/pull/642/commits/4188bd5b3877f7badb951b421cf66e0af2eacb22"
+    ],
+    "harness_reachable": "yes",
+    "id": "B17",
+    "input_type": "string (GraphQL SDL)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/go-git/go-git/v5",
+    "vulnerable_version": "v5.17.0",
+    "fixed_version": "v5.17.1",
+    "entrypoint": "plumbing/format/index Decoder.Decode (index v4 entries)",
+    "class": "panic (slice out of bounds)",
+    "advisory_ids": [
+      "CVE-2026-33762",
+      "GHSA-gm2x-2g9h-ccm8",
+      "GO-2026-4909"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-gm2x-2g9h-ccm8",
+      "https://pkg.go.dev/vuln/GO-2026-4909",
+      "https://github.com/go-git/go-git/releases/tag/v5.17.1",
+      "https://github.com/go-git/go-git/commit/e9b65df44cb97faeba148b47523a362beaecddf9"
+    ],
+    "harness_reachable": "yes",
+    "id": "B18",
+    "input_type": "bytes (git index file v4)",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/antchfx/xpath",
+    "vulnerable_version": "v1.3.5",
+    "fixed_version": "v1.3.6",
+    "entrypoint": "xpath.Compile(expr) then Expr.Evaluate / NodeIterator.MoveNext (logicalQuery.Select)",
+    "class": "hang (infinite loop, 100% CPU)",
+    "advisory_ids": [
+      "CVE-2026-32287",
+      "GHSA-65xw-vw82-r86x",
+      "GO-2026-4526"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-65xw-vw82-r86x",
+      "https://pkg.go.dev/vuln/GO-2026-4526",
+      "https://github.com/antchfx/xpath/issues/121",
+      "https://github.com/antchfx/xpath/commit/afd4762cc342af56345a3fb4002a59281fcab494"
+    ],
+    "harness_reachable": "yes",
+    "id": "B19",
+    "input_type": "string (XPath expression) plus a small fixed document",
+    "status": "verified"
+  },
+  {
+    "module": "github.com/go-jose/go-jose/v4",
+    "vulnerable_version": "v4.1.4",
+    "fixed_version": "v4.1.5",
+    "entrypoint": "JSON parsing in jose.ParseSigned / ParseEncrypted (internal json decoder)",
+    "class": "stack overflow (fatal)",
+    "advisory_ids": [
+      "CVE-2026-116586",
+      "GHSA-vvm8-gf78-28g4",
+      "GHSA-6mp9-8xrw-74r4 (duplicate per advisory text)"
+    ],
+    "urls": [
+      "https://github.com/advisories/GHSA-vvm8-gf78-28g4",
+      "https://github.com/go-jose/go-jose/pull/290",
+      "https://github.com/go-jose/go-jose/releases/tag/v4.1.5",
+      "https://github.com/go-jose/go-jose/commit/a31af25836222f4c45d366d6e8f9b1049dd9935a"
+    ],
+    "harness_reachable": "unsure",
+    "id": "B20",
+    "input_type": "string/bytes (deeply nested JSON)",
+    "status": "verified"
+  }
+]
