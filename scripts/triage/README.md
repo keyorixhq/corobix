@@ -16,3 +16,13 @@ Skip a PR: `touch state/<pr>-<head sha>`. Verdict classes: live-bug, false-posit
 false-positive-oracle, fixed-on-main, flaky, duplicate, needs-human.
 
 Validated 2026-12-06 on intake PR 272 (false-positive-generator) and 258 (live-bug); both matched the manual triage.
+
+## Stage 2: report preparation
+
+`report-prep.sh` runs after triage (systemd `ExecStartPost`) on verdicts `live-bug` and `duplicate`.
+It writes a draft, never sends anything: first-party module gives `ROUTE: internal-fix`; a third-party module
+gets public upstream facts from the GitHub API (SECURITY.md, CONTRIBUTING, bug template, duplicate search, our earlier
+contributions) and a read-only claude run chooses `public-issue`, `private-advisory`, `already-reported <url>`,
+`not-reportable` or `hold`. Private or unclear security cases are marked HOLD in ntfy. Output: `reports/prN.md`.
+Policy: public channel for robustness bugs with neutral wording; private channel and a stop for anything that looks
+like a secret leak or a verification bypass. Sending, opening PRs upstream and CLA signing stay with the owner.
