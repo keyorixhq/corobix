@@ -41,6 +41,11 @@ REQUIRED = ["id", "title", "module", "scope", "class", "severity", "disposition"
 # optional, additive: how the defect was found, and the PRs that fix it
 SOURCES = ("fuzz", "differential", "dast", "review", "external")
 PR_STATES = ("OPEN", "MERGED", "CLOSED")
+# optional, additive: typed links to anything outside the record; always a full https URL, never a bare "#N"
+LINK_TYPES = ("pr", "issue", "advisory", "commit", "report", "other")
+# records first found on or after this date are warned about bare "#N" / "owner/repo#N" refs in free text
+LINKS_RULE_FROM = "2026-12-07"
+_BARE_REF = re.compile(r"(?<![\w/.-])(?:[A-Za-z0-9_.-]+/)?[A-Za-z0-9_.-]*#\d{2,6}\b")
 _REPO_NAME = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 
@@ -190,6 +195,14 @@ def check(recs):
             errs += progression_errors(fid, r["progression"])
         if "source" in r and r["source"] not in SOURCES:
             errs.append(f"{fid}: source must be one of {SOURCES}")
+        if "links" in r:
+            errs += link_errors(fid, r["links"])
+        if (r.get("dates", {}).get("found") or "") >= LINKS_RULE_FROM:
+            for fld in ("notes", "security_note"):
+                if _BARE_REF.search(str(r.get(fld) or "")):
+                    warns.append(f"{fid}: {fld} has a bare #N reference; use a full URL (and add it to links)")
+            if _BARE_REF.search(str((r.get("next") or {}).get("text") or "")):
+                warns.append(f"{fid}: next.text has a bare #N reference; use a full URL (and add it to links)")
         if "fix_prs" in r:
             e = fix_pr_errors(fid, r["fix_prs"])
             errs += e
@@ -201,6 +214,26 @@ def check(recs):
             if v is not None and not isinstance(v, str):
                 errs.append(f"{fid}: {opt_str} must be a string if present")
     return errs, warns
+
+
+def link_errors(fid, links):
+    """links: [{type, url, note?}]; url is a full https URL."""
+    if not isinstance(links, list):
+        return [f"{fid}: links must be a list"]
+    errs = []
+    for i, l in enumerate(links):
+        at = f"{fid}: links[{i}]"
+        if not isinstance(l, dict):
+            errs.append(f"{at} must be an object")
+            continue
+        extra = set(l) - {"type", "url", "note"}
+        if extra:
+            errs.append(f"{at} has unknown keys: {', '.join(sorted(extra))}")
+        if l.get("type") not in LINK_TYPES:
+            errs.append(f"{at}.type must be one of {LINK_TYPES}")
+        if not (isinstance(l.get("url"), str) and l["url"].startswith("https://")):
+            errs.append(f"{at}.url must be a full https URL")
+    return errs
 
 
 def fix_pr_errors(fid, prs):
@@ -631,6 +664,7 @@ def disclosure_draft(r, days, fmt):
             "fix_direction": fix_dir,
             "disclosure_deadline": deadline_str,
             "draft_date": today_str,
+            "ref": r["id"],
         }
         print(json.dumps(obj, indent=2))
         return
@@ -641,7 +675,7 @@ def disclosure_draft(r, days, fmt):
         _DRAFT_SEP,
         "",
         f"To: [maintainer of {r['module']}]",
-        f"Subject: [{r['id']}] Security issue in {r['module']}: {r['title']}",
+        f"Subject: Security issue in {r['module']}: {r['title']}",
         "",
         "--- SUMMARY ---",
         r["title"],
@@ -673,6 +707,8 @@ def disclosure_draft(r, days, fmt):
         "--- TIMING ---",
         f"We plan to consider public disclosure on {deadline_str} ({days} days from today, {today_str}),",
         "absent a response. This is not a hard deadline; earlier coordination is welcome.",
+        "",
+        f"Ref: {r['id']}",
         "",
         _DRAFT_SEP,
         "DRAFT ENDS.",

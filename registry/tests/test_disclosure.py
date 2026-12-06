@@ -155,6 +155,59 @@ class DisclosureDraftTest(unittest.TestCase):
         rc, out = self.t.fz("disclosure-draft", "KFZ-2026-000")
         self.assertNotEqual(rc, 0)
 
+    # --- IDENTIFIERS AND LINKS (rule 9) ---
+
+    def test_subject_has_no_internal_id_and_ref_is_last_line(self):
+        """The maintainer-facing subject carries no KFZ id; the id appears only as a Ref: line."""
+        self.t.add_record(_full_fixture())
+        rc, out = self.t.fz("disclosure-draft", "KFZ-2026-999")
+        self.assertEqual(rc, 0, out)
+        subj = [l for l in out.splitlines() if l.startswith("Subject:")]
+        self.assertEqual(len(subj), 1)
+        self.assertNotIn("KFZ", subj[0])
+        self.assertIn("Ref: KFZ-2026-999", out)
+
+    def test_json_draft_has_ref(self):
+        self.t.add_record(_full_fixture())
+        rc, out = self.t.fz("disclosure-draft", "KFZ-2026-999", "--format", "json")
+        self.assertEqual(json.loads(out)["ref"], "KFZ-2026-999")
+
+    def test_links_valid_passes_check(self):
+        rec = dict(_full_fixture(), links=[{"type": "pr", "url": "https://github.com/o/r/pull/7"}])
+        self.t.add_record(rec)
+        rc, out = self.t.fz("check")
+        self.assertEqual(rc, 0, out)
+
+    def test_links_bad_type_and_bare_url_rejected(self):
+        for bad in ([{"type": "ticket", "url": "https://x.example/1"}],
+                    [{"type": "pr", "url": "#12"}],
+                    [{"type": "pr", "url": "http://x.example/1"}],
+                    "not a list"):
+            t = TempRepo()
+            try:
+                t.add_record(dict(_full_fixture(), links=bad))
+                rc, out = t.fz("check")
+                self.assertNotEqual(rc, 0, f"{bad!r}: {out}")
+            finally:
+                t.cleanup()
+
+    def test_bare_ref_warns_only_for_new_records(self):
+        old = dict(_full_fixture(), notes="see keyorix#5212")
+        self.t.add_record(old)
+        rc, out = self.t.fz("check")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("bare #N", out)
+        t = TempRepo()
+        try:
+            rec = dict(_full_fixture(), notes="see keyorix#5212")
+            rec["dates"] = {"found": "2026-12-08"}
+            t.add_record(rec)
+            rc, out = t.fz("check")
+            self.assertEqual(rc, 0, out)
+            self.assertIn("bare #N", out)
+        finally:
+            t.cleanup()
+
     # --- SCHEMA CHECK ---
 
     def test_check_accepts_new_optional_fields(self):
