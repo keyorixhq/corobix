@@ -305,7 +305,7 @@ class StillPresentAndRegression(ProgressBase):
     def test_regression_alert_when_fixed_date_set(self):
         rec = {"id": "KFZ-2026-002", "title": "t", "module": MOD, "scope": "upstream", "class": "c",
                "severity": "unrated", "disposition": "active",
-               "dates": {"found": "2026-01-01", "fixed": "2026-02-01"}, "progression": self.prog("v1.0.0")}
+               "dates": {"found": "2025-11-01", "fixed": "2025-12-01"}, "progression": self.prog("v1.0.0")}
         self.repo.add_record(rec)
         rc, out = self.repo.fz("progress", "--all", "--no-notify", **self.genv)
         self.assertEqual(rc, 2, out)
@@ -334,3 +334,14 @@ class DueAndRender(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PredatesFix(unittest.TestCase):
+    def test_release_before_fix_date_is_not_a_regression(self):
+        self.assertTrue(fz_progress.predates_fix({"latest_released": "2026-11-02"}, "2026-11-10"))
+
+    def test_release_after_fix_date_is_a_regression(self):
+        self.assertFalse(fz_progress.predates_fix({"latest_released": "2026-11-12"}, "2026-11-10"))
+
+    def test_unknown_release_date_keeps_the_alert(self):
+        self.assertFalse(fz_progress.predates_fix({}, "2026-11-10"))

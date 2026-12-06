@@ -72,6 +72,22 @@ def latest_version(work, module):
         return None
 
 
+def release_date(work, module, version):
+    """Publication date (YYYY-MM-DD) of module@version as the proxy reports it, or None."""
+    rc, out, err = sh(["go", "list", "-m", "-json", "%s@%s" % (module, version)], work)
+    try:
+        return json.loads(out)["Time"][:10]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def predates_fix(res, fixed):
+    """True when the latest release was published before dates.fixed: the fix cannot be in it yet
+    (dates.fixed is when the fix merged upstream, not when a release carrying it shipped)."""
+    rel = res.get("latest_released")
+    return bool(rel and fixed and rel < str(fixed)[:10])
+
+
 _STEP = re.compile(r"^\s*--- (PASS|FAIL|SKIP): ([\w./#-]+)")
 
 
@@ -147,6 +163,7 @@ def check_gotest(p):
         if lv == av:
             res.update(latest_result=STILL, note="latest equals affected version; control %s" % cnote)
             return res
+        res["latest_released"] = release_date(work, mod, lv)
         lver, ldir = resolve(work, mod, lv)
         if not lver:
             res.update(latest_result="error: cannot fetch latest", note="latest download failed")
@@ -219,7 +236,10 @@ def run(fz, a):
                     print("  %s: (no test results: %s)" % (tag, res["control_result"] if tag == "control" else res["latest_result"]))
         lr, fixed = res["latest_result"], r["dates"].get("fixed")
         msgs = []
-        if lr == STILL and fixed and res.get("latest_version") != res.get("control_version"):
+        if lr == STILL and fixed and res.get("latest_version") != res.get("control_version") and predates_fix(res, fixed):
+            msgs.append("%s: latest release %s (%s) predates the fix (dates.fixed=%s); waiting for a release that carries it"
+                        % (r["id"], res.get("latest_version"), res.get("latest_released"), fixed))
+        elif lr == STILL and fixed and res.get("latest_version") != res.get("control_version"):
             msgs.append("ALERT %s: reproduced again at %s after dates.fixed=%s" % (r["id"], res.get("latest_version"), fixed))
             alerts += 1
         if lr == NOT_REPRO and not fixed:
