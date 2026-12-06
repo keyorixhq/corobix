@@ -8,6 +8,7 @@
 # shellcheck disable=SC2015
 set -uo pipefail
 
+# shellcheck source=/dev/null
 [ -f /etc/profile.d/fz-egress.sh ] && . /etc/profile.d/fz-egress.sh
 PROXY=${RK_PROXY:-${HTTPS_PROXY:?set RK_PROXY, or HTTPS_PROXY via /etc/profile.d/fz-egress.sh}}
 export HTTPS_PROXY=$PROXY https_proxy=$PROXY GOTOOLCHAIN=local GOFLAGS='' GOPROXY=https://proxy.golang.org
