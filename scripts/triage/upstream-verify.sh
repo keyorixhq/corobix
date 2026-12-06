@@ -5,10 +5,10 @@
 # Prints "MODULE=<path>" (first candidate) on stdout. Never executes dependency code on this host.
 # usage: upstream-verify.sh <pr> <out.md>
 set -u
-BASE=/mnt/data/triage; OWNER=keyorixhq; FC=fuzz-corpus
+BASE=${TRIAGE_BASE:-/mnt/data/triage}; OWNER=keyorixhq; FC=fuzz-corpus
 RUNNER=${RUNNER-bench@192.168.10.230}
 n=${1:?pr}; out=${2:?out}
-T=$(cat /root/.config/triage/gh_token) || exit 1
+T=$(cat "${TRIAGE_TOKEN_FILE:-/root/.config/triage/gh_token}") || exit 1
 api(){ curl -fsS -m 40 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$@"; }
 gitx(){ git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$T" | base64 -w0)" "$@"; }
 rexec(){ ssh -o BatchMode=yes -o ConnectTimeout=10 "$RUNNER" "$@"; }

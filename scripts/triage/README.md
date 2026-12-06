@@ -51,3 +51,12 @@ Network boundary of the runner (nftables bridge table `fzrunner`, unit `fz-runne
 `report-prep.sh` now also runs on `false-positive-oracle` and `needs-human` verdicts when the target is a
 third-party harness, because a third-party function breaking its documented contract is an upstream bug, not an
 oracle problem. Comments from stage 2 are posted (`POST=1`, marker `<!-- report-prep:v1 -->`).
+
+## Where it runs (paths and zones)
+
+The scripts take their locations from the environment, so the same files run on pve01 or on fz-orch:
+`TRIAGE_BASE` (work dir, default `/mnt/data/triage`), `TRIAGE_TOKEN_FILE` (default `/root/.config/triage/gh_token`),
+`TRIAGE_NTFY_FILE` (default `/root/.config/fuzz-lane/ntfy-url`), `RUNNER` (ssh target of the fz-runner VM).
+On fz-orch (2026-12-06) they run from a checkout of this repository as user `fz`, with
+`TRIAGE_BASE=/home/fz/triage`, `TRIAGE_TOKEN_FILE=/home/fz/.gh_token`, `TRIAGE_NTFY_FILE=/home/fz/.config/crasher-pull/ntfy-url`
+and `RUNNER=fz-runner`; the model session still has no network and no GitHub token in its environment.

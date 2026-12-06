@@ -8,9 +8,9 @@
 set -u
 export PATH=/usr/local/go/bin:/usr/local/bin:$PATH
 export HOME=${HOME:-/root}
-BASE=/mnt/data/triage
-T=$(cat /root/.config/triage/gh_token) || exit 1
-NTFY=$(cat /root/.config/fuzz-lane/ntfy-url 2>/dev/null || true)
+BASE=${TRIAGE_BASE:-/mnt/data/triage}
+T=$(cat "${TRIAGE_TOKEN_FILE:-/root/.config/triage/gh_token}") || exit 1
+NTFY=$(cat "${TRIAGE_NTFY_FILE:-/root/.config/fuzz-lane/ntfy-url}" 2>/dev/null || true)
 POST=${POST:-0}; MAXRUN=${MAXRUN:-2}; ONLY=${ONLY:-}; FORCE=${FORCE:-0}
 OWNER=keyorixhq; FC=fuzz-corpus
 MARK='<!-- report-prep:v1 -->'
