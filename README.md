@@ -221,6 +221,7 @@ tests/runner.bats                  unit tests for the pure functions
 scripts/check.sh                   local pre-PR gate (shellcheck + bats + go vet + govulncheck)
 scripts/sat-summary.sh [-t N] [rig]  per rig: targets saturated / active / young (<3 runs), from each rig's sat/ history over ssh
 targets/{libs,libs-extra}/         standalone third-party-lib fuzz target modules
+cgo/                               oracles for bugs native fuzzing cannot see in cgo code (separate Go module, see cgo/README.md)
 ```
 
 ## Contributing / reporting issues
