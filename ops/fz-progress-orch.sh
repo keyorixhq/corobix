@@ -19,8 +19,6 @@ FP_GIT=${FP_GIT:-git}
 FP_GH=${FP_GH:-gh}
 FP_SSH=${FP_SSH:-ssh}
 FP_NTFY_FILE=${FP_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
-FP_PRIVATE=${FP_PRIVATE:-$HOME/corobix-private}   # private checkout: holds reproducers of not-yet-disclosed findings
-FP_REPRO=${FP_REPRO:-$FP_PRIVATE/ops/repro}
 FP_PUSH=${FP_PUSH:-1}      # 0 = do everything except pushing and opening the PR
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes)
 
@@ -42,16 +40,6 @@ log "corpus at $head; shipping the snapshot to $FP_RUNNER"
 tar -C "$W/corpus" --exclude=.git -czf - . \
   | run_r 'rm -rf "$HOME/fz-progress" && mkdir -p "$HOME/fz-progress/snap" "$HOME/fz-progress/logs" "$HOME/fz-progress/proj" && tar xzf - -C "$HOME/fz-progress/snap"' \
   || die "snapshot did not reach the runner"
-
-# records whose progression.test_file points at ~/proj/job/fuzz-repro/... (private reproducers): put the files at that path on the runner
-"$FP_GIT" -C "$FP_PRIVATE" pull -q --ff-only 2>/dev/null || log "warning: could not update $FP_PRIVATE (using what is there)"
-if [ -d "$FP_REPRO" ]; then
-  tar -C "$FP_REPRO" -czf - . \
-    | run_r 'rm -rf "$HOME/proj/job/fuzz-repro" && mkdir -p "$HOME/proj/job/fuzz-repro" && tar xzf - -C "$HOME/proj/job/fuzz-repro"' \
-    || die "private reproducers did not reach the runner"
-else
-  log "warning: $FP_REPRO missing; records with private reproducers will report 'test file missing'"
-fi
 
 log "running the progression on the runner (timeout $FP_TIMEOUT)"
 run_r ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; export FZ_SNAP=\$HOME/fz-progress/snap FZ_LOGS=\$HOME/fz-progress/logs FZ_PROJ=\$HOME/fz-progress/proj; timeout $FP_TIMEOUT bash \$FZ_SNAP/registry/fz-progress-weekly.sh" </dev/null > "$W/run.log" 2>&1
