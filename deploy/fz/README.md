@@ -1,21 +1,14 @@
-# fz-orch: the orchestrator side of the fuzz pipeline
+# Orchestrator / runner zones
 
-Two zones. **fz-orch** (container) holds the credentials (GitHub token, rig ssh key) and never runs
-dependency code. **fz-runner** (VM, egress allowlist proxy only) runs the replays and holds no credentials.
+Two zones. The **orchestrator** holds credentials (GitHub token, rig ssh key) and never runs dependency code.
+The **runner** (egress allowlist proxy only) runs the replays and holds no credentials.
 
-- `runner-keeper.conf` — one line per rig: which repo, which GitHub repo, where the runner keeps the
-  main and lane trees.
-- `crasher-process.conf` — same format as `deploy/mac/crasher-process.conf`, replay host = `fz-runner`.
-- `scripts/runner-keeper.sh` (on fz-orch) decides what the runner must have: lane = the commit the rig
-  is fuzzing (HEAD of `~/lane/<repo>` on the rig), main = current origin/main. It also checks disk, Go,
-  Postgres, the egress path, and trims the Go build cache.
-- `scripts/runner-keeper-remote.sh` is shipped to the runner over ssh stdin. The runner downloads the
-  public tarball itself from codeload.github.com, pre-fetches modules, then swaps the tree under an
-  exclusive lock. Replays hold that lock shared, so a swap never happens under a running test.
-
-Use with crasher-process: `CPR_CONF=deploy/fz/crasher-process.conf CPR_KEEPER=scripts/runner-keeper.sh`.
-With `CPR_KEEPER` unset nothing changes (the Mac path with git on the replay host).
-
-Egress allowlist on the runner proxy (pve01, `/etc/tinyproxy/fz-runner.allow`): proxy.golang.org,
-sum.golang.org, storage.googleapis.com (module zips), github.com, codeload.github.com,
-objects/raw.githubusercontent.com, deb.debian.org + security.debian.org (Postgres, can be dropped once installed).
+- `scripts/runner-keeper.sh` (orchestrator) decides what the runner must have: lane = the commit the rig is fuzzing,
+  main = current origin/main. It also checks disk, Go, Postgres, the egress path, and trims the Go build cache.
+- `scripts/runner-keeper-remote.sh` is shipped to the runner over ssh stdin: the runner downloads the public tarball
+  itself, pre-fetches modules, then swaps the tree under an exclusive lock (replays hold it shared).
+- Host-specific configs are not in this repository. Start from the `*.conf.example` / `*.example` files here and keep
+  your copies in a private repo: `RK_CONF` (runner-keeper), `CPR_CONF` (crasher-process), `CP_HOSTS_FILE` and
+  `CP_THIRD_PARTY_FILE` (crasher-pull). With `CPR_KEEPER` set, crasher-process asks the keeper to prepare the runner;
+  unset, nothing changes (the git-on-the-replay-host path).
+- The runner's proxy is taken from `RK_PROXY` or from `/etc/profile.d/fz-egress.sh` on the runner.
