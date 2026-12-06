@@ -27,7 +27,7 @@ for v in "$BASE"/verdicts/pr*.md; do
   n=$(basename "$v" .md); n=${n#pr}
   [ -n "$ONLY" ] && [ "$ONLY" != "$n" ] && continue
   verdict=$(grep -m1 -E '^VERDICT:' "$v" | sed 's/^VERDICT: *//')
-  case "$verdict" in live-bug*|duplicate*) ;; *) continue;; esac
+  case "$verdict" in live-bug*|duplicate*|false-positive-oracle*|needs-human*) ;; *) continue;; esac
   if [ "$FORCE" != 1 ] && [ -e "$BASE/state/report-$n" ]; then continue; fi
   [ "$ran" -ge "$MAXRUN" ] && break
   W="$BASE/work/rep$n"; rm -rf "$W"; mkdir -p "$W"
@@ -36,6 +36,8 @@ for v in "$BASE"/verdicts/pr*.md; do
   [ -f "$prmd" ] && cp "$prmd" "$W/pr.md" || api "https://api.github.com/repos/$OWNER/$FC/pulls/$n" | jq -r .body > "$W/pr.md"
   mod=$(grep -m1 -oE '\(github\.com/[^) ]+\)' "$W/pr.md" | tr -d '()')
   R="$BASE/reports/pr$n.md"
+  harness=0; case "$mod" in */fuzz/thirdparty/*|*/internal/thirdpartyfuzz/*) harness=1;; esac
+  case "$verdict" in false-positive-oracle*|needs-human*) [ "$harness" = 1 ] || { touch "$BASE/state/report-$n"; continue; };; esac
   if [ -z "$mod" ]; then
     printf '# report-prep PR #%s\n\nROUTE: hold (module not found in the PR body)\n' "$n" > "$R"; notify "report PR #$n: hold, module unknown"; touch "$BASE/state/report-$n"; continue
   fi
@@ -48,9 +50,14 @@ for v in "$BASE"/verdicts/pr*.md; do
     [ -n "$rmod" ] && mod="$rmod"
     [ "$rscope" = "first-party" ] && mod="github.com/$OWNER/${mod#github.com/$OWNER/}"
   fi
-  case "$mod" in */fuzz/thirdparty/*) if [ -z "$kfz" ]; then
-      printf '# report-prep PR #%s\n\nROUTE: hold (harness package %s: upstream module not known, no KFZ record named in the verdict)\n' "$n" "$mod" > "$R"
-      notify "report PR #$n: hold, upstream module unknown"; touch "$BASE/state/report-$n"; ran=$((ran+1)); continue; fi;; esac
+  : > "$W/verify.md"
+  case "$mod" in */fuzz/thirdparty/*|*/internal/thirdpartyfuzz/*)
+      um=$("$BASE/upstream-verify.sh" "$n" "$W/verify.md" 2>>"$BASE/logs/git.err" | sed -n 's/^MODULE=//p')
+      if [ -z "$um" ]; then
+        printf '# report-prep PR #%s\n\nROUTE: hold (harness package %s: no third-party module found or the isolated runner was unavailable)\n\n%s\n' "$n" "$mod" "$(cat "$W/verify.md" 2>/dev/null)" > "$R"
+        notify "report PR #$n: hold, upstream module unknown"; touch "$BASE/state/report-$n"; ran=$((ran+1)); continue; fi
+      mod=$um;;
+  esac
   own=$(echo "$mod" | awk -F/ '{print $2}'); rn=$(echo "$mod" | awk -F/ '{print $3}')
   if [ "$own" = "$OWNER" ]; then
     printf '# report-prep PR #%s\n\nROUTE: internal-fix (first-party module %s)\n\nNo upstream report. Next: fix in our repository with a regression test; see verdict.md for the evidence.\n\n---\n\n%s\n' "$n" "$mod" "$(cat "$W/verdict.md")" > "$R"
@@ -75,24 +82,25 @@ for v in "$BASE"/verdicts/pr*.md; do
     kw=$(grep -m1 '^Target:' "$W/verdict.md" | grep -oE 'Fuzz[A-Za-z0-9]+' | head -1)
     for q in $(grep -m3 -iE '^(Evidence|- )' "$W/verdict.md" | grep -oE '`[A-Za-z_./]+`' | tr -d '`' | head -3); do
       echo "-- query: $q"
-      api -G "https://api.github.com/search/issues" --data-urlencode "q=repo:$own/$rn $q" --data-urlencode "per_page=5" 2>/dev/null | jq -r '.items[]?|"\(.number) \(.state) \(.pull_request|if . then "PR" else "issue" end) \(.user.login): \(.title[0:100]) \(.html_url)"'
+      api -G "https://api.github.com/search/issues" --data-urlencode "q=repo:$own/$rn is:issue $q" --data-urlencode "per_page=5" 2>/dev/null | jq -r '.items[]?|"\(.number) \(.state) \(.pull_request|if . then "PR" else "issue" end) \(.user.login): \(.title[0:100]) \(.html_url)"'
     done
     echo "-- our own earlier contributions (author aibeshkov)"
-    api -G "https://api.github.com/search/issues" --data-urlencode "q=repo:$own/$rn author:aibeshkov" --data-urlencode "per_page=10" 2>/dev/null | jq -r '.items[]?|"\(.number) \(.state) \(.title[0:100]) \(.html_url)"'
+    api -G "https://api.github.com/search/issues" --data-urlencode "q=repo:$own/$rn is:pull-request author:aibeshkov" --data-urlencode "per_page=10" 2>/dev/null | jq -r '.items[]?|"\(.number) \(.state) \(.title[0:100]) \(.html_url)"'
   } >> "$U" 2>&1
   cp "$BASE/prompt-report.md" "$W/prompt.md"
+  [ -s "$W/verify.md" ] || rm -f "$W/verify.md"
   [ -s "$W/record.json" ] || rm -f "$W/record.json"
   log "PR #$n third-party $own/$rn: running claude"
   ( cd "$W" && env -u GH_TOKEN -u GITHUB_TOKEN timeout 1200 claude -p "$(cat prompt.md)" --max-turns 30 \
       --allowedTools "Read" "Grep" "Glob" \
       --disallowedTools "WebFetch" "WebSearch" "Edit" "Write" "Bash" > out.md 2> err.log < /dev/null )
   rc=$?
-  { echo "# report-prep PR #$n ($mod), $(date -u +%FT%TZ), exit $rc"; echo; cat "$W/out.md"; } > "$R"
+  { echo "# report-prep PR #$n ($mod), $(date -u +%FT%TZ), exit $rc"; echo; cat "$W/out.md"; [ -s "$W/verify.md" ] && { echo; cat "$W/verify.md"; }; } > "$R"
   route=$(grep -m1 -E '^ROUTE:' "$W/out.md" | cut -c1-160); [ -z "$route" ] && route="ROUTE: hold (no route produced, exit $rc)"
   hold=""; echo "$route" | grep -qiE 'private|hold' && hold=" [HOLD: needs your decision]"
   notify "report PR #$n ($rn): ${route#ROUTE: }$hold -> $R on pve01"
   if [ "$POST" = 1 ] && [ "$rc" = 0 ]; then
-    body=$(printf '%s\n**Report preparation (draft only, nothing was sent upstream; a human decides).**\n\n%s\n' "$MARK" "$(cat "$W/out.md")")
+    body=$(printf '%s\n**Upstream check and report preparation (draft only, nothing was sent upstream; a human decides).**\n\n%s\n\n%s\n' "$MARK" "$(cat "$W/out.md")" "$(cat "$W/verify.md" 2>/dev/null)")
     api -X POST "https://api.github.com/repos/$OWNER/$FC/issues/$n/comments" -d "$(jq -n --arg b "$body" '{body:$b}')" >/dev/null && log "PR #$n report comment posted"
   fi
   touch "$BASE/state/report-$n"; ran=$((ran+1)); log "PR #$n report done: $route"

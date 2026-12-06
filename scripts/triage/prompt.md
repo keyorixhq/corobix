@@ -13,7 +13,7 @@ Do this, in order:
 3. Read the code the failure line points at and the fuzz target's oracle. Decide which class fits:
    - live-bug: product code misbehaves on this input
    - false-positive-generator: the fuzz generator produces input that is not valid for the oracle's model (for example a character the parser legitimately treats differently)
-   - false-positive-oracle: the oracle is stricter or different from the specified behaviour
+   - false-positive-oracle: the oracle is stricter or different from the specified behaviour. NOT when the oracle asserts the documented contract of a third-party function (for example a truncation function must not return more than the requested width) and that function breaks it: that is live-bug in the third-party module
    - fixed-on-main: fails on the lane commit, passes on main (use pr.md and your own run)
    - flaky: result differs between runs
    - duplicate: same root cause as an existing record. Search corpus/registry/findings/*.json (module, class, notes) and name the KFZ id

@@ -26,3 +26,28 @@ contributions) and a read-only claude run chooses `public-issue`, `private-advis
 `not-reportable` or `hold`. Private or unclear security cases are marked HOLD in ntfy. Output: `reports/prN.md`.
 Policy: public channel for robustness bugs with neutral wording; private channel and a stop for anything that looks
 like a secret leak or a verification bypass. Sending, opening PRs upstream and CLA signing stay with the owner.
+
+## Isolation and the upstream check (2026-12-06)
+
+Untrusted code never runs on the host that holds the GitHub token. Reproducers, fresh dependency versions and
+candidate fix PRs run on the `fz-runner` VM (no secrets; egress only through an allowlist proxy on the hypervisor:
+proxy.golang.org, sum.golang.org, github.com and its download hosts). `triage-intake.sh` stages the source and the
+reproducer there over SSH (`RUNNER=bench@192.168.10.230`, empty value runs locally; if the runner is unreachable it
+does NOT fall back to the host). The model session has only Read, Grep, Glob and read-only git/shell tools; the
+`go` tools were removed from its allowlist.
+
+`upstream-verify.sh <pr> <out.md>` (called by `report-prep.sh` for third-party harness targets, packages under
+`fuzz/thirdparty/` or `internal/thirdpartyfuzz/`) uses `remote-verify.sh` on the runner to: detect the third-party
+modules the harness imports, read the used and latest versions, rerun the reproducer on both, search upstream issues
+and PRs by identifiers from the failure, and apply each candidate fix PR (archive download plus module `replace`) to
+test the reproducer against it. Output goes into `verify.md`, the PR comment and `reports/prN.md`. PASS with a PR only
+means the reproducer passes with that PR applied; it is not proof that the PR is the fix. Input bytes are redacted from
+the failure line. The GitHub search API needs `is:issue` or `is:pull-request` in the query.
+
+Network boundary of the runner (nftables bridge table `fzrunner`, unit `fz-runner-fw`) and the proxy
+(`fz-runner-proxy`, tinyproxy, default-deny hostname filter) live on pve01 outside this repository; the canary test
+`/mnt/data/fz-isolation-canary.sh` must pass (16 checks) before a workload moves to the runner.
+
+`report-prep.sh` now also runs on `false-positive-oracle` and `needs-human` verdicts when the target is a
+third-party harness, because a third-party function breaking its documented contract is an upstream bug, not an
+oracle problem. Comments from stage 2 are posted (`POST=1`, marker `<!-- report-prep:v1 -->`).
