@@ -1,0 +1,3 @@
+# The FIXED host list for crasher-pull.sh (set CP_HOSTS_FILE to your private copy). Never taken from an issue or the command line.
+#   <name>   <ssh destination>   [<jump host, or "-">]
+rig-a   rig-a   -

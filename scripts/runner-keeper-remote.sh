@@ -8,7 +8,8 @@
 # shellcheck disable=SC2015
 set -uo pipefail
 
-PROXY=${RK_PROXY:-http://192.168.10.20:3129}
+[ -f /etc/profile.d/fz-egress.sh ] && . /etc/profile.d/fz-egress.sh
+PROXY=${RK_PROXY:-${HTTPS_PROXY:?set RK_PROXY, or HTTPS_PROXY via /etc/profile.d/fz-egress.sh}}
 export HTTPS_PROXY=$PROXY https_proxy=$PROXY GOTOOLCHAIN=local GOFLAGS='' GOPROXY=https://proxy.golang.org
 BASE=$HOME/fu
 LOCK=$HOME/.fz-tree.lock     # replay holds it shared while it runs; a tree swap takes it exclusive

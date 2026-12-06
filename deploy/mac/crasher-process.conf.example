@@ -1,0 +1,3 @@
+# crasher-process.sh on an orchestrator (CPR_CONF + CPR_KEEPER set). Copy to your private ops config.
+# <host name> <project dir in the corpus> <replay ssh alias> <lane worktree> <main worktree> <Go module path> [<Postgres DSN file ON the replay host>]
+rig-a   myrepo   replay-runner   /home/runner/fu/wt-lane   /home/runner/fu/wt-main   github.com/example-org/myrepo   /home/runner/.dsn
