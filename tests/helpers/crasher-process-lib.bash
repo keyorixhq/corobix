@@ -47,6 +47,12 @@ EOF
 #!/usr/bin/env bash
 echo "gh $*" >> "$T/gh.log"
 [ -z "$FAKE_GH_FAIL" ] || exit 1
+case "$*" in
+  "api repos/"*"issues?state=open"*)  printf '%s\n' "${FAKE_OPEN_ISSUES:-}"; exit 0 ;;
+  "api repos/"*"pulls?state=closed"*) printf '%b\n' "${FAKE_CLOSED_PRS:-}"; exit 0 ;;
+  "api -X "*) exit 0 ;;
+  "api repos/"*"/issues/"*)           printf '%b\n' "${FAKE_ISSUE_INFO:-}"; exit 0 ;;
+esac
 echo "https://github.com/keyorixhq/fuzz-corpus/pull/9999"
 EOF
   cat > "$T/bin/curl" <<'EOF'
@@ -297,4 +303,59 @@ sc_main_checkout_really_moves() {
   run_proc
   need "a refspec-less clone: the main checkout is the remote's current commit" test "$(git -C "$T/wtreal" rev-parse HEAD)" = "$want" || return 1
   need "the crasher was filed against that main" test "$(n_gh)" = 1
+}
+
+# --- scenarios: the crash issue follows its intake PR ----------------------------------
+n_patch() { grep -c '^gh api -X PATCH .*issues/' "$T/gh.log" 2>/dev/null || true; }
+sc_pr_links_the_open_crash_issue() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_OPEN_ISSUES=275
+  run_proc
+  need "one PR opened" test "$(n_gh)" = 1 || return 1
+  need "PR body carries 'Closes #275'" grep -q '^Closes #275$' "$T/gh.log" || return 1
+  need "PR body says the issue closes with the PR" grep -q 'crash issue closes with this PR' "$T/gh.log"
+}
+sc_pr_no_link_when_ambiguous() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_OPEN_ISSUES=$'275\n281'
+  run_proc
+  need "one PR opened" test "$(n_gh)" = 1 || return 1
+  need "two open crash issues: no 'Closes' line (we cannot know which one)" not grep -q 'Closes #' "$T/gh.log" || return 1
+  need "the human is told to link by hand" grep -q 'Link the crash issue by hand' "$T/gh.log"
+}
+sc_pr_no_link_when_no_issue() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_OPEN_ISSUES=""
+  run_proc
+  need "one PR opened" test "$(n_gh)" = 1 || return 1
+  need "no open crash issue: no 'Closes' line" not grep -q 'Closes #' "$T/gh.log"
+}
+sc_closed_unmerged_intake_pr_closes_issue() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_CLOSED_PRS=$'276\tAutomatic intake. Closes #275 - target FuzzFoo'
+  export FAKE_ISSUE_INFO=$'open\tfuzz(crash): FuzzFoo'
+  run_proc
+  need "the linked open crash issue is closed (PATCH state=closed)" grep -q '^gh api -X PATCH repos/.*issues/275 .*state=closed' "$T/gh.log" || return 1
+  need "a comment names the PR" grep -q 'Closed together with intake PR #276' "$T/gh.log"
+}
+sc_issue_with_other_title_left_alone() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_CLOSED_PRS=$'276\tAutomatic intake. Closes #275 - target FuzzFoo'
+  export FAKE_ISSUE_INFO=$'open\tsome human-written issue'
+  run_proc
+  need "an issue that is not a 'fuzz(crash): ...' issue is never closed" test "$(n_patch)" = 0
+}
+sc_already_closed_issue_left_alone() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_CLOSED_PRS=$'276\tAutomatic intake. Closes #275 - target FuzzFoo'
+  export FAKE_ISSUE_INFO=$'closed\tfuzz(crash): FuzzFoo'
+  run_proc
+  need "an already closed issue is not touched again" test "$(n_patch)" = 0
+}
+sc_pr_without_link_closes_nothing() {
+  add_crasher FuzzFoo $HASH
+  export FAKE_CLOSED_PRS=$'276\tAutomatic intake. No link here.'
+  export FAKE_ISSUE_INFO=$'open\tfuzz(crash): FuzzFoo'
+  run_proc
+  need "a closed intake PR without a 'Closes #N' line closes nothing" test "$(n_patch)" = 0
 }

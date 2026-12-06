@@ -41,6 +41,7 @@ CPR_PG_DSN_FILE=${CPR_PG_DSN_FILE:-}     # path ON the replay host, optional
 CPR_SSH=${CPR_SSH:-ssh}
 CPR_GIT=${CPR_GIT:-git}
 CPR_GH=${CPR_GH:-gh}
+CPR_ISSUE_REPO=${CPR_ISSUE_REPO:-keyorixhq/fuzz-corpus}   # where the rig opens "fuzz(crash): <Func>" issues
 CPR_MAX_PER_RUN=${CPR_MAX_PER_RUN:-20}
 CPR_BASELINE_SECS=${CPR_BASELINE_SECS:-3600}   # first run only: ledger rows older than this are history, not work
 
@@ -119,10 +120,50 @@ verdict_text() {
   esac
 }
 
+# crash_issue_for <func> -> prints the number of THE open crash issue for this target, else nothing.
+# The rig keeps one open "fuzz(crash): <Func>" issue (label vcd-auto) per target and comments on repeats
+# (fuzz-runner.sh report_crash_issue), so exactly one match is unambiguous; zero or several -> no link.
+# REST only: gh's GraphQL path needs more than the Issues scope of the rig token.
+crash_issue_for() {
+  local fn="$1" nums n
+  nums=$("$CPR_GH" api "repos/$CPR_ISSUE_REPO/issues?state=open&labels=vcd-auto&per_page=100" \
+    --jq ".[] | select(.title == \"fuzz(crash): $fn\") | .number" 2>/dev/null) || return 0
+  nums=$(printf '%s\n' "$nums" | grep -E '^[0-9]+$' || true)
+  n=$(printf '%s' "$nums" | grep -c . || true)
+  [ "$n" = 1 ] && printf '%s\n' "$nums"
+  return 0
+}
+
+# close_linked_issues: an intake PR that links its crash issue ("Closes #N") closes it when MERGED (GitHub
+# does that itself). Most intake PRs are closed WITHOUT merging (known upstream, false positive, fixed),
+# and GitHub leaves the issue open then, so close it here, with a comment that names the PR.
+# Only PRs this script wrote (title prefix) and only issues titled "fuzz(crash): ..." are touched.
+close_linked_issues() {
+  local rows pr body num info
+  rows=$("$CPR_GH" api "repos/$CPR_ISSUE_REPO/pulls?state=closed&per_page=30" \
+    --jq '.[] | select(.merged_at == null) | select(.title | startswith("intake (needs triage)")) | "\(.number)\t\(.body // "" | gsub("[\r\n]+"; " "))"' 2>/dev/null) || return 0
+  while IFS=$'\t' read -r pr body; do
+    [[ "$pr" =~ ^[0-9]+$ ]] || continue
+    [[ "$body" =~ Closes\ \#([0-9]+) ]] || continue
+    num=${BASH_REMATCH[1]}
+    info=$("$CPR_GH" api "repos/$CPR_ISSUE_REPO/issues/$num" --jq '"\(.state)\t\(.title)"' 2>/dev/null) || continue
+    [ "$(printf '%s' "$info" | cut -f1)" = open ] || continue
+    [[ "$(printf '%s' "$info" | cut -f2)" == "fuzz(crash): "* ]] || continue # GUARD:issue-title
+    "$CPR_GH" api -X POST "repos/$CPR_ISSUE_REPO/issues/$num/comments" \
+      -f body="Closed together with intake PR #$pr (closed without merge)." >/dev/null 2>&1 || true
+    if "$CPR_GH" api -X PATCH "repos/$CPR_ISSUE_REPO/issues/$num" -f state=closed -f state_reason=not_planned >/dev/null 2>&1; then
+      plog "closed crash issue #$num together with intake PR #$pr"
+    else
+      plog "could not close crash issue #$num (intake PR #$pr) — will retry next run"
+    fi
+  done <<< "$rows"
+  return 0
+}
+
 # file_pr <project> <module> <host> <func> <hash> <file> -> prints PR url; 0 on success
 file_pr() {
   local project="$1" module="$2" host="$3" fn="$4" hash="$5" file="$6"
-  local pkg lane_v main_v rel dirname branch short vt url body
+  local pkg lane_v main_v rel dirname branch short vt url body issue_no issue_note todo_tail
   pkg=$(field "$LANE_LINE" 3); [ "$pkg" != "-" ] || pkg=$(field "$MAIN_LINE" 3)
   [ "$pkg" != "-" ] || { plog "$fn/$hash: package unknown (target not found in either checkout) — not filed"; return 1; }
   lane_v=$(field "$LANE_LINE" 1); main_v=$(field "$MAIN_LINE" 1)
@@ -139,8 +180,13 @@ file_pr() {
     mkdir -p "$rel" && cp "$file" "$rel/$(basename "$file")" || exit 1
     "$CPR_GIT" add -- "$rel" && "$CPR_GIT" commit -q -s -m "crashers: $fn $short ($vt)" || exit 1
     "$CPR_GIT" push -q origin "$branch" || exit 1 ) || { plog "$fn/$hash: could not commit or push to fuzz-corpus"; return 1; }
+  issue_no=$(crash_issue_for "$fn")
+  issue_note=""; todo_tail=" Link the crash issue by hand (none or several open ones for this target)."
+  if [ -n "$issue_no" ]; then # GUARD:issue-link
+    issue_note=$'\n\nCloses #'"$issue_no"; todo_tail=" The crash issue closes with this PR (merged or closed)."
+  fi
   body=$(printf '%s\n' \
-    "Automatic intake by crasher-process.sh. Nothing here is triaged: no KFZ record, severity or class." \
+    "Automatic intake by crasher-process.sh. Nothing here is triaged: no KFZ record, severity or class.$issue_note" \
     "" \
     "- target: \`$fn\` ($module/$pkg)" \
     "- rig host: $host, reproducer \`$(basename "$file")\`" \
@@ -150,7 +196,7 @@ file_pr() {
     "" \
     "**Verdict: $vt.**" \
     "" \
-    "To do (human): decide real bug / oracle false positive / not reachable, create or attach the KFZ record, link the crash issue.")
+    "To do (human): decide real bug / oracle false positive / not reachable, create or attach the KFZ record.$todo_tail")
   url=$("$CPR_GH" pr create -R keyorixhq/fuzz-corpus --draft --base main --head "$branch" \
         --title "intake (needs triage): $fn $short — $vt" --body "$body") || {
     plog "$fn/$hash: PR creation failed — removing the pushed branch so a retry does not leave one orphan per run"
@@ -207,6 +253,7 @@ main() {
     n=$((n+1)); [ "$n" -le "$CPR_MAX_PER_RUN" ] || { plog "more than $CPR_MAX_PER_RUN pending — rest next run"; break; }
     if process_one "$host" "$target" "$hash"; then done_n=$((done_n+1)); else failed=$((failed+1)); fi
   done 3< "$CP_LEDGER"
+  close_linked_issues || true
   plog "run done: filed=$done_n failed=$failed"
   printf '%s\t%s\t%s\n' "$(date -u +%s)" "$done_n" "$failed" > "$CP_STATE/process.heartbeat"
   [ "$failed" -eq 0 ]
