@@ -1,0 +1,92 @@
+#!/bin/bash
+# First-pass triage of open "intake (needs triage)" PRs in keyorixhq/fuzz-corpus.
+# Level 1: reads GitHub, never pushes, never touches main, never merges. Writes a verdict file and
+# sends one ntfy line. With POST=1 it also adds ONE comment to the PR (marker below).
+# Env: ONLY=<pr number> (run a single PR, also merged/closed), FORCE=1 (ignore done-state),
+#      CORPUS_REF/SRC_REF (validation on old cases: check out these refs instead of main),
+#      POST=1, MAXRUN (default 2 PRs per run), DAILY_CAP (default 12 per 24h).
+set -u
+export PATH=/usr/local/go/bin:/usr/local/bin:$PATH
+export HOME=${HOME:-/root}
+BASE=/mnt/data/triage
+T=$(cat /root/.config/triage/gh_token) || exit 1
+NTFY=$(cat /root/.config/fuzz-lane/ntfy-url 2>/dev/null || true)
+POST=${POST:-0}; MAXRUN=${MAXRUN:-2}; DAILY_CAP=${DAILY_CAP:-12}; ONLY=${ONLY:-}; FORCE=${FORCE:-0}
+OWNER=keyorixhq; FC=fuzz-corpus
+MARK='<!-- triage-bot:v1 -->'
+mkdir -p "$BASE"/{state,verdicts,work,repos,logs}
+exec 9>"$BASE/lock"; flock -n 9 || exit 0
+log(){ echo "$(date -u +%FT%TZ) $*" >> "$BASE/logs/triage.log"; }
+api(){ curl -fsS -m 40 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$@"; }
+gitx(){ git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$T" | base64 -w0)" "$@"; }
+notify(){ [ -n "$NTFY" ] && curl -s -m 10 -H "Title: fuzz triage" -d "$1" "$NTFY" >/dev/null 2>&1; }
+
+sync_repo(){ # name
+  local d="$BASE/repos/$1"
+  if [ -d "$d/.git" ]; then gitx -C "$d" fetch -q origin '+refs/heads/main:refs/remotes/origin/main' 2>>"$BASE/logs/git.err"
+  else gitx clone -q "https://github.com/$OWNER/$1.git" "$d" 2>>"$BASE/logs/git.err"; fi
+}
+
+if [ -n "$ONLY" ]; then
+  LIST=$(api "https://api.github.com/repos/$OWNER/$FC/pulls/$ONLY" | jq -r '"\(.number) \(.head.sha)"')
+else
+  LIST=$(api "https://api.github.com/repos/$OWNER/$FC/pulls?state=open&per_page=60" | jq -r '.[]|select(.title|startswith("intake (needs triage)"))|"\(.number) \(.head.sha)"')
+fi
+[ -z "$LIST" ] && exit 0
+
+done_today=$(find "$BASE/state" -type f -mmin -1440 | wc -l)
+ran=0
+while read -r n sha; do
+  [ -z "$n" ] && continue
+  if [ "$FORCE" != 1 ] && [ -e "$BASE/state/$n-$sha" ]; then continue; fi
+  [ "$ran" -ge "$MAXRUN" ] && break
+  [ "$done_today" -ge "$DAILY_CAP" ] && { log "daily cap reached"; break; }
+  W="$BASE/work/pr$n"; rm -rf "$W"; mkdir -p "$W/src"
+  api "https://api.github.com/repos/$OWNER/$FC/pulls/$n" | jq -r '.body' > "$W/pr.md"
+  api "https://api.github.com/repos/$OWNER/$FC/pulls/$n/files?per_page=100" | jq -r '.[].filename' > "$W/files.txt"
+  sync_repo "$FC"
+  git -C "$BASE/repos/$FC" worktree prune
+  git -C "$BASE/repos/$FC" worktree add -q --detach "$W/corpus" "${CORPUS_REF:-origin/main}" 2>>"$BASE/logs/git.err"
+  # overlay the PR crasher directory onto the checkout (registry stays as at the ref)
+  gitx -C "$BASE/repos/$FC" fetch -q origin "+pull/$n/head:refs/triage/pr$n" 2>>"$BASE/logs/git.err" && git -C "$W/corpus" checkout -q "refs/triage/pr$n" -- crashers 2>>"$BASE/logs/git.err"
+  repo=$(grep -oE "github\.com/$OWNER/[A-Za-z0-9_.-]+" "$W/pr.md" | head -1 | awk -F/ '{print $3}')
+  if [ -n "$repo" ]; then
+    sync_repo "$repo" && git -C "$BASE/repos/$repo" worktree prune && git -C "$BASE/repos/$repo" worktree add -q --detach "$W/src/$repo" "${SRC_REF:-origin/main}" 2>>"$BASE/logs/git.err"
+  fi
+  # deterministic reproduction by the script (3 runs on the checked-out source), result goes to repro.txt
+  rp=$(grep -m1 '^crashers/' "$W/files.txt"); : > "$W/repro.txt"
+  pkg=$(grep -oE "github\.com/$OWNER/$repo/[A-Za-z0-9_./-]+" "$W/pr.md" | head -1 | sed "s#github.com/$OWNER/$repo/##")
+  if [ -n "$rp" ] && [ -n "$repo" ] && [ -n "$pkg" ] && [ -f "$W/corpus/$rp" ] && [ -d "$W/src/$repo" ]; then
+    tgt=$(basename "$(dirname "$rp")"); nm=$(basename "$rp")
+    mkdir -p "$W/src/$repo/$pkg/testdata/fuzz/$tgt" && cp "$W/corpus/$rp" "$W/src/$repo/$pkg/testdata/fuzz/$tgt/$nm"
+    for i in 1 2 3; do
+      echo "== run $i: go test -run ^$tgt\$/^$nm\$ ./$pkg" >> "$W/repro.txt"
+      ( cd "$W/src/$repo" && timeout 600 go test -count=1 -run "^${tgt}\$/^${nm}\$" "./$pkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log" )
+      { grep -nE -- '^(--- |=== |ok |FAIL|PASS|panic:|exit=)|LEAK|INVALID|SKIP|_test\.go:[0-9]+:' "$W/repro-$i.log" | cut -c1-300 | head -30; echo "(full log: repro-$i.log, $(wc -l < "$W/repro-$i.log") lines)"; } >> "$W/repro.txt"
+    done
+  else
+    echo "reproducer not staged: rp='$rp' repo='${repo:-}' pkg='${pkg:-}'" >> "$W/repro.txt"
+  fi
+  cp "$BASE/prompt.md" "$W/prompt.md"
+  log "PR #$n sha ${sha:0:8} repo=${repo:-third-party}: running claude"
+  ( cd "$W" && env -u GH_TOKEN -u GITHUB_TOKEN timeout 1800 claude -p "$(cat prompt.md)" \
+      --max-turns 60 \
+      --allowedTools "Read" "Grep" "Glob" "Bash(go test:*)" "Bash(go -C:*)" "Bash(cd:*)" "Bash(find:*)" "Bash(go vet:*)" "Bash(go build:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git diff:*)" "Bash(git -C:*)" "Bash(grep:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(head:*)" "Bash(wc:*)" "Bash(cp:*)" "Bash(mkdir:*)" "Bash(python3 corpus/registry/fz.py:*)" \
+      --disallowedTools "WebFetch" "WebSearch" "Edit" "Write" \
+      > out.md 2> err.log < /dev/null )
+  rc=$?
+  V="$BASE/verdicts/pr$n.md"
+  { echo "# triage PR #$n (head ${sha:0:8}), $(date -u +%FT%TZ), exit $rc"; echo; cat "$W/out.md"; } > "$V"
+  verdict=$(grep -m1 -E '^VERDICT:' "$W/out.md" | cut -c1-160)
+  [ -z "$verdict" ] && verdict="VERDICT: needs-human (triage run produced no verdict, exit $rc)"
+  notify "PR #$n: ${verdict#VERDICT: } -> https://github.com/$OWNER/$FC/pull/$n"
+  if [ "$POST" = 1 ] && [ "$rc" = 0 ]; then
+    body=$(printf '%s\n**Automated first-pass triage** (read-only; a human decides).\n\n%s\n' "$MARK" "$(cat "$W/out.md")")
+    api -X POST "https://api.github.com/repos/$OWNER/$FC/issues/$n/comments" -d "$(jq -n --arg b "$body" '{body:$b}')" >/dev/null && log "PR #$n comment posted"
+  fi
+  touch "$BASE/state/$n-$sha"
+  git -C "$BASE/repos/$FC" worktree remove --force "$W/corpus" 2>/dev/null
+  [ -n "$repo" ] && git -C "$BASE/repos/$repo" worktree remove --force "$W/src/$repo" 2>/dev/null
+  ran=$((ran+1)); done_today=$((done_today+1))
+  log "PR #$n done: $verdict"
+done <<< "$LIST"
