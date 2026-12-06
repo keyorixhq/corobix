@@ -22,6 +22,9 @@ for m in targets/*/; do
 	( cd "$m" && go vet ./... )
 done
 
+echo "== cgo oracles (cgo/): vet + test =="
+( cd cgo && go vet ./... && go test ./... )
+
 # Version matches keyorix's own ci.yml pin (golang.org/x/vuln/cmd/govulncheck@v1.8.0) --
 # not enforced here, just kept in sync by convention so a finding means the same thing
 # in both places. Not auto-installed (same as shellcheck/bats above): install once with
