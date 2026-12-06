@@ -39,6 +39,7 @@ CPR_CORPUS=${CPR_CORPUS:-$CP_STATE/fuzz-corpus}
 CPR_CORPUS_REMOTE=${CPR_CORPUS_REMOTE:-git@github.com:keyorixhq/fuzz-corpus.git}
 CPR_PG_DSN_FILE=${CPR_PG_DSN_FILE:-}     # path ON the replay host, optional
 CPR_SSH=${CPR_SSH:-ssh}
+CPR_KEEPER=${CPR_KEEPER:-}   # runner-keeper.sh: when set, the keeper owns the replay host's lane/main checkouts (fz-runner mode)
 CPR_GIT=${CPR_GIT:-git}
 CPR_GH=${CPR_GH:-gh}
 CPR_ISSUE_REPO=${CPR_ISSUE_REPO:-keyorixhq/fuzz-corpus}   # where the rig opens "fuzz(crash): <Func>" issues
@@ -88,7 +89,7 @@ input_file() {
 
 # replay_both <dest> <lane_wt> <main_wt> <func> <file> -> sets LANE_LINE, MAIN_LINE (tab separated)
 replay_both() {
-  local dest="$1" lane="$2" mainwt="$3" fn="$4" file="$5" dsnfile="${6:-$CPR_PG_DSN_FILE}" rd
+  local dest="$1" lane="$2" mainwt="$3" fn="$4" file="$5" dsnfile="${6:-$CPR_PG_DSN_FILE}" proj="${7:-}" rd runpre=""
   rd=$(ssh_to "$dest" 'd=$(mktemp -d) && cat > "$d/input" && echo "$d"' < "$file") || return 1
   [[ "$rd" =~ ^/[A-Za-z0-9._/-]+$ ]] || { plog "replay host returned an unsafe temp dir — nothing run"; return 1; }
   local pre=""
@@ -98,10 +99,19 @@ replay_both() {
   # Fetches the branch by name and checks out FETCH_HEAD: `fetch origin` + `origin/main` only moves if the clone has
   # a fetch refspec, and pve01's did not (origin/main sat 237 commits behind, 2026-12-04). The last test compares the
   # checked-out commit with the remote's own answer, so a ref that did not move fails closed instead of lying.
-  ssh_to "$dest" "git -C '$mainwt' fetch -q origin main && git -C '$mainwt' checkout -q --detach FETCH_HEAD && [ \"\$(git -C '$mainwt' rev-parse HEAD)\" = \"\$(git -C '$mainwt' ls-remote origin refs/heads/main | cut -f1)\" ]" </dev/null \
-    || { plog "cannot refresh the main checkout on the replay host — will retry"; ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; } # GUARD:refresh-main
-  LANE_LINE=$(ssh_to "$dest" "${pre}bash -s -- '$lane' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
-  MAIN_LINE=$(ssh_to "$dest" "${pre}bash -s -- '$mainwt' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
+  if [ -n "$CPR_KEEPER" ]; then
+    # fz-runner mode: the orchestrator's keeper puts lane (the commit the rig is fuzzing) and main (origin/main
+    # right now) on the runner and fails closed the same way. The replay takes the tree lock shared, so a tree
+    # swap never happens under a running test, and runs with the module proxy off (modules are pre-fetched).
+    "$CPR_KEEPER" ensure-repo "$proj" >&2 \
+      || { plog "runner keeper could not bring $proj lane/main up to date — will retry"; ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; } # GUARD:refresh-main
+    runpre='flock -s "$HOME/.fz-tree.lock" env GOPROXY=off '
+  else
+    ssh_to "$dest" "git -C '$mainwt' fetch -q origin main && git -C '$mainwt' checkout -q --detach FETCH_HEAD && [ \"\$(git -C '$mainwt' rev-parse HEAD)\" = \"\$(git -C '$mainwt' ls-remote origin refs/heads/main | cut -f1)\" ]" </dev/null \
+      || { plog "cannot refresh the main checkout on the replay host — will retry"; ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; } # GUARD:refresh-main
+  fi
+  LANE_LINE=$(ssh_to "$dest" "${pre}${runpre}bash -s -- '$lane' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
+  MAIN_LINE=$(ssh_to "$dest" "${pre}${runpre}bash -s -- '$mainwt' '$fn' '$rd/input'" < "$CPR_REPLAY_SCRIPT") || { ssh_to "$dest" "rm -rf '$rd'" </dev/null; return 1; }
   ssh_to "$dest" "rm -rf '$rd'" </dev/null || true
   [ -n "$LANE_LINE" ] && [ -n "$MAIN_LINE" ]
 }
@@ -215,7 +225,7 @@ process_one() { # <host> <target> <hash>
   dir="$CP_QUARANTINE/$host/$target/$hash"
   [ -d "$dir" ] || { plog "$host $target/$hash: not in quarantine — left unprocessed"; return 1; }
   file=$(input_file "$dir") || { plog "$host $target/$hash: no Go fuzz reproducer file inside — left unprocessed"; return 1; }
-  replay_both "$dest" "$lane" "$mainwt" "$target" "$file" "${dsn:-}" || { plog "$host $target/$hash: replay failed (host down?) — will retry"; return 1; }
+  replay_both "$dest" "$lane" "$mainwt" "$target" "$file" "${dsn:-}" "$project" || { plog "$host $target/$hash: replay failed (host down?) — will retry"; return 1; }
   # A committed seed that was harvested (name seed_*: Go itself names a failing input by hash) which
   # does not fail on either side is not a crasher: record it, open no PR. A seed that DOES fail still
   # goes through file_pr below, so the skip never hides a real failure.
