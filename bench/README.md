@@ -197,3 +197,7 @@ git history to clean against.
   DSN, `host=127.0.0.1 port=59432 ...` — override if a rig's PG lives
   elsewhere). No PG ⇒ skipped with a `note` in `throughput.csv`, not a
   silently-missing row.
+
+## recall/
+
+A benchmark of 20 published, fixed Go-library bugs for measuring whether a fuzzing tool finds the bug an advisory describes, without a hand-written harness. See [`recall/README.md`](recall/README.md). Not run yet.
