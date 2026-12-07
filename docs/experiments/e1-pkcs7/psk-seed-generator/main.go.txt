@@ -1,0 +1,29 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/digitorus/pkcs7"
+)
+
+func main() {
+	key := []byte("01234567") // DES-CBC, the library default: 8 bytes
+	der, err := pkcs7.EncryptUsingPSK([]byte("hello"), key)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	p7, err := pkcs7.Parse(der)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "parse:", err)
+		os.Exit(1)
+	}
+	out, err := p7.DecryptUsingPSK(key)
+	fmt.Fprintf(os.Stderr, "der=%d bytes, decrypt=%q err=%v\n", len(der), out, err)
+	seed := append([]byte{byte(len(der) >> 8), byte(len(der))}, der...)
+	seed = append(seed, key...)
+	if err := os.WriteFile(os.Args[1], seed, 0o644); err != nil {
+		panic(err)
+	}
+}

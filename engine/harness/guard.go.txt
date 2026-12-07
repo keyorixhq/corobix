@@ -294,6 +294,21 @@ func (r *crbxfzReader) Bytes() []byte {
 
 func (r *crbxfzReader) String() string { return string(r.Bytes()) }
 
+// Chunk is Bytes with a two-byte length (up to 65535): the part of the input a
+// chained target hands to its producer (Parse). One byte would cut real
+// fixtures, which are DER and start with 0x30, to a 48-byte prefix.
+func (r *crbxfzReader) Chunk() []byte {
+	n := r.u16()
+	if n > len(r.b) {
+		n = len(r.b)
+	}
+	b := r.b[:n:n]
+	r.b = r.b[n:]
+	return b
+}
+
+func (r *crbxfzReader) ChunkString() string { return string(r.Chunk()) }
+
 // ---- equality for the round-trip oracle ----------------------------------------
 
 // crbxfzEqual is reflect.DeepEqual except NaN equals NaN and funcs/chans are

@@ -118,7 +118,7 @@ func TestRenderChainedWithPayloadParam(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prod := strings.Index(src, "target.Parse(r.Bytes())")
+	prod := strings.Index(src, "target.Parse(r.Chunk())")
 	pay := strings.Index(src, "a0 := r.Rest()")
 	if prod < 0 || pay < 0 || prod > pay {
 		t.Errorf("producer must take a length-prefixed chunk first and the method the rest:\n%s", src)
@@ -166,5 +166,30 @@ func TestGenerateUsesDefaultSeedCount(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "structured-input-from-the-tests") {
 		t.Fatalf("a literal from the package's tests is not among the default seeds:\n%s", b)
+	}
+}
+
+func TestSeedDirComesFirstAndIsDeduplicated(t *testing.T) {
+	root, sd := t.TempDir(), t.TempDir()
+	for n, src := range map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": "package m\n\nfunc Parse(b []byte) error { return nil }\n"} {
+		if err := os.WriteFile(filepath.Join(root, n), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(sd, "a.bin"), []byte("my-own-seed"), 0o644)
+	_ = os.WriteFile(filepath.Join(sd, "big.bin"), bytes.Repeat([]byte("x"), MaxSeedBytes+1), 0o644)
+	tg := target.Target{ID: "m.Parse", PkgPath: "example.com/m", PkgName: "m", PkgDir: root, Name: "Parse", Returns: 1, Class: "bytes",
+		Params: []target.Param{{Name: "b", Kind: "bytes", Type: "[]byte", Payload: true}}}
+	if err := Generate(root, []target.Target{tg}, Options{SeedDir: sd}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(WorkDir(root), "harness", "root", "crbxfz_seeds_test.go"))
+	s := string(b)
+	i := strings.Index(s, "my-own-seed")
+	if i < 0 || i > strings.Index(s, "\"null\"") {
+		t.Fatalf("own seed missing or after the generic ones:\n%s", s)
+	}
+	if strings.Contains(s, strings.Repeat("x", 64)) {
+		t.Fatal("a seed file over the size limit must be ignored")
 	}
 }

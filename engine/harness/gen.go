@@ -104,6 +104,21 @@ func Generate(root string, targets []target.Target, opt Options) error {
 		}
 		first := targets[idxs[0]]
 		seeds := CollectSeeds(first.PkgDir, opt.Seeds)
+		if opt.SeedDir != "" {
+			own, err := SeedsFromDir(opt.SeedDir)
+			if err != nil {
+				return fmt.Errorf("seed dir: %w", err)
+			}
+			seen := map[string]bool{}
+			var merged [][]byte
+			for _, s := range append(own, seeds...) {
+				if !seen[string(s)] {
+					seen[string(s)] = true
+					merged = append(merged, s)
+				}
+			}
+			seeds = merged
+		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_seeds_test.go"), []byte(renderSeeds(seeds)), 0o644); err != nil {
 			return err
 		}
@@ -197,10 +212,10 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		}
 		producerDone = true
 		// With a payload parameter of its own the method keeps the rest of the
-		// input and the producer takes a length-prefixed chunk; otherwise the
+		// input and the producer takes a chunk with a two-byte length; otherwise the
 		// producer gets everything that is left.
 		arg := map[bool]map[string]string{
-			true:  {"bytes": "r.Bytes()", "string": "r.String()"},
+			true:  {"bytes": "r.Chunk()", "string": "r.ChunkString()"},
 			false: {"bytes": "r.Rest()", "string": "r.RestString()"},
 		}[hasPayload][t.ProducerKind]
 		if t.ProducerErr {
@@ -452,7 +467,33 @@ func renderSeeds(seeds [][]byte) string {
 
 // Options are the few settings Generate needs.
 type Options struct {
-	Seeds int // how many starting inputs to collect from the package's own tests (0 = DefaultSeeds)
+	Seeds   int    // how many starting inputs to collect from the package's own tests (0 = DefaultSeeds)
+	SeedDir string // optional: every file of at most MaxSeedBytes in this directory is a starting input, before the ones from the tests
+}
+
+// MaxSeedBytes is the largest seed file taken from a seed directory.
+const MaxSeedBytes = 4096
+
+// SeedsFromDir reads the seed files of a directory, sorted by name.
+func SeedsFromDir(dir string) ([][]byte, error) {
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var out [][]byte
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return nil, err
+		}
+		if len(b) <= MaxSeedBytes {
+			out = append(out, b)
+		}
+	}
+	return out, nil
 }
 
 // DefaultSeeds is used when Options.Seeds is 0. Before it existed a zero value

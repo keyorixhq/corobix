@@ -13,7 +13,7 @@
 //	    discover, harness, fuzz each target briefly and report what failed, one
 //	    entry per root cause; --sarif writes SARIF 2.1.0 for GitHub code scanning;
 //	    exit 1 when something was found
-//	crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
+//	crbx-fz harness [--max N] [--seeds N] [--seed-dir DIR] [--no-validate] [--json] [DIR]
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
 //	    and a planted panic in the target function is seen (red proof)
@@ -46,7 +46,7 @@ usage:
                     api-inventory/1: every exported function and method, fuzzable / not_fuzzable / excluded, each with a reason; totals checked
   crbx-fz selftest [--time-per-target 15s] [--json]
                     prove the checks work: planted bugs must be found, correct code stay quiet
-  crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
+  crbx-fz harness [--max N] [--seeds N] [--seed-dir DIR] [--no-validate] [--json] [DIR]
                     write fuzz harnesses under DIR/.crbx-fz/harness and check them
   crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
                     discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
@@ -170,6 +170,7 @@ func cmdHarness(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	max := fs.Int("max", 20, "harness at most this many targets (0 = all)")
 	seeds := fs.Int("seeds", 0, "starting inputs to collect from the package tests (0 = default)")
+	seedDir := fs.String("seed-dir", "", "a directory of your own starting inputs (files up to 4096 bytes), used before the ones from the tests")
 	noValidate := fs.Bool("no-validate", false, "only write the harnesses, do not compile or run them")
 	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
 	asJSON := fs.Bool("json", false, "machine-readable output")
@@ -198,7 +199,7 @@ func cmdHarness(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz harness:", err)
 		return 2
 	}
-	if err := harness.Generate(root, res.Targets, harness.Options{Seeds: *seeds}); err != nil {
+	if err := harness.Generate(root, res.Targets, harness.Options{Seeds: *seeds, SeedDir: *seedDir}); err != nil {
 		fmt.Fprintln(stderr, "crbx-fz harness:", err)
 		return 2
 	}
