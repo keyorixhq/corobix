@@ -115,12 +115,19 @@ def first_party_dirs():
     return out
 
 
+def harnesses_dir(repo):
+    """Where the harness trees live. They are tool code, kept in corobix-private, while `repo` is the
+    data repo (crashers, corpus): FZ_HARNESSES points at them, default <repo>/harnesses."""
+    return os.environ.get("FZ_HARNESSES") or os.path.join(repo, "harnesses")
+
+
 def find_harness(fn, repo, module_dir=None):
     """Find the module dir + package dir declaring `func <fn>(`. Returns dict or None."""
     pat = re.compile(r"^func %s\(" % re.escape(fn), re.M)
+    hd = harnesses_dir(repo)
     roots = [os.path.abspath(module_dir)] if module_dir else [
-        os.path.join(repo, "harnesses", n) for n in sorted(os.listdir(os.path.join(repo, "harnesses")))
-        if os.path.isdir(os.path.join(repo, "harnesses", n))] if os.path.isdir(os.path.join(repo, "harnesses")) else []
+        os.path.join(hd, n) for n in sorted(os.listdir(hd))
+        if os.path.isdir(os.path.join(hd, n))] if os.path.isdir(hd) else []
     for mod in roots:
         for dp, dns, fns in os.walk(mod):
             dns[:] = sorted(d for d in dns if d != "testdata" and not d.startswith("."))
@@ -214,6 +221,13 @@ def module_guess(fr, fallback):
 
 
 def relpath(repo, p):
+    """Repo-relative spelling of a path. A path under the harness trees keeps the spelling
+    "harnesses/<rest>" wherever they live, so records do not depend on the checkout layout."""
+    hd = harnesses_dir(repo)
+    if hd != os.path.join(repo, "harnesses"):
+        hr = os.path.relpath(p, hd)
+        if not hr.startswith(".."):
+            return "harnesses/" + hr.replace(os.sep, "/")
     r = os.path.relpath(p, repo)
     return p if r.startswith("..") else r.replace(os.sep, "/")
 

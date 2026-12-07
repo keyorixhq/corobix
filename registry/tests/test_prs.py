@@ -3,7 +3,7 @@ import copy, glob, json, os, stat, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import fz
-from helpers import REG, TempRepo, write
+from helpers import REG, DATA, HAVE_DATA, NEED_DATA, TempRepo, write
 
 URL = "https://github.com/keyorixhq/keyorix/pull/%d"
 
@@ -25,9 +25,10 @@ def errs(r):
 
 
 class Schema(unittest.TestCase):
+    @unittest.skipUnless(HAVE_DATA, NEED_DATA)
     def test_committed_records_stay_valid(self):
         recs = []
-        for p in sorted(glob.glob(os.path.join(REG, "findings", "KFZ-*.json"))):
+        for p in sorted(glob.glob(os.path.join(DATA, "findings", "KFZ-*.json"))):
             with open(p) as f:
                 r = json.load(f)
             r["_path"] = p
@@ -37,7 +38,7 @@ class Schema(unittest.TestCase):
 
     def test_new_fields_are_optional(self):
         recs = []
-        for p in sorted(glob.glob(os.path.join(REG, "findings", "KFZ-*.json"))):
+        for p in sorted(glob.glob(os.path.join(DATA, "findings", "KFZ-*.json"))):
             with open(p) as f:
                 r = json.load(f)
             r.pop("source", None)

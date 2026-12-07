@@ -43,12 +43,19 @@ def input_readers(bodies):
         readers |= more
 
 
+def _tree(repo, top):
+    """A repo-relative tree name ("harnesses/upstream-wave1"), resolved through FZ_HARNESSES."""
+    if top.startswith("harnesses/") or top == "harnesses":
+        return os.path.join(fz_intake.harnesses_dir(repo), top[len("harnesses/"):])
+    return os.path.join(repo, top)
+
+
 def gate_packages(repo):
     """[(pkg_dir, label, [libdirs], [(test name, reads_input)])] for every package under the
     wave-1 harness trees that declares a gate test."""
     out = []
     for top in WAVE1_DIRS:
-        base = os.path.join(repo, top)
+        base = _tree(repo, top)
         if not os.path.isdir(base):
             continue
         for dp, dns, fns in os.walk(base):
@@ -64,7 +71,7 @@ def gate_packages(repo):
             names = sorted(n for n in bodies if _GATE_FUNC.match(n) or n in EXTRA_GATES)
             if names:
                 readers = input_readers(bodies)
-                label = os.path.relpath(dp, os.path.join(repo, "harnesses")).replace(os.sep, "/")
+                label = os.path.relpath(dp, fz_intake.harnesses_dir(repo)).replace(os.sep, "/")
                 out.append((dp, label, sorted(libs), [(n, n in readers) for n in names]))
     return out
 
@@ -204,7 +211,7 @@ def offline_env(**extra):
 
 def check_pins(repo):
     """Run harnesses/upstream-wave1/check-pins.sh. Returns (ok, scrubbed output lines)."""
-    script = os.path.join(repo, "harnesses", "upstream-wave1", "check-pins.sh")
+    script = os.path.join(fz_intake.harnesses_dir(repo), "upstream-wave1", "check-pins.sh")
     if not os.path.isfile(script):
         return False, ["check-pins.sh not found: %s" % script]
     try:
@@ -217,7 +224,7 @@ def check_pins(repo):
 
 def harness_dir(repo, module):
     """The harness module dir for a private-tree <module> name (dashdiag-libs or a wave-1 dir)."""
-    for cand in (os.path.join(repo, "harnesses", "upstream-wave1", module), os.path.join(repo, "harnesses", module)):
+    for cand in (os.path.join(fz_intake.harnesses_dir(repo), "upstream-wave1", module), os.path.join(fz_intake.harnesses_dir(repo), module)):
         if os.path.isfile(os.path.join(cand, "go.mod")):
             return cand
     return None
@@ -442,6 +449,10 @@ def shapes(fz, a):
 # ---- waiver-checklist -------------------------------------------------------------
 
 def _rel(repo, p):
+    hd = fz_intake.harnesses_dir(repo)
+    hr = os.path.relpath(p, hd)
+    if hd != os.path.join(repo, "harnesses") and not hr.startswith(".."):
+        return "harnesses/" + hr.replace(os.sep, "/")
     return os.path.relpath(p, repo).replace(os.sep, "/")
 
 

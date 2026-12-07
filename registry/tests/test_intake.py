@@ -262,3 +262,22 @@ class DiscoverUnit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HarnessesDirOverride(unittest.TestCase):
+    """The harness trees are tool code and can live outside the data repo (FZ_HARNESSES)."""
+
+    def test_default_and_override(self):
+        import fz_intake
+        old = os.environ.pop("FZ_HARNESSES", None)
+        try:
+            self.assertEqual(fz_intake.harnesses_dir("/data"), "/data/harnesses")
+            os.environ["FZ_HARNESSES"] = "/tools/harnesses"
+            self.assertEqual(fz_intake.harnesses_dir("/data"), "/tools/harnesses")
+            # records keep the repo-relative spelling wherever the trees live
+            self.assertEqual(fz_intake.relpath("/data", "/tools/harnesses/libs/x_test.go"), "harnesses/libs/x_test.go")
+            self.assertEqual(fz_intake.relpath("/data", "/data/crashers/a"), "crashers/a")
+        finally:
+            os.environ.pop("FZ_HARNESSES", None)
+            if old is not None:
+                os.environ["FZ_HARNESSES"] = old

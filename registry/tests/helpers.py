@@ -1,6 +1,11 @@
 import json, os, shutil, stat, subprocess, sys, tempfile
 
 REG = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+# The committed records are data: they live in the data repo (fuzz-corpus). Point FZ_ROOT at its registry/
+# directory to run the tests that validate them; without it they are skipped.
+DATA = os.environ.get("FZ_ROOT") or REG
+HAVE_DATA = os.path.isdir(os.path.join(DATA, "findings"))
+NEED_DATA = "set FZ_ROOT to the data repo's registry/ directory to validate the committed records"
 FZ = os.path.join(REG, "fz.py")
 
 

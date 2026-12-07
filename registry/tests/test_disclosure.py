@@ -9,7 +9,7 @@ import glob, json, os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fz
-from helpers import REG, TempRepo
+from helpers import REG, DATA, HAVE_DATA, NEED_DATA, TempRepo
 
 # Content that would only appear in output if the tool accidentally read the crasher file.
 _CRASHER_SENTINEL = "CRASHER_CONTENT_SENTINEL_XY9Z_MUST_NEVER_APPEAR"
@@ -240,10 +240,11 @@ class DisclosureDraftTest(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertIn("duplicate_check must be a string", out)
 
+    @unittest.skipUnless(HAVE_DATA, NEED_DATA)
     def test_new_fields_optional_on_real_records(self):
         """check() on the real committed records still passes when new fields are stripped."""
         recs = []
-        for p in sorted(glob.glob(os.path.join(REG, "findings", "KFZ-*.json"))):
+        for p in sorted(glob.glob(os.path.join(DATA, "findings", "KFZ-*.json"))):
             with open(p) as f:
                 r = json.load(f)
             r.pop("cwe", None)
@@ -255,10 +256,11 @@ class DisclosureDraftTest(unittest.TestCase):
         e, _ = fz.check(recs)
         self.assertEqual(e, [])
 
+    @unittest.skipUnless(HAVE_DATA, NEED_DATA)
     def test_real_records_with_new_fields_still_pass_check(self):
         """check() on the real committed records (including newly added fields) passes."""
         recs = []
-        for p in sorted(glob.glob(os.path.join(REG, "findings", "KFZ-*.json"))):
+        for p in sorted(glob.glob(os.path.join(DATA, "findings", "KFZ-*.json"))):
             with open(p) as f:
                 r = json.load(f)
             r["_path"] = p
