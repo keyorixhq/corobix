@@ -1,0 +1,39 @@
+# Daily check of the checker: crbx-fz selftest plants known bugs in a throwaway module and
+# requires every one to be found (and every correct control to stay quiet). A red run means a
+# change broke an oracle: do not trust a clean `quick` result until it is green again.
+# Copy to .github/workflows/ with install-crbx-fz.sh (see crbx-fz-quick.yml for the install and
+# runner variables). The run is about 5 minutes of CPU: use your own runner for it.
+name: crbx-fz selftest
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crbx-fz-selftest
+  cancel-in-progress: false
+
+env:
+  CRBXFZ_SRC_REF: "main"
+
+jobs:
+  selftest:
+    runs-on: ${{ vars.CRBXFZ_RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Install crbx-fz
+        env:
+          CRBXFZ_SRC_TOKEN: ${{ secrets.CRBXFZ_SRC_TOKEN }}
+        run: bash .github/crbx-fz/install-crbx-fz.sh
+      - name: Selftest
+        run: crbx-fz selftest

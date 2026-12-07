@@ -8,8 +8,14 @@
 # security-events: write permission) only for a private repo with Code Scanning, or
 # for findings you are happy to show.
 #
-# CRBXFZ_VERSION is a placeholder until the first crbx-fz release; pin a tag or a
-# commit when it exists.
+# Where crbx-fz comes from: install-crbx-fz.sh (next to this file; copy it into the repo as
+# .github/crbx-fz/install-crbx-fz.sh). It uses a crbx-fz already on PATH (a self-hosted runner that
+# has it), else builds the engine from the corobix-private repo with the read-only secret
+# CRBXFZ_SRC_TOKEN, else `go install`s the published module once CRBXFZ_MODULE_VERSION is set. Pin
+# CRBXFZ_SRC_REF to a tag (a full commit id does not work with the clone; use CRBXFZ_SRC_DIR for that).
+#
+# Runner: repository variable CRBXFZ_RUNS_ON (a label such as a self-hosted runner), default
+# ubuntu-latest. Hosted runners are a shared, slow resource: point a busy repository at its own.
 name: crbx-fz quick
 
 on:
@@ -25,14 +31,14 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CRBXFZ_VERSION: "latest"      # TODO pin at first release
+  CRBXFZ_SRC_REF: "main"        # pin a tag when there is one
   UPLOAD_SARIF: "false"
   TIME_PER_TARGET: "30s"
   MAX_TARGETS: "6"
 
 jobs:
   quick:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CRBXFZ_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +49,9 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Install crbx-fz
-        run: go install "github.com/keyorixhq/corobix/engine/cmd/crbx-fz@${CRBXFZ_VERSION}"
+        env:
+          CRBXFZ_SRC_TOKEN: ${{ secrets.CRBXFZ_SRC_TOKEN }}
+        run: bash .github/crbx-fz/install-crbx-fz.sh
       - name: Fuzz the code this PR changed
         env:
           BASE_REF: ${{ github.base_ref }}
