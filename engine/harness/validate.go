@@ -1,0 +1,231 @@
+package harness
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/keyorixhq/corobix/engine/target"
+)
+
+// PlantMarker is the panic text the planted-defect check injects.
+const PlantMarker = "crbx-fz-planted-defect"
+
+// GoEnv is the environment for every go command crbx-fz starts: two cores at
+// most, so a laptop stays usable.
+func GoEnv() []string {
+	return append(os.Environ(), "GOMAXPROCS=2", "GOFLAGS=-p=2", "GOTOOLCHAIN=local")
+}
+
+// RunGo runs the go tool in dir and returns combined output.
+func RunGo(dir string, timeout time.Duration, env []string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir = dir
+	cmd.Env = env
+	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		return string(out), fmt.Errorf("timed out after %s", timeout)
+	}
+	return string(out), err
+}
+
+var compileErr = regexp.MustCompile(`(?m)^(?:\./)?(\S*?(FuzzCrbx_\w+)_test\.go):(\d+):\d+: (.*)$`)
+
+// Validate checks every generated harness before it is trusted:
+//
+//  1. it compiles (a harness that does not is rejected with the compiler's
+//     message, never silently dropped);
+//  2. the seeds run through it without a failure;
+//  3. planted-defect check: a copy of the target function that panics on entry
+//     is swapped in with `go test -overlay`; the harness must then fail with
+//     that panic. If it does not, the harness never reaches the function, and a
+//     fuzzer pointed at it would report "nothing found" with no meaning.
+//
+// Statuses are written into the targets.
+func Validate(root string, targets []target.Target, logf func(string, ...interface{})) {
+	if logf == nil {
+		logf = func(string, ...interface{}) {}
+	}
+	byDir := map[string][]int{}
+	for i := range targets {
+		if targets[i].Status == StatusRejected {
+			continue
+		}
+		byDir[targets[i].HarnessDir] = append(byDir[targets[i].HarnessDir], i)
+	}
+	for dir, idxs := range byDir {
+		rel := "./" + filepath.ToSlash(dir)
+		compileLoop(root, rel, dir, targets, idxs, logf)
+		for _, i := range idxs {
+			t := &targets[i]
+			if t.Status == StatusRejected {
+				continue
+			}
+			smoke(root, rel, t, logf)
+			if t.Status == StatusRejected {
+				continue
+			}
+			plant(root, rel, t, logf)
+		}
+	}
+}
+
+func compileLoop(root, rel, dir string, ts []target.Target, idxs []int, logf func(string, ...interface{})) {
+	for attempt := 0; attempt <= len(idxs); attempt++ {
+		out, err := RunGo(root, 4*time.Minute, GoEnv(), "test", "-c", "-o", os.DevNull, rel)
+		if err == nil {
+			return
+		}
+		ms := compileErr.FindAllStringSubmatch(out, -1)
+		bad := map[string]string{}
+		for _, m := range ms {
+			if _, ok := bad[m[2]]; !ok {
+				bad[m[2]] = fmt.Sprintf("%s:%s: %s", m[2], m[3], m[4])
+			}
+		}
+		if len(bad) == 0 {
+			// Not attributable to one fuzz file: the whole package is unusable.
+			for _, i := range idxs {
+				ts[i].Status, ts[i].StatusNote = StatusRejected, "harness package does not compile: "+firstLines(out, 3)
+			}
+			return
+		}
+		for _, i := range idxs {
+			if msg, ok := bad[ts[i].FuzzFunc]; ok && ts[i].Status != StatusRejected {
+				ts[i].Status, ts[i].StatusNote = StatusRejected, "generated harness does not compile: "+msg
+				_ = os.Remove(filepath.Join(root, dir, ts[i].FuzzFunc+"_test.go"))
+				logf("rejected %s: %s", ts[i].ID, msg)
+			}
+		}
+	}
+}
+
+func smoke(root, rel string, t *target.Target, logf func(string, ...interface{})) {
+	out, err := RunGo(root, 3*time.Minute, GoEnv(), "test", "-count=1", "-timeout=120s", "-run", "^"+t.FuzzFunc+"$", rel)
+	if err == nil {
+		t.Status = StatusUnchecked // upgraded by plant()
+		return
+	}
+	t.Status = StatusSeedCrash
+	t.StatusNote = "a starting input already fails: " + firstLines(failureText(out), 2)
+	logf("%s: seed already fails", t.ID)
+}
+
+// failureText picks the informative part of go test output.
+func failureText(out string) string {
+	for _, k := range []string{"panic:", "crbx-fz:", "fatal error:", "--- FAIL"} {
+		if i := strings.Index(out, k); i >= 0 {
+			return out[i:]
+		}
+	}
+	return out
+}
+
+func plant(root, rel string, t *target.Target, logf func(string, ...interface{})) {
+	fn, recv := t.Name, t.Recv
+	if t.Pair != nil {
+		fn, recv = t.Pair.Dec, ""
+	}
+	file, src, err := plantedSource(t.PkgDir, fn, recv)
+	if err != nil {
+		if t.Status == StatusUnchecked {
+			t.StatusNote = "planted-defect check not applied: " + err.Error()
+		}
+		return
+	}
+	tmp, err := os.MkdirTemp("", "crbx-fz-plant")
+	if err != nil {
+		return
+	}
+	defer os.RemoveAll(tmp)
+	repl := filepath.Join(tmp, filepath.Base(file))
+	if err := os.WriteFile(repl, []byte(src), 0o644); err != nil {
+		return
+	}
+	ov := filepath.Join(tmp, "overlay.json")
+	b, _ := json.Marshal(map[string]map[string]string{"Replace": {file: repl}})
+	_ = os.WriteFile(ov, b, 0o644)
+	out, err := RunGo(root, 3*time.Minute, GoEnv(), "test", "-count=1", "-timeout=120s", "-overlay="+ov, "-run", "^"+t.FuzzFunc+"$", rel)
+	switch {
+	case err != nil && strings.Contains(out, PlantMarker):
+		if t.Status == StatusSeedCrash {
+			return // stays seed-crash: the harness works, the function already fails
+		}
+		t.Status, t.StatusNote = StatusValidated, ""
+	case t.Status == StatusSeedCrash:
+		return
+	default:
+		t.Status = StatusRejected
+		t.StatusNote = "the harness never reached the function: a planted panic inside it was not seen"
+		logf("rejected %s: planted defect not seen", t.ID)
+	}
+}
+
+// plantedSource returns the file declaring the function and its source with a
+// panic as the first statement of the body.
+func plantedSource(pkgDir, name, recv string) (string, string, error) {
+	files, _ := filepath.Glob(filepath.Join(pkgDir, "*.go"))
+	fset := token.NewFileSet()
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		af, err := parser.ParseFile(fset, f, src, 0)
+		if err != nil {
+			continue
+		}
+		for _, d := range af.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Name.Name != name || fd.Body == nil || recvOf(fd) != recv {
+				continue
+			}
+			off := fset.Position(fd.Body.Lbrace).Offset
+			out := string(src[:off+1]) + fmt.Sprintf("panic(%q);", PlantMarker) + string(src[off+1:])
+			if r, err := filepath.EvalSymlinks(f); err == nil {
+				f = r // the overlay key must be the path the go command sees
+			}
+			return f, out, nil
+		}
+	}
+	return "", "", fmt.Errorf("could not find the source of %s to plant a defect in", name)
+}
+
+func recvOf(fd *ast.FuncDecl) string {
+	if fd.Recv == nil || len(fd.Recv.List) == 0 {
+		return ""
+	}
+	e := fd.Recv.List[0].Type
+	if s, ok := e.(*ast.StarExpr); ok {
+		e = s.X
+	}
+	if ix, ok := e.(*ast.IndexExpr); ok {
+		e = ix.X
+	}
+	if id, ok := e.(*ast.Ident); ok {
+		return id.Name
+	}
+	return ""
+}
+
+func firstLines(s string, n int) string {
+	ls := strings.Split(strings.TrimSpace(s), "\n")
+	if len(ls) > n {
+		ls = ls[:n]
+	}
+	return strings.Join(ls, " | ")
+}

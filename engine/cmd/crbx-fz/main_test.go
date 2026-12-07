@@ -69,3 +69,36 @@ func TestUsageAndUnknown(t *testing.T) {
 		t.Errorf("version: rc=%d %q", rc, out.String())
 	}
 }
+
+func TestHarnessValidatesAndWritesOnlyUnderWorkDir(t *testing.T) {
+	dir := tempModule(t)
+	var out, errb bytes.Buffer
+	rc := run([]string{"harness", "--json", dir}, &out, &errb)
+	if rc != 0 {
+		t.Fatalf("rc=%d stderr=%s out=%s", rc, errb.String(), out.String())
+	}
+	var ts []struct {
+		ID, Status string
+	}
+	if err := json.Unmarshal(out.Bytes(), &ts); err != nil {
+		t.Fatalf("not JSON: %v\n%s", err, out.String())
+	}
+	found := false
+	for _, x := range ts {
+		if strings.HasSuffix(x.ID, "Parse") {
+			found = true
+			if x.Status != "validated" {
+				t.Errorf("Parse status %q, want validated", x.Status)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("Parse not among targets: %s", out.String())
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if e.Name() != "go.mod" && e.Name() != "lib" && e.Name() != ".crbx-fz" {
+			t.Errorf("harness wrote %q outside .crbx-fz", e.Name())
+		}
+	}
+}

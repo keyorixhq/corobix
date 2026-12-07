@@ -13,21 +13,22 @@ Origin: the discovery and harness ideas of the earlier `sagax-fuzz` prototype
 (its pre-registered success rule was not met on the first run; see
 `bench/recall/` for the benchmark we keep).
 
-## Stages (this PR: discover)
+## Stages
 
 | stage | state |
 |---|---|
 | `crbx-fz discover` | here: ranked list of functions to fuzz, each with its reasons; near misses with the reason they cannot be driven |
-| harness generation, validation (compile, seeds clean, planted-defect red proof) | next PR |
+| `crbx-fz harness` | here: writes fuzz harnesses under `DIR/.crbx-fz/harness` (run it on a throwaway checkout, they must live in the module to reach internal packages) and checks each one: it compiles, its seeds run clean, and a planted panic in the target (swapped in with `go test -overlay`) is seen. Status per target: validated, seed-crash, unchecked, rejected (with the reason, never a silent skip). Exit 1 if any harness was rejected |
 | selftest on planted bugs, oracles, classify | later PRs |
 
 ```sh
 cd engine && go run ./cmd/crbx-fz discover --max 20 /path/to/module
 cd engine && go run ./cmd/crbx-fz discover --json /path/to/module
+cd engine && go run ./cmd/crbx-fz harness --max 10 /path/to/throwaway-checkout
 ```
 
 `discover` is deterministic: go/packages and go/types, a list of signature
 classes, a ranking where every point has a one-line reason. It never runs the
 code it reads.
 
-Gate: `scripts/check.sh` runs `go vet` and `go test` here.
+Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves into `scripts/check.sh` with the public move.

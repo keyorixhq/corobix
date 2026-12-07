@@ -6,6 +6,10 @@
 //	crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
 //	    list the exported functions worth fuzzing, ranked, each with its reasons
 //	    and the near misses crbx-fz cannot drive (with the reason)
+//	crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
+//	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
+//	    throwaway checkout) and check each one: it compiles, its seeds run clean,
+//	    and a planted panic in the target function is seen (red proof)
 package main
 
 import (
@@ -18,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/keyorixhq/corobix/engine/discover"
+	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/target"
 )
 
@@ -28,6 +33,8 @@ const usage = `crbx-fz %s: stage tools of the corobix fuzzing engine
 usage:
   crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
                     list functions worth fuzzing, ranked, with reasons
+  crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
+                    write fuzz harnesses under DIR/.crbx-fz/harness and check them
   crbx-fz version
 `
 
@@ -41,6 +48,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "discover":
 		return cmdDiscover(args[1:], stdout, stderr)
+	case "harness":
+		return cmdHarness(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
@@ -117,6 +126,67 @@ func cmdDiscover(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "\nnot driven (%d):\n", len(res.Near))
 		for _, t := range res.Near {
 			fmt.Fprintf(stdout, "  %-40s %s\n", t.DisplayName(), t.Skipped)
+		}
+	}
+	return 0
+}
+
+func cmdHarness(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("harness", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	max := fs.Int("max", 20, "harness at most this many targets (0 = all)")
+	seeds := fs.Int("seeds", 0, "starting inputs to collect from the package tests (0 = default)")
+	noValidate := fs.Bool("no-validate", false, "only write the harnesses, do not compile or run them")
+	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
+	asJSON := fs.Bool("json", false, "machine-readable output")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	dir := "."
+	if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "crbx-fz harness: at most one DIR")
+		return 2
+	}
+	if fs.NArg() == 1 {
+		dir = fs.Arg(0)
+	}
+	root, err := filepath.Abs(dir)
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz harness:", err)
+		return 2
+	}
+	var ex []string
+	if *exclude != "" {
+		ex = strings.Split(*exclude, ",")
+	}
+	res, err := discover.Scan(discover.Options{Root: root, Exclude: ex, Max: *max})
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz harness:", err)
+		return 2
+	}
+	if err := harness.Generate(root, res.Targets, harness.Options{Seeds: *seeds}); err != nil {
+		fmt.Fprintln(stderr, "crbx-fz harness:", err)
+		return 2
+	}
+	if !*noValidate {
+		harness.Validate(root, res.Targets, func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) })
+	}
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(res.Targets); err != nil {
+			fmt.Fprintln(stderr, "crbx-fz harness:", err)
+			return 2
+		}
+	} else {
+		for _, t := range res.Targets {
+			fmt.Fprintf(stdout, "%-12s %-40s %s\n", t.Status, t.DisplayName(), t.StatusNote)
+		}
+	}
+	// exit 1 when a harness was rejected: a silent skip would hide a target that cannot be fuzzed
+	for _, t := range res.Targets {
+		if t.Status == harness.StatusRejected {
+			return 1
 		}
 	}
 	return 0
