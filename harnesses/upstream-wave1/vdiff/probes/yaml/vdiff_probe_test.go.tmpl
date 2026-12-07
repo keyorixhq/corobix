@@ -1,0 +1,54 @@
+package PKGNAME
+
+import (
+	"fmt"
+	"strings"
+
+	oasyaml "github.com/oasdiff/yaml"
+	oasyaml3 "github.com/oasdiff/yaml3"
+	goyaml "go.yaml.in/yaml/v3"
+	gopkgyaml "gopkg.in/yaml.v3"
+)
+
+// vdProbe: one component per parser, "<name>=ok|err|panic", joined by ",".
+// The output digest is the normalised decoded value (harness norm()).
+func vdProbe(fn string, args []any) (string, string) {
+	data, ok := args[0].([]byte)
+	if !ok {
+		return "unparsed", ""
+	}
+	if len(data) > maxInput {
+		return "skip", ""
+	}
+	libs := []struct {
+		name string
+		f    func() (any, error)
+	}{
+		{"gopkg", func() (any, error) { var v any; err := gopkgyaml.Unmarshal(data, &v); return v, err }},
+		{"goyaml", func() (any, error) { var v any; err := goyaml.Unmarshal(data, &v); return v, err }},
+		{"oas3", func() (any, error) { var v any; err := oasyaml3.Unmarshal(data, &v); return v, err }},
+		{"oas", func() (any, error) {
+			var v any
+			_, err := oasyaml.Unmarshal(data, &v, oasyaml.DecodeOpts{DisableTimestamps: true})
+			return v, err
+		}},
+	}
+	var words, outs []string
+	for _, l := range libs {
+		w, o := func() (w, o string) {
+			defer func() {
+				if r := recover(); r != nil {
+					w, o = "panic", fmt.Sprintf("%T", r)
+				}
+			}()
+			v, err := l.f()
+			if err != nil {
+				return "err", ""
+			}
+			return "ok", fmt.Sprintf("%#v", norm(v))
+		}()
+		words = append(words, l.name+"="+w)
+		outs = append(outs, o)
+	}
+	return strings.Join(words, ","), strings.Join(outs, "\x00")
+}

@@ -1,0 +1,79 @@
+package PKGNAME
+
+import (
+	"encoding/json"
+	"fmt"
+
+	gjs "github.com/google/jsonschema-go/jsonschema"
+)
+
+// vdProbe: schema and instance for the two single-library targets. The
+// differential target (one generator byte string) is not replayed. The google
+// side keeps the harness' ref-loop pre-check, because a ref cycle is a fatal
+// stack overflow that cannot be recovered; both builds skip the same inputs.
+func vdProbe(fn string, args []any) (string, string) {
+	if fn == "FuzzJSONSchemaDifferential" || len(args) != 2 {
+		return "skip", ""
+	}
+	schema, ok1 := args[0].([]byte)
+	inst, ok2 := args[1].([]byte)
+	if !ok1 || !ok2 {
+		return "unparsed", ""
+	}
+	if len(schema)+len(inst) > maxInput {
+		return "skip", ""
+	}
+	one := func(f func() (bool, bool, bool)) (w, o string) {
+		defer func() {
+			if r := recover(); r != nil {
+				w, o = "panic", fmt.Sprintf("%T", r)
+			}
+		}()
+		c, v, ok := f()
+		switch {
+		case !c:
+			return "reject-schema", ""
+		case !ok:
+			return "reject-instance", ""
+		case v:
+			return "valid", ""
+		}
+		return "invalid", ""
+	}
+	sw, so := one(func() (bool, bool, bool) { return santhoshVerdict(schema, inst) })
+	gw, go_, gd := "skip", "", ""
+	if googleAllowed(schema) {
+		gw, go_ = one(func() (bool, bool, bool) { return googleVerdict(schema, inst, true) })
+		gd = googleAfterDefaults(schema, inst)
+	}
+	return "santhosh=" + sw + ",google=" + gw, so + "\x00" + go_ + "\x00" + gd
+}
+
+// googleAfterDefaults is what the verdict hides: the instance after
+// ApplyDefaults (the MCP SDK path), so a change in default handling shows up.
+func googleAfterDefaults(schema, instance []byte) (out string) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = fmt.Sprintf("panic:%T", r)
+		}
+	}()
+	var s gjs.Schema
+	if json.Unmarshal(schema, &s) != nil {
+		return ""
+	}
+	rs, err := s.Resolve(&gjs.ResolveOptions{ValidateDefaults: true})
+	if err != nil {
+		return ""
+	}
+	var inst any
+	if json.Unmarshal(instance, &inst) != nil {
+		return ""
+	}
+	m, ok := inst.(map[string]any)
+	if !ok {
+		return ""
+	}
+	aerr := rs.ApplyDefaults(&m)
+	b, _ := json.Marshal(m)
+	return fmt.Sprintf("%v|%s", aerr != nil, b)
+}

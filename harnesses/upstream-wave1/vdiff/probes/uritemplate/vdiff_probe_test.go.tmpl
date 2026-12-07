@@ -1,0 +1,27 @@
+package PKGNAME
+
+import "fmt"
+
+// vdProbe: template, value, uri strings, through the harness' run() (which
+// keeps its Match cost waivers, so the replay cannot run away). Digest: the
+// expansion and the oracle booleans.
+func vdProbe(fn string, args []any) (string, string) {
+	if len(args) != 3 {
+		return "unparsed", ""
+	}
+	tmpl, ok1 := args[0].(string)
+	val, ok2 := args[1].(string)
+	uri, ok3 := args[2].(string)
+	if !ok1 || !ok2 || !ok3 {
+		return "unparsed", ""
+	}
+	if len(tmpl) > 4096 || len(val) > 256 || len(uri) > 1024 {
+		return "skip", ""
+	}
+	o, ok := run(tmpl, val, uri)
+	if !ok {
+		return "reject-template", ""
+	}
+	return "accept", fmt.Sprintf("%q|%v|%v|%v|%v|%v|%v", o.expanded, o.expandErr != nil,
+		o.selfRegexp, o.selfMatch, o.reMatch, o.vmMatch, o.reEmpty)
+}

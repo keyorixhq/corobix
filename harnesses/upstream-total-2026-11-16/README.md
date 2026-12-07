@@ -1,0 +1,5 @@
+# Total-fuzzing library harnesses, session of 2026-11-16 (recovered 2026-11-20)
+
+Fuzz targets written by four unattended pve01 sessions: cb1 (fxamacker/cbor/v2), js1 (santhosh-tekuri/jsonschema/v6), yg1 (go.yaml.in/yaml/v4), p7t (digitorus/pkcs7 in p7t/, digitorus/timestamp in tsd/). The clones on pve01 were deleted on 2026-11-18; this code was rebuilt from the Write and Edit calls in the session transcripts (`/root/.claude/projects/-mnt-data-wave4-<name>/`). Edits made through shell commands (sed) are not captured, so a file can differ slightly from the committed original. Files named zz*, zprobe*, hunt*, watch* and timeseed* are scratch probes from the sessions.
+
+Each file belongs in the root of the library's repository (package name as in the file). cb1 is the only session that finished: its fuzz_test.go holds 9 targets and 1 bounded-work test. Findings are in the project doc `claude/2026-11-20-total-fuzzing-yg1-p7t-cb1-js1-recovered-results.md`. The cb1 inputs that trigger the duplicate-key and nondeterminism defect (KFZ-2026-153) may appear as seeds here: this repository is private; do not copy them into a public tree.
