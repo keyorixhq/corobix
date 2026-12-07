@@ -35,6 +35,7 @@ var Expected = []struct{ Target, Class string }{
 	{"planted.Reserve", triage.ClassAlloc},
 	{"planted.Spin", triage.ClassTimeout},
 	{"planted.Join", triage.ClassSuperlinear},
+	{"planted.Pairs", triage.ClassSuperlinear},
 	{"planted.RoundTrip(Decode,Encode)", triage.ClassMismatch},
 }
 

@@ -26,6 +26,12 @@ import (
 //go:embed guard.go.txt
 var guardSource string
 
+//go:embed guard_cpu_unix.go.txt
+var guardCPUUnix string
+
+//go:embed guard_cpu_other.go.txt
+var guardCPUOther string
+
 // Statuses of a target's harness.
 const (
 	StatusValidated = "validated"  // compiles, seeds run, a planted panic is seen
@@ -84,6 +90,12 @@ func Generate(root string, targets []target.Target, opt Options) error {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_guard_test.go"), []byte(guardSource), 0o644); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_test.go"), []byte(guardCPUUnix), 0o644); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_other_test.go"), []byte(guardCPUOther), 0o644); err != nil {
 			return err
 		}
 		first := targets[idxs[0]]

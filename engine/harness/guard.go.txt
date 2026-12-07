@@ -9,9 +9,12 @@
 //     (otherwise the fuzzer just hangs or the OS kills it with no report);
 //   - bounded allocation per call;
 //   - a superlinear-cost check: on a sample of inputs the call is repeated on
-//     the input repeated k, 2k and 4k times; if allocation more than triples on
-//     a doubling the cost grows faster than linearly (deterministic counters,
-//     never wall time);
+//     the input repeated k, 2k and 4k times. Allocation is read from the
+//     runtime's deterministic counters; if it more than triples on a doubling
+//     the cost grows faster than linearly. CPU time (never wall time: it
+//     inflates with load) is checked the same way when the largest variant is
+//     expensive enough to measure, by the slope of a log-log fit, as
+//     Keyorix's boundedwork oracle does;
 //   - a stack limit low enough that runaway recursion fails in milliseconds.
 package crbxfzharness
 
@@ -155,22 +158,29 @@ func crbxfzCost(t *testing.T, label string, data []byte, fn func([]byte)) {
 		return
 	}
 	type pt struct {
-		k        int
-		bytes    uint64
-		mallocs  uint64
+		k       int
+		bytes   uint64
+		mallocs uint64
+		cpu     int64 // CPU nanoseconds, 0 when the clock is not available
 	}
 	var pts []pt
 	run := func(k int) pt {
 		in := bytes.Repeat(data, k)
 		atomic.StoreInt64(&crbxfzStart, time.Now().UnixNano())
 		b0, o0 := crbxfzExact()
+		c0, cok0 := crbxfzCPUNanos()
 		func() {
 			defer func() { _ = recover() }() // errors/panics on the scaled input are not this oracle's business
 			fn(in)
 		}()
+		c1, cok1 := crbxfzCPUNanos()
 		b1, o1 := crbxfzExact()
 		atomic.StoreInt64(&crbxfzStart, 0)
-		return pt{k, b1 - b0, o1 - o0}
+		cpu := int64(0)
+		if cok0 && cok1 && c1 > c0 {
+			cpu = c1 - c0
+		}
+		return pt{k, b1 - b0, o1 - o0, cpu}
 	}
 	run(m) // warm-up: one-time costs (regexp caches, pools) must not count
 	for _, k := range []int{m, 2 * m, 4 * m} {
@@ -178,8 +188,12 @@ func crbxfzCost(t *testing.T, label string, data []byte, fn func([]byte)) {
 		// allocate too, and noise only ever adds.
 		best := run(k)
 		for i := 0; i < 2; i++ {
-			if p := run(k); p.bytes < best.bytes {
-				best = p
+			p := run(k)
+			if p.bytes < best.bytes {
+				best.bytes, best.mallocs = p.bytes, p.mallocs
+			}
+			if p.cpu > 0 && (best.cpu == 0 || p.cpu < best.cpu) {
+				best.cpu = p.cpu // best of three: contention only ever adds time
 			}
 		}
 		pts = append(pts, best)
@@ -199,6 +213,39 @@ func crbxfzCost(t *testing.T, label string, data []byte, fn func([]byte)) {
 			t.Fatalf("crbx-fz: SUPERLINEAR: %s: input x%d -> x%d allocation count grew x%.1f; linear would be x2, quadratic x4", label, a.k, b.k, rm)
 		}
 	}
+	// Time arm. Judged only when the largest variant costs at least 3 ms of CPU
+	// and the smallest at least 50 us (below that the clock is too coarse and a
+	// cheap call must never be able to fire); it needs the CPU clock.
+	last, first := pts[len(pts)-1], pts[0]
+	if last.cpu >= 3_000_000 && first.cpu >= 50_000 {
+		if mult := crbxfzDoubling(pts[0].k, pts[1].k, pts[2].k, first.cpu, pts[1].cpu, last.cpu); mult > 3.0 {
+			t.Fatalf("crbx-fz: SUPERLINEAR: %s: input x%d -> x%d (%d -> %d bytes) CPU time grew x%.1f per doubling; linear would be x2, quadratic x4", label, first.k, last.k, len(data)*first.k, len(data)*last.k, mult)
+		}
+	}
+}
+
+// crbxfzDoubling fits cost ~ size^p by least squares in log-log space over the
+// three measurements and returns 2^p, the factor by which cost grows when the
+// input doubles: about 2 for linear work, about 4 for quadratic.
+func crbxfzDoubling(k0, k1, k2 int, c0, c1, c2 int64) float64 {
+	xs := []float64{math.Log(float64(k0)), math.Log(float64(k1)), math.Log(float64(k2))}
+	ys := []float64{math.Log(float64(c0)), math.Log(float64(c1)), math.Log(float64(c2))}
+	var sx, sy, sxx, sxy float64
+	for i := range xs {
+		sx += xs[i]
+		sy += ys[i]
+		sxx += xs[i] * xs[i]
+		sxy += xs[i] * ys[i]
+	}
+	den := 3*sxx - sx*sx
+	if den == 0 {
+		return 1
+	}
+	p := (3*sxy - sx*sy) / den
+	if p < 0 {
+		p = 0
+	}
+	return math.Exp(p * math.Ln2)
 }
 
 // ---- input decoding -----------------------------------------------------------

@@ -71,3 +71,16 @@ func Decode(data []byte) (Rec, error) {
 func Encode(r Rec) []byte {
 	return []byte(r.Name + ":" + strconv.Itoa(r.N))
 }
+
+// Pairs counts equal bytes with a histogram: linear.
+func Pairs(b []byte) int {
+	var hist [256]int
+	for _, c := range b {
+		hist[c]++
+	}
+	n := 0
+	for _, h := range hist {
+		n += h * (h - 1) / 2
+	}
+	return n
+}
