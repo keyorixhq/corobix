@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/changed"
 	"github.com/keyorixhq/corobix/engine/discover"
 	"github.com/keyorixhq/corobix/engine/fuzzconf"
 	"github.com/keyorixhq/corobix/engine/harness"
@@ -44,6 +45,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	per := fs.Duration("time", 0, "fuzzing time per target (default: DEFAULT_FUZZTIME of --conf, else 20s)")
 	max := fs.Int("max", 10, "fuzz at most this many targets (0 = all)")
 	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
+	since := fs.String("since", "", "fuzz only functions in packages with Go files changed since this git ref (for a pull request: the base branch)")
 	only := fs.String("target", "", "fuzz only the target with this id (as shown by discover)")
 	conf := fs.String("conf", "", "a corobix fuzz.conf: MODULE_DIR and DEFAULT_FUZZTIME are read from it (never executed)")
 	sarifPath := fs.String("sarif", "", "write SARIF 2.1.0 results to this file (- for stdout)")
@@ -102,8 +104,8 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		ex = strings.Split(*exclude, ",")
 	}
 	limit := *max
-	if *only != "" {
-		limit = 0
+	if *only != "" || *since != "" {
+		limit = 0 // choose from every target, cap afterwards
 	}
 	res, err := discover.Scan(discover.Options{Root: root, Exclude: ex, Max: limit})
 	if err != nil {
@@ -121,6 +123,21 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		if len(targets) == 0 {
 			fmt.Fprintf(stderr, "crbx-fz quick: no target %q in %s\n", *only, res.Module)
 			return 2
+		}
+	}
+	if *since != "" {
+		files, err := changed.Files(root, *since)
+		if err != nil {
+			fmt.Fprintln(stderr, "crbx-fz quick:", err)
+			return 2
+		}
+		targets = changed.Filter(targets, files)
+		if *max > 0 && len(targets) > *max {
+			targets = targets[:*max]
+		}
+		if len(targets) == 0 {
+			fmt.Fprintf(stderr, "crbx-fz quick: no fuzz target in code changed since %s\n", *since)
+			return emptyQuick(*sarifPath, *asJSON, res.Module, stdout, stderr)
 		}
 	}
 	logf := func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) }
@@ -173,6 +190,23 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	}
 	if len(found) > 0 {
 		return 1
+	}
+	return 0
+}
+
+// emptyQuick reports a run with nothing to fuzz as a clean result: a pull
+// request that touches no fuzzable code must not fail, and its SARIF is valid.
+func emptyQuick(sarifPath string, asJSON bool, module string, stdout, stderr io.Writer) int {
+	if sarifPath != "" {
+		if err := writeSarif(sarifPath, stdout, sarif.Build(version, nil, "")); err != nil {
+			fmt.Fprintln(stderr, "crbx-fz quick:", err)
+			return 2
+		}
+	}
+	if asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(quickOut{Module: module, Findings: []quickFinder{}})
 	}
 	return 0
 }
