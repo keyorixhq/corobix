@@ -209,6 +209,8 @@ def check(recs):
             if not e and r.get("disposition") == "active" and not r.get("dates", {}).get("fixed") \
                     and any(p["state"] == "MERGED" for p in r["fix_prs"]):
                 warns.append(f"{fid}: a fix PR is MERGED but dates.fixed is not set (decide by hand)")
+        if "exemptions" in r:
+            errs += exemption_errors(fid, r["exemptions"])
         for opt_str in ("cwe", "fix_direction", "duplicate_check"):
             v = r.get(opt_str)
             if v is not None and not isinstance(v, str):
@@ -233,6 +235,32 @@ def link_errors(fid, links):
             errs.append(f"{at}.type must be one of {LINK_TYPES}")
         if not (isinstance(l.get("url"), str) and l["url"].startswith("https://")):
             errs.append(f"{at}.url must be a full https URL")
+    return errs
+
+
+def exemption_errors(fid, exs):
+    """exemptions: [{repo, path, symbol?, note?}]: places in OUR code (a harness skip, a waiver) that exist
+    only because of this defect and must go when it is fixed upstream. `fz.py progress` prints them when the
+    defect stops reproducing. The code should carry the record id (a comment) so a ratchet test can find it."""
+    if not isinstance(exs, list):
+        return [f"{fid}: exemptions must be a list"]
+    errs = []
+    for i, e in enumerate(exs):
+        at = f"{fid}: exemptions[{i}]"
+        if not isinstance(e, dict):
+            errs.append(f"{at} must be an object")
+            continue
+        extra = set(e) - {"repo", "path", "symbol", "note"}
+        if extra:
+            errs.append(f"{at} has unknown keys: {', '.join(sorted(extra))}")
+        if not isinstance(e.get("repo"), str) or not _REPO_NAME.fullmatch(e["repo"]):
+            errs.append(f"{at}.repo must be owner/name")
+        p = e.get("path")
+        if not isinstance(p, str) or not p or p.startswith("/") or ".." in p.split("/"):
+            errs.append(f"{at}.path must be a repo-relative path")
+        for k in ("symbol", "note"):
+            if k in e and not (isinstance(e[k], str) and e[k]):
+                errs.append(f"{at}.{k} must be a non-empty string if present")
     return errs
 
 
