@@ -6,6 +6,9 @@
 //	crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
 //	    list the exported functions worth fuzzing, ranked, each with its reasons
 //	    and the near misses crbx-fz cannot drive (with the reason)
+//	crbx-fz selftest [--time-per-target 15s] [--json]
+//	    run the checks on an embedded module with planted bugs and correct controls;
+//	    exit 1 if a planted bug is missed or a control is flagged
 //	crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
@@ -20,9 +23,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/keyorixhq/corobix/engine/discover"
 	"github.com/keyorixhq/corobix/engine/harness"
+	"github.com/keyorixhq/corobix/engine/selftest"
 	"github.com/keyorixhq/corobix/engine/target"
 )
 
@@ -33,6 +38,8 @@ const usage = `crbx-fz %s: stage tools of the corobix fuzzing engine
 usage:
   crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
                     list functions worth fuzzing, ranked, with reasons
+  crbx-fz selftest [--time-per-target 15s] [--json]
+                    prove the checks work: planted bugs must be found, correct code stay quiet
   crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
                     write fuzz harnesses under DIR/.crbx-fz/harness and check them
   crbx-fz version
@@ -48,6 +55,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "discover":
 		return cmdDiscover(args[1:], stdout, stderr)
+	case "selftest":
+		return cmdSelftest(args[1:], stdout, stderr)
 	case "harness":
 		return cmdHarness(args[1:], stdout, stderr)
 	case "version", "--version":
@@ -189,5 +198,33 @@ func cmdHarness(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
+	return 0
+}
+
+func cmdSelftest(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("selftest", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	per := fs.Duration("time-per-target", 15*time.Second, "fuzzing time per target")
+	asJSON := fs.Bool("json", false, "machine-readable output")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	fmt.Fprintln(stderr, "Checking the checks: planted bugs must be found, correct code must stay quiet.")
+	checks, err := selftest.Run(*per, func(f string, a ...interface{}) { fmt.Fprintf(stderr, "  "+f+"\n", a...) })
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz selftest:", err)
+		return 2
+	}
+	ok := selftest.Print(func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) }, checks)
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(checks)
+	}
+	if !ok {
+		fmt.Fprintln(stderr, "\nselftest FAILED: do not trust a clean result from this build.")
+		return 1
+	}
+	fmt.Fprintln(stderr, "\nselftest passed.")
 	return 0
 }

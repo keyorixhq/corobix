@@ -1,0 +1,10 @@
+package planted
+
+import "testing"
+
+func TestDecode(t *testing.T) {
+	r, err := Decode([]byte("pages:7"))
+	if err != nil || r.N != 7 {
+		t.Fatal(r, err)
+	}
+}

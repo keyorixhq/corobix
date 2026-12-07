@@ -1,0 +1,95 @@
+package triage
+
+import "testing"
+
+const sampleOut = `--- FAIL: FuzzCrbx_Header (0.00s)
+    --- FAIL: FuzzCrbx_Header/abc (0.00s)
+panic: runtime error: slice bounds out of range [:4] with capacity 1 [recovered, repanicked]
+
+goroutine 25 [running]:
+testing.tRunner.func1.2({0x1, 0x2})
+	/usr/local/go/src/testing/testing.go:1700 +0x1c
+example.com/sample.Header(...)
+	/work/p.go:36
+example.com/sample/.crbx-fz/harness/sample.FuzzCrbx_Header.func1.1({0x1?, 0x2?})
+	/work/.crbx-fz/harness/sample/FuzzCrbx_Header_test.go:21 +0x30
+`
+
+func TestClassify(t *testing.T) {
+	cases := map[string]string{
+		sampleOut: ClassPanicIndex,
+		"panic: runtime error: invalid memory address or nil pointer dereference": ClassPanicNil,
+		"panic: boom": ClassPanicOther,
+		"    x_test.go:16: crbx-fz: SUPERLINEAR: f: input x4 -> x8": ClassSuperlinear,
+		"crbx-fz: bounded-allocation: f allocated 900 MiB":          ClassAlloc,
+		"panic: crbx-fz: timeout: f was still running after 1s":     ClassTimeout,
+		"runtime: goroutine stack exceeds 1000000000-byte limit":    ClassStack,
+		"panic: crbx-fz: ORACLE-MISMATCH: round-trip: x":            ClassMismatch,
+		"all good": ClassUnknown,
+	}
+	for in, want := range cases {
+		if got := Classify(in); got != want {
+			t.Errorf("Classify(%.40q) = %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestFramesAndSignature(t *testing.T) {
+	own := Own(Frames(sampleOut), "example.com/sample")
+	if len(own) != 1 || own[0].Func != "example.com/sample.Header" || own[0].Line != 36 {
+		t.Fatalf("own frames = %+v", own)
+	}
+	if got := Signature(ClassPanicIndex, own); got != "panic-index:example.com/sample.Header" {
+		t.Fatalf("signature = %q", got)
+	}
+	if got := Signature(ClassTimeout, nil); got != "timeout:no-frames" {
+		t.Fatalf("signature without frames = %q", got)
+	}
+}
+
+func TestMessageStripsRecovered(t *testing.T) {
+	want := "runtime error: slice bounds out of range [:4] with capacity 1"
+	if got := Message(sampleOut); got != want {
+		t.Fatalf("Message = %q", got)
+	}
+}
+
+func TestParseCorpusFile(t *testing.T) {
+	b, err := ParseCorpusFile([]byte("go test fuzz v1\n[]byte(\"a\\x00\\xff\")\n"))
+	if err != nil || string(b) != "a\x00\xff" {
+		t.Fatalf("got %q, %v", b, err)
+	}
+	if _, err := ParseCorpusFile([]byte("nope")); err == nil {
+		t.Fatal("expected an error")
+	}
+}
+
+func TestRubric(t *testing.T) {
+	if r := Rubric(ClassPanicIndex, "p.Header", "index out of range", nil); r.Label != "DEFECT" {
+		t.Errorf("index panic rated %s", r.Label)
+	}
+	if r := Rubric(ClassPanicOther, "p.MustParse", "bad", nil); r.Label != "BY-DESIGN" {
+		t.Errorf("Must* panic rated %s", r.Label)
+	}
+	if r := Rubric(ClassTimeout, "p.F", "hang", nil); r.Label != "POSSIBLE VULNERABILITY" {
+		t.Errorf("timeout rated %s", r.Label)
+	}
+	if r := Rubric(ClassMismatch, "p.F", "x", nil); r.Label != "NEEDS HUMAN" {
+		t.Errorf("mismatch rated %s", r.Label)
+	}
+}
+
+func TestScrub(t *testing.T) {
+	if got := Scrub("at /work/mod/p.go:3", "/work/mod"); got != "at <module>/p.go:3" {
+		t.Fatalf("Scrub = %q", got)
+	}
+}
+
+func TestFramesOnlyFirstGoroutine(t *testing.T) {
+	out := sampleOut + "\ngoroutine 6 [sleep]:\ntime.Sleep(0x1)\n\t/go/time.go:3\nmain.main()\n\t/x/main.go:9\n"
+	for _, f := range Own(Frames(out), "m") {
+		if f.Func == "main.main" {
+			t.Fatalf("frame from another goroutine leaked in: %+v", f)
+		}
+	}
+}
