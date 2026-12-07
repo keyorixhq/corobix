@@ -34,6 +34,7 @@ type Result struct {
 	Targets  []target.Target // fuzzable, ranked, capped to Max
 	Overflow []target.Target // fuzzable but below the cap
 	Near     []target.Target // looked interesting but crbx-fz cannot drive them (Skipped says why)
+	Inv      []InvEntry      // every exported function and method with its disposition (see inventory.go)
 }
 
 // Scan loads the module and classifies every exported function and method.
@@ -61,7 +62,8 @@ func Scan(o Options) (*Result, error) {
 			continue
 		}
 		res.Packages++
-		ts, ns, nf := scanPackage(pkg, o.Root)
+		ts, ns, nf, iv := scanPackage(pkg, o.Root)
+		res.Inv = append(res.Inv, iv...)
 		res.Funcs += nf
 		all = append(all, ts...)
 		near = append(near, ns...)
@@ -101,7 +103,7 @@ var nameHints = []string{"parse", "decode", "unmarshal", "read", "load", "render
 
 // scanPackage classifies one package. It returns fuzzable targets, near
 // misses, and the number of exported funcs/methods looked at.
-func scanPackage(pkg *packages.Package, root string) (targets, near []target.Target, funcs int) {
+func scanPackage(pkg *packages.Package, root string) (targets, near []target.Target, funcs int, inv []InvEntry) {
 	cgo := false
 	for _, f := range pkg.CompiledGoFiles {
 		b := filepath.Base(f)
@@ -117,6 +119,10 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 		}
 	}
 	ctors := findCtors(pkg)
+	account := func(fd *ast.FuncDecl, status, reason, class string) {
+		pos := pkg.Fset.Position(fd.Pos())
+		inv = append(inv, InvEntry{ID: declID(pkg, fd), Pkg: pkg.PkgPath, Kind: declKind(fd), File: pos.Filename, Line: pos.Line, Status: status, Reason: reason, Class: class})
+	}
 
 	for _, file := range pkg.Syntax {
 		fname := pkg.Fset.Position(file.Pos()).Filename
@@ -125,15 +131,29 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 		}
 		for _, d := range file.Decls {
 			fd, ok := d.(*ast.FuncDecl)
-			if !ok || fd.Name == nil || !ast.IsExported(fd.Name.Name) || fd.Body == nil {
+			if !ok || fd.Name == nil || !ast.IsExported(fd.Name.Name) {
+				continue
+			}
+			if fd.Body == nil {
+				account(fd, StatusExcluded, "declared without a body (assembly or linkname)", "")
 				continue
 			}
 			obj, _ := pkg.TypesInfo.Defs[fd.Name].(*types.Func)
 			if obj == nil {
+				account(fd, StatusExcluded, "no type information for the declaration", "")
 				continue
 			}
 			sig, _ := obj.Type().(*types.Signature)
-			if sig == nil || sig.TypeParams().Len() > 0 || sig.Variadic() {
+			if sig == nil {
+				account(fd, StatusExcluded, "no signature in the type information", "")
+				continue
+			}
+			if sig.TypeParams().Len() > 0 {
+				account(fd, StatusNotFuzzable, "generic function: the harness generator cannot instantiate type parameters", "")
+				continue
+			}
+			if sig.Variadic() {
+				account(fd, StatusNotFuzzable, "variadic function: not driven by the harness generator", "")
 				continue
 			}
 			recvName, recvPtr, recvNamed := "", false, (*types.Named)(nil)
@@ -144,7 +164,12 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 					rt = p.Elem()
 				}
 				n, ok := rt.(*types.Named)
-				if !ok || n.Obj().Pkg() != pkg.Types || !ast.IsExported(n.Obj().Name()) || n.TypeParams().Len() > 0 {
+				if !ok || n.Obj().Pkg() != pkg.Types || !ast.IsExported(n.Obj().Name()) {
+					account(fd, StatusExcluded, "method of a type that is not exported or not declared in this package: not part of the public API", "")
+					continue
+				}
+				if n.TypeParams().Len() > 0 {
+					account(fd, StatusNotFuzzable, "method of a generic type: the harness generator cannot instantiate type parameters", "")
 					continue
 				}
 				recvNamed, recvName = n, n.Obj().Name()
@@ -177,6 +202,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				kinds = append(kinds, p.Kind)
 			}
 			if !okAll {
+				account(fd, StatusNotFuzzable, why, "")
 				if looksInteresting(t.Name) {
 					t.Skipped = why
 					near = append(near, t)
@@ -184,21 +210,29 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				continue
 			}
 			if !hasInput(t.Params) {
-				continue // scalar-only functions are not interesting enough to list
+				if recvName != "" {
+					account(fd, StatusNotFuzzable, "method with no input parameter: its input is the receiver's state, which needs a call chain (a constructor or Parse first); chains are not built yet", "stateful")
+				} else {
+					account(fd, StatusNotFuzzable, "no parameter that carries input (scalar-only or no parameters): not interesting enough to list", "")
+				}
+				continue
 			}
 			markPayload(t.Params)
 			if strings.HasPrefix(t.Name, "Must") {
 				t.Skipped = "panics on purpose when given bad input (the Must* convention); the non-Must version is the one to fuzz"
+				account(fd, StatusNotFuzzable, t.Skipped, classOf(t.Params))
 				near = append(near, t)
 				continue
 			}
 			if r := sideEffects(fd); r != "" {
 				t.Skipped = "skipped for safety: " + r
+				account(fd, StatusNotFuzzable, t.Skipped, classOf(t.Params))
 				near = append(near, t)
 				continue
 			}
 			if sideEffectName.MatchString(t.Name) {
 				t.Skipped = "skipped for safety: the name suggests it changes things outside the process"
+				account(fd, StatusNotFuzzable, t.Skipped, classOf(t.Params))
 				near = append(near, t)
 				continue
 			}
@@ -206,6 +240,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				c, why := ctorFor(recvNamed, ctors)
 				if why != "" {
 					t.Skipped = why
+					account(fd, StatusNotFuzzable, why, classOf(t.Params))
 					near = append(near, t)
 					continue
 				}
@@ -214,11 +249,12 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 
 			t.Class = classOf(t.Params)
 			t.Score, t.Reasons = rank(t, fd, kinds, netish, dataish, cgo)
+			account(fd, StatusFuzzable, "", t.Class)
 			targets = append(targets, t)
 		}
 	}
 	targets = append(targets, findPairs(pkg, root, cgo)...)
-	return targets, near, funcs
+	return targets, near, funcs, inv
 }
 
 func pkgDir(pkg *packages.Package, root string) string {
