@@ -76,11 +76,12 @@ holds() { "$@" || { echo "control failed: ${SC_WHY:-?}" >&3; echo "--- puller st
   no_pwned
   [ "$status" -ne 0 ]   # the bad line is reported
 }
-@test "shipped hosts file lists only the two vCD fuzz hosts" {
-  run grep -vE '^[[:space:]]*(#|$)' "$REPO/deploy/mac/crasher-pull.hosts"
-  [ "${#lines[@]}" -eq 2 ]
-  [[ "${lines[0]}" == vcd-keyorix-fuzz* ]]
-  [[ "${lines[1]}" == vcd-dashdiag-fuzz* ]]
+@test "shipped hosts file is a placeholder example, no real host names" {
+  # host-specific configs live outside the public repo since #68
+  [ ! -e "$REPO/deploy/mac/crasher-pull.hosts" ]
+  run grep -vE '^[[:space:]]*(#|$)' "$REPO/deploy/mac/crasher-pull.hosts.example"
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "${lines[0]}" == rig-a* ]]
 }
 
 @test "a pass that pulled something starts the processing step once, with no arguments" {
