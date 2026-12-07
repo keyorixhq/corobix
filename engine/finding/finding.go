@@ -42,6 +42,9 @@ type Record struct {
 	Evidence  string   `json:"evidence,omitempty"`
 	Repro     Repro    `json:"repro"`
 	Dates     Dates    `json:"dates"`
+	// Attribution is a proposal (fault and verdict) until a person confirms it;
+	// see attribution.go. Additive to crbx-fz.finding/v1.
+	Attribution Attribution `json:"attribution"`
 }
 
 // Source says which tool produced the record.
@@ -91,19 +94,20 @@ func New(f run.Finding, o Options) Record {
 		line = 1
 	}
 	return Record{
-		Schema:    Schema,
-		Title:     f.Target.DisplayName() + " " + triage.Describe(f.Class),
-		Module:    o.Module,
-		Class:     f.Class,
-		Severity:  "unrated",
-		Signature: sarif.Fingerprint(f.Signature),
-		Source:    Source{Tool: "crbx-fz", Version: o.Version, Target: f.Target.ID},
-		Triage:    Triage{Label: f.Rating.Label, Rule: f.Rating.Rule, Confidence: f.Rating.Confidence},
-		Location:  Location{File: filepath.ToSlash(file), Line: line},
-		Commit:    o.Commit,
-		Evidence:  f.RuntimeMessage(),
-		Repro:     Repro{Command: "crbx-fz quick --target '" + f.Target.ID + "' .", InputKept: false},
-		Dates:     Dates{Found: o.Now.UTC().Format("2006-01-02")},
+		Schema:      Schema,
+		Title:       f.Target.DisplayName() + " " + triage.Describe(f.Class),
+		Module:      o.Module,
+		Class:       f.Class,
+		Severity:    "unrated",
+		Signature:   sarif.Fingerprint(f.Signature),
+		Source:      Source{Tool: "crbx-fz", Version: o.Version, Target: f.Target.ID},
+		Triage:      Triage{Label: f.Rating.Label, Rule: f.Rating.Rule, Confidence: f.Rating.Confidence},
+		Location:    Location{File: filepath.ToSlash(file), Line: line},
+		Commit:      o.Commit,
+		Evidence:    f.RuntimeMessage(),
+		Repro:       Repro{Command: "crbx-fz quick --target '" + f.Target.ID + "' .", InputKept: false},
+		Dates:       Dates{Found: o.Now.UTC().Format("2006-01-02")},
+		Attribution: Propose(f),
 	}
 }
 
@@ -156,6 +160,9 @@ func Validate(r Record) error {
 	}
 	if r.Evidence != "" && r.Class != triage.ClassPanicIndex && r.Class != triage.ClassPanicNil {
 		bad("evidence is only allowed for Go runtime errors (panic-index, panic-nil), class is %q", r.Class)
+	}
+	if err := ValidateAttribution(r.Attribution); err != nil {
+		errs = append(errs, err.Error())
 	}
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
