@@ -72,6 +72,34 @@ def latest_version(work, module):
         return None
 
 
+def _core(v):
+    m = re.match(r"v(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(\+.*)?$", v or "")
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3))), (m.group(4) or "")[1:]
+
+
+def _pre_key(pre):
+    return [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in pre.split(".")]
+
+
+def newer_prerelease(work, module, latest):
+    """Newest tagged pre-release whose version core is above `latest` (`@latest` never returns one while a
+    stable release exists, so a fix that ships as v1.24.1-beta.1 is invisible to the release track)."""
+    rc, out, err = sh(["go", "list", "-m", "-versions", "-json", module], work)
+    try:
+        versions = json.loads(out).get("Versions") or []
+    except ValueError:
+        return None
+    base = _core(latest)
+    cands = []
+    for v in versions:
+        c = _core(v)
+        if c and c[1] and base and c[0] > base[0]:
+            cands.append((c[0], _pre_key(c[1]), v))
+    return max(cands, key=lambda t: (t[0], t[1]))[2] if cands else None
+
+
 def release_date(work, module, version):
     """Publication date (YYYY-MM-DD) of module@version as the proxy reports it, or None."""
     rc, out, err = sh(["go", "list", "-m", "-json", "%s@%s" % (module, version)], work)
@@ -138,7 +166,7 @@ def run_test(work, src_dir, p, tag):
     return "reproduced", cls + ("/" + sub if sub else ""), steps, []
 
 
-def check_gotest(p):
+def check_gotest(p, prerelease=False):
     work = tempfile.mkdtemp(prefix="fz-progress-")
     try:
         with open(os.path.join(work, "go.mod"), "w") as f:
@@ -173,6 +201,12 @@ def check_gotest(p):
         res["_matched"]["latest"] = lmatch
         if out == "reproduced":
             res.update(latest_result=STILL, note="control reproduced (%s); latest reproduced (%s)" % (cnote, lnote))
+            if prerelease:
+                pv = newer_prerelease(work, mod, lv)
+                pver, pdir = resolve(work, mod, pv) if pv else (None, None)
+                if pver:
+                    pout, pnote, _, _ = run_test(work, pdir, p, "prerelease")
+                    res["prerelease"] = {"version": pver, "result": pout}
         elif out == NOT_REPRO:
             res.update(latest_result=NOT_REPRO, note="control reproduced (%s); latest passes" % cnote)
         else:
@@ -201,6 +235,18 @@ def check_script(p):
     return res
 
 
+def exemption_hint(r):
+    """One line naming our own code that exists only because of this defect (record `exemptions`)."""
+    parts = ["%s %s%s" % (e["repo"], e["path"], ":" + e["symbol"] if e.get("symbol") else "")
+             for e in r.get("exemptions") or []]
+    return "remove the exemptions tagged %s: %s" % (r["id"], "; ".join(parts)) if parts else ""
+
+
+def wants_prerelease(r):
+    """Probe pre-releases only where a fix is known to be on its way: a merged fix PR, or exemptions waiting."""
+    return bool(r.get("exemptions")) or any(p.get("state") == "MERGED" for p in r.get("fix_prs") or [])
+
+
 def run(fz, a):
     if not a.id and not a.all:
         print("progress needs --id KFZ-... or --all")
@@ -219,7 +265,7 @@ def run(fz, a):
         if a.max_age_days is not None and ca and (fz.today() - fz.d(ca)).days < a.max_age_days:
             print("%s skipped (checked %s)" % (r["id"], ca))
             continue
-        res = check_script(p) if p["kind"] == "script" else check_gotest(p)
+        res = check_script(p) if p["kind"] == "script" else check_gotest(p, prerelease=wants_prerelease(r))
         res["checked_at"] = fz.today().isoformat()
         steps = res.pop("_steps", {})
         matched = res.pop("_matched", {})
@@ -243,8 +289,16 @@ def run(fz, a):
             msgs.append("ALERT %s: reproduced again at %s after dates.fixed=%s" % (r["id"], res.get("latest_version"), fixed))
             alerts += 1
         if lr == NOT_REPRO and not fixed:
-            msgs.append("%s: not reproduced at %s. Verify manually, then: fz.py set %s dates.fixed='\"%s\"' ; add a regression test"
-                        % (r["id"], res.get("latest_version"), r["id"], fz.today().isoformat()))
+            m = ("%s: not reproduced at %s. Verify manually, then: fz.py set %s dates.fixed='\"%s\"' ; add a regression test"
+                 % (r["id"], res.get("latest_version"), r["id"], fz.today().isoformat()))
+            hint = exemption_hint(r)
+            msgs.append(m + (" ; " + hint if hint else ""))
+        pre, was = res.get("prerelease"), (p.get("last") or {}).get("prerelease") or {}
+        if pre and pre["result"] == NOT_REPRO and lr == STILL and pre["version"] != was.get("version"):
+            hint = exemption_hint(r)
+            msgs.append("%s: not reproduced at pre-release %s (release %s still affected). The fix is shipping; wait for the stable "
+                        "release or bump to the pre-release%s" % (r["id"], pre["version"], res.get("latest_version"),
+                                                                    " ; then " + hint if hint else ""))
         for m in msgs:
             print(m)
             if a.apply and not a.no_notify:

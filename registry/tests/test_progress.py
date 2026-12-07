@@ -345,3 +345,75 @@ class PredatesFix(unittest.TestCase):
 
     def test_unknown_release_date_keeps_the_alert(self):
         self.assertFalse(fz_progress.predates_fix({}, "2026-11-10"))
+
+
+class PreReleaseProbe(ProgressBase):
+    # the fix ships first as a pre-release; @latest keeps pointing at the buggy stable release
+    versions = {"v1.0.0": BUGGY, "v1.0.1": BUGGY, "v1.1.0-beta.1": FIXED, "v1.1.0-beta.2": FIXED}
+
+    def test_latest_ignores_prerelease_but_probe_finds_it(self):
+        res = fz_progress.check_gotest(self.prog("v1.0.0"))
+        self.assertEqual((res["latest_version"], res["latest_result"]), ("v1.0.1", "still present"))
+        self.assertNotIn("prerelease", res)
+        res = fz_progress.check_gotest(self.prog("v1.0.0"), prerelease=True)
+        self.assertEqual(res["latest_result"], "still present")
+        self.assertEqual(res["prerelease"], {"version": "v1.1.0-beta.2", "result": "not reproduced"})
+
+    def _record(self, **extra):
+        rec = {"id": "KFZ-2026-001", "title": "t", "module": MOD, "scope": "upstream", "class": "c",
+               "severity": "unrated", "disposition": "active", "dates": {"found": "2026-01-01"},
+               "progression": self.prog("v1.0.0")}
+        rec.update(extra)
+        self.repo.add_record(rec)
+
+    def test_cli_message_names_exemptions_once(self):
+        ex = [{"repo": "keyorixhq/keyorix", "path": "fuzz/hostile/azcore.go", "symbol": "KnownNested"}]
+        self._record(exemptions=ex)
+        self.assertEqual(self.repo.fz("check")[0], 0)
+        rc, out = self.repo.fz("progress", "--id", "KFZ-2026-001", "--apply", "--no-notify", **self.genv)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("pre-release v1.1.0-beta.2", out)
+        self.assertIn("keyorixhq/keyorix fuzz/hostile/azcore.go:KnownNested", out)
+        last = self.repo.records()["KFZ-2026-001"]["progression"]["last"]
+        self.assertEqual(last["prerelease"]["version"], "v1.1.0-beta.2")
+        # same pre-release again: no second message
+        rc, out = self.repo.fz("progress", "--id", "KFZ-2026-001", "--apply", "--no-notify", **self.genv)
+        self.assertNotIn("pre-release", out)
+
+    def test_no_probe_without_fix_pr_or_exemptions(self):
+        self._record()
+        rc, out = self.repo.fz("progress", "--id", "KFZ-2026-001", "--apply", "--no-notify", **self.genv)
+        self.assertNotIn("pre-release", out)
+        self.assertNotIn("prerelease", self.repo.records()["KFZ-2026-001"]["progression"]["last"])
+
+
+class NotReproducedNamesExemptions(ProgressBase):
+    versions = {"v1.0.0": BUGGY, "v1.1.0": FIXED}
+
+    def test_hint_on_first_detection(self):
+        rec = {"id": "KFZ-2026-001", "title": "t", "module": MOD, "scope": "upstream", "class": "c",
+               "severity": "unrated", "disposition": "active", "dates": {"found": "2026-01-01"},
+               "progression": self.prog("v1.0.0"),
+               "exemptions": [{"repo": "keyorixhq/keyorix", "path": "a/b.go"}]}
+        self.repo.add_record(rec)
+        rc, out = self.repo.fz("progress", "--id", "KFZ-2026-001", **self.genv)
+        self.assertIn("remove the exemptions tagged KFZ-2026-001: keyorixhq/keyorix a/b.go", out)
+
+
+class PreReleaseUnits(unittest.TestCase):
+    def test_core(self):
+        self.assertEqual(fz_progress._core("v1.24.1-beta.1"), ((1, 24, 1), "beta.1"))
+        self.assertEqual(fz_progress._core("v1.24.0"), ((1, 24, 0), ""))
+        self.assertIsNone(fz_progress._core("main"))
+
+
+class ExemptionValidation(unittest.TestCase):
+    def test_errors(self):
+        import fz
+        ok = [{"repo": "o/r", "path": "a/b.go", "symbol": "S", "note": "n"}]
+        self.assertEqual(fz.exemption_errors("X", ok), [])
+        self.assertTrue(fz.exemption_errors("X", [{"repo": "o", "path": "a"}]))
+        self.assertTrue(fz.exemption_errors("X", [{"repo": "o/r", "path": "/etc/x"}]))
+        self.assertTrue(fz.exemption_errors("X", [{"repo": "o/r", "path": "../x"}]))
+        self.assertTrue(fz.exemption_errors("X", [{"repo": "o/r", "path": "a", "extra": 1}]))
+        self.assertTrue(fz.exemption_errors("X", "nope"))
