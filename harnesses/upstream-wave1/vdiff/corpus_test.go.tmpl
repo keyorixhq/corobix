@@ -1,0 +1,164 @@
+package PKGNAME
+
+// Version-differential replayer (copied into a throw-away build by vdiff.py;
+// PKGNAME is replaced by the harness package name). It never fuzzes: it feeds
+// saved corpus files to vdProbe, which each harness supplies in
+// vdiff/probes/<harness>/, and writes one digest line per input:
+//
+//	<id>\t<Func>\t<word>\t<hash of normalised output>
+//
+// id = first 12 hex of sha256 of the corpus file. Input bytes are never
+// written. A probe that dies with a fatal runtime error (stack overflow) is
+// recorded by the driver from the .cur marker.
+
+import (
+	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func vdParseCorpus(b []byte) ([]any, error) {
+	lines := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
+	if len(lines) == 0 || lines[0] != "go test fuzz v1" {
+		return nil, fmt.Errorf("not a go test fuzz v1 file")
+	}
+	var args []any
+	for _, l := range lines[1:] {
+		e, err := parser.ParseExpr(l)
+		if err != nil {
+			return nil, err
+		}
+		c, ok := e.(*ast.CallExpr)
+		if !ok || len(c.Args) != 1 {
+			return nil, fmt.Errorf("unsupported corpus line")
+		}
+		lit, ok := c.Args[0].(*ast.BasicLit)
+		if !ok {
+			if id, isID := c.Args[0].(*ast.Ident); isID && (id.Name == "true" || id.Name == "false") {
+				args = append(args, id.Name == "true")
+				continue
+			}
+			return nil, fmt.Errorf("unsupported corpus argument")
+		}
+		var typ string
+		switch f := c.Fun.(type) {
+		case *ast.Ident:
+			typ = f.Name
+		case *ast.ArrayType:
+			typ = "[]byte"
+		default:
+			return nil, fmt.Errorf("unsupported corpus type")
+		}
+		switch lit.Kind {
+		case token.STRING:
+			s, err := strconv.Unquote(lit.Value)
+			if err != nil {
+				return nil, err
+			}
+			if typ == "[]byte" {
+				args = append(args, []byte(s))
+			} else {
+				args = append(args, s)
+			}
+		case token.INT:
+			n, err := strconv.ParseInt(lit.Value, 0, 64)
+			if err != nil {
+				return nil, err
+			}
+			args = append(args, int(n))
+		case token.CHAR:
+			r, _, _, err := strconv.UnquoteChar(lit.Value[1:len(lit.Value)-1], '\'')
+			if err != nil {
+				return nil, err
+			}
+			args = append(args, byte(r))
+		default:
+			return nil, fmt.Errorf("unsupported corpus literal")
+		}
+	}
+	return args, nil
+}
+
+func vdSafeProbe(fn string, args []any) (word, out string) {
+	type res struct{ w, o string }
+	ch := make(chan res, 1)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				ch <- res{"panic", fmt.Sprintf("%T", r)}
+			}
+		}()
+		w, o := vdProbe(fn, args)
+		ch <- res{w, o}
+	}()
+	select {
+	case r := <-ch:
+		return r.w, r.o
+	case <-time.After(10 * time.Second):
+		return "timeout", ""
+	}
+}
+
+func TestVDiffReplay(t *testing.T) {
+	outPath, listPath := os.Getenv("VDIFF_OUT"), os.Getenv("VDIFF_LIST")
+	if outPath == "" || listPath == "" {
+		t.Skip("VDIFF_OUT / VDIFF_LIST not set")
+	}
+	done := map[string]bool{}
+	if b, err := os.ReadFile(outPath); err == nil {
+		for _, l := range strings.Split(string(b), "\n") {
+			if f := strings.SplitN(l, "\t", 3); len(f) >= 2 {
+				done[f[0]+"\t"+f[1]] = true
+			}
+		}
+	}
+	out, err := os.OpenFile(outPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	lf, err := os.Open(listPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lf.Close()
+	sc := bufio.NewScanner(lf)
+	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	for sc.Scan() {
+		f := strings.SplitN(sc.Text(), "\t", 2)
+		if len(f) != 2 {
+			continue
+		}
+		fn, path := f[0], f[1]
+		b, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		sum := sha256.Sum256(b)
+		id := hex.EncodeToString(sum[:])[:12]
+		if done[id+"\t"+fn] {
+			continue
+		}
+		_ = os.WriteFile(outPath+".cur", []byte(id+"\t"+fn), 0o600)
+		args, perr := vdParseCorpus(b)
+		var word, o string
+		if perr != nil {
+			word = "unparsed"
+		} else {
+			word, o = vdSafeProbe(fn, args)
+		}
+		h := sha256.Sum256([]byte(o))
+		fmt.Fprintf(out, "%s\t%s\t%s\t%s\n", id, fn, word, hex.EncodeToString(h[:])[:12])
+		_ = out.Sync()
+	}
+	_ = os.Remove(outPath + ".cur")
+}

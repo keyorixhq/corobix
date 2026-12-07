@@ -1,0 +1,3400 @@
+openapi: 3.0.3
+info:
+  title: Keyorix API
+  version: 1.0.0
+  description: |
+    Keyorix is a self-hostable secrets manager with scoped RBAC, audit logging,
+    rotation, sharing, and machine-identity authentication.
+
+    ## Authentication
+    Most endpoints require a Bearer token: `Authorization: Bearer <token>`.
+    Three credential types are accepted, all via the same header:
+      - **Session tokens** — issued by `POST /auth/login` (and `/auth/refresh`).
+      - **Personal access tokens** (`kx_pat_…`) — created at `POST /api/v1/auth/tokens`.
+      - **Machine tokens** (`kx_machine_…`, ADR-030) — issued per machine identity.
+    Public endpoints (login, refresh, logout, password-reset, system init, the
+    setup-token flow, health, and Prometheus metrics) need no token.
+
+    ## Response envelope
+    Unless noted, success responses wrap the payload as
+    `{ "success": true, "data": <…>, "message": "<…>" }`.
+    Errors use `{ "error": { "code": <int>, "message": <string>, "type": <string> } }`.
+
+    ## Authorization
+    Operations are gated by scoped RBAC permissions (e.g. `secrets.read`,
+    `roles.assign`) at a project/environment scope. A 403 indicates the caller's
+    roles do not grant the permission at the target scope.
+servers:
+  - url: /
+    description: Same-origin (paths are absolute from the host root)
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - {name: Auth, description: Authentication & self-service account management}
+  - {name: System, description: "Health, info, and metrics"}
+  - {name: Projects, description: Projects and cross-environment drift}
+  - {name: Environments, description: Project environments}
+  - {name: Members, description: Project membership (role grants)}
+  - {name: Memberships, description: Membership onboarding lifecycle (ADR-022)}
+  - {name: Invitations, description: Invitations (ADR-024)}
+  - {name: AccessRequests, description: Self-service access requests (ADR-024)}
+  - {name: MachineIdentities, description: "Machine identities, tokens & RBAC (ADR-023/030)"}
+  - {name: Secrets, description: "Secret lifecycle, versions, usage, risk"}
+  - {name: Shares, description: Secret sharing}
+  - {name: RotationPolicies, description: Rotation policies & status}
+  - {name: Users, description: User management & impersonation}
+  - {name: Groups, description: Groups}
+  - {name: Roles, description: Roles & permissions}
+  - {name: Permissions, description: Permission catalog}
+  - {name: UserRoles, description: Direct user-role assignment}
+  - {name: Audit, description: "Audit logs, export, retention, tamper-evidence, anomalies"}
+  - {name: Notifications, description: In-app notifications}
+  - {name: Dashboard, description: Dashboard stats & activity}
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate with username and password
+      description: Authenticate with username and password and return a session bearer token.
+      operationId: authLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string, format: password}
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      token: {type: string, description: Session bearer token}
+                      expires_at: {type: string, format: date-time}
+                      absolute_expires_at: {type: string, format: date-time, description: Hard ceiling past which refresh is refused}
+                      user_id: {type: integer}
+                      username: {type: string}
+                      email: {type: string}
+                      display_name: {type: string}
+                      role: {type: string}
+                      roles: {type: array, items: {type: string}}
+                      permissions: {type: array, items: {type: string}}
+                      password_change_required: {type: boolean}
+                      account_state: {type: string}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate the supplied bearer token
+      description: Invalidate the current session token, logging the user out immediately.
+      operationId: authLogout
+      responses:
+        '200': {description: Logged out}
+        '400': {$ref: '#/components/responses/Error'}
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Issue a new session token and invalidate the old one
+      description: Exchange the current session token for a fresh one, invalidating the previous token.
+      operationId: authRefresh
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      token: {type: string}
+                      expires_at: {type: string, format: date-time}
+                      absolute_expires_at: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Error'}
+  /auth/password-reset:
+    post:
+      tags: [Auth]
+      summary: Request a password reset (enumeration-safe; always 200)
+      description: Send a password-reset email to the given address; always returns 200 to prevent email enumeration.
+      operationId: authPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: {email: {type: string, format: email}}
+      responses:
+        '200': {description: Always succeeds to prevent email enumeration}
+  /system/init:
+    post:
+      tags: [System]
+      summary: Bootstrap the server (admin user + default project/environments)
+      description: Initialize the server with the first admin user, default project, and default environments; idempotent.
+      operationId: systemInit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: {type: string}
+                email: {type: string, format: email}
+                password: {type: string, format: password}
+      responses:
+        '200':
+          description: System initialised (idempotent; already_initialized=true if previously bootstrapped)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      already_initialized: {type: boolean}
+                      environments: {type: array, items: {type: string}}
+                      project: {type: string}
+                      user:
+                        type: object
+                        properties:
+                          id: {type: integer}
+                          username: {type: string}
+                          email: {type: string}
+        '400': {$ref: '#/components/responses/Error'}
+  /auth/setup/{token}:
+    get:
+      tags: [Auth]
+      summary: Describe a single-use setup token without consuming it
+      description: Return non-sensitive metadata about a setup token (purpose, email) without consuming it.
+      operationId: authGetSetupToken
+      parameters:
+        - {name: token, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Non-sensitive description of the setup token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      purpose: {type: string}
+                      email: {type: string}
+                      display_name: {type: string}
+        '410': {description: The setup link is no longer valid (unknown/expired/used)}
+  /auth/setup/consume:
+    post:
+      tags: [Auth]
+      summary: Consume a setup token, set the password, and log in
+      description: Consume a one-time setup token to set the account password and return a session token.
+      operationId: authConsumeSetup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: {type: string}
+                password: {type: string, format: password}
+      responses:
+        '200': {description: 'Account setup complete; payload identical to login'}
+        '400': {$ref: '#/components/responses/Error'}
+  /health:
+    get:
+      tags: [System]
+      summary: Liveness/health check (not wrapped in the data/message envelope)
+      description: Return server health status including version and subsystem check results.
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Health status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, example: healthy}
+                  timestamp: {type: string, format: date-time}
+                  version: {type: string}
+                  checks: {type: object}
+  /metrics:
+    get:
+      tags: [System]
+      summary: Prometheus metrics exposition
+      description: Expose runtime metrics in Prometheus text exposition format for scraping.
+      operationId: prometheusMetrics
+      responses:
+        '200':
+          description: Prometheus text exposition format
+          content:
+            text/plain: {schema: {type: string}}
+  /api/v1/auth/profile:
+    get:
+      tags: [Auth]
+      summary: Get the current user's profile
+      description: Return the authenticated user's profile including roles, permissions, and last login.
+      operationId: getAuthProfile
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Self profile (id, username, email, display_name, role, roles, permissions, last_login_at)"}
+        '401': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Auth]
+      summary: Update own display name and email
+      description: Update the authenticated user's own display name and email address.
+      operationId: updateAuthProfile
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: {type: string}
+                email: {type: string, format: email}
+      responses:
+        '200': {description: Profile updated}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Change own password (drops other sessions)
+      description: Change the authenticated user's password; invalidates all other active sessions.
+      operationId: changePassword
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string, format: password}
+                new_password: {type: string, format: password}
+      responses:
+        '200': {description: Password changed}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/auth/sessions:
+    get:
+      tags: [Auth]
+      summary: List the caller's active sessions
+      description: Return all active sessions for the authenticated user, with the current session flagged.
+      operationId: listSessions
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: 'Active sessions; the request own session is flagged current'}
+  /api/v1/auth/sessions/{id}:
+    delete:
+      tags: [Auth]
+      summary: Revoke one of the caller's sessions
+      description: Revoke a specific active session by ID, immediately invalidating its token.
+      operationId: revokeSession
+      security: [{bearerAuth: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '204': {description: Session revoked}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/auth/tokens:
+    get:
+      tags: [Auth]
+      summary: List the caller's personal access tokens
+      description: Return all personal access tokens belonging to the authenticated user (secret never returned).
+      operationId: listPATs
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: 'Personal access tokens (secret never returned)'}
+    post:
+      tags: [Auth]
+      summary: Create a personal access token (raw token returned once)
+      description: Create a personal access token with optional scopes and expiry; the raw token is returned only once.
+      operationId: createPAT
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+                expires_at: {type: string, format: date-time, nullable: true, description: 'RFC3339; omit/null for non-expiring'}
+                scopes: {type: array, items: {type: string}, description: 'ADR-042 least-privilege allowlist (e.g. ["secrets.read"], supports "*" and "secrets.*"). Omit/empty = inherit the owner''s full permissions. Only ever narrows below the owner.'}
+                project_scope: {type: integer, description: 'ADR-042: confine the token to a single project id; 0/omit = any project the owner can reach.'}
+                environment_scope: {type: integer, description: 'ADR-042: confine the token to a single environment id; 0/omit = any environment. Env ids are globally unique, so this also pins the project.'}
+      responses:
+        '201': {description: 'Token created; plaintext token in data.token shown once'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/auth/tokens/{id}:
+    delete:
+      tags: [Auth]
+      summary: Revoke one of the caller's personal access tokens
+      description: Permanently revoke a personal access token by ID, preventing further use.
+      operationId: revokePAT
+      security: [{bearerAuth: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '204': {description: Token revoked}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/auth/end-impersonation:
+    post:
+      tags: [Auth]
+      summary: End the current impersonation session
+      description: Terminate the active impersonation session and return to the original user context.
+      operationId: endImpersonation
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Impersonation ended}
+  /api/v1/system/info:
+    get:
+      tags: [System]
+      summary: Server information (requires system.read)
+      description: Return server version, build info, database status, and enabled security features.
+      operationId: getSystemInfo
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: 'System info (version, build, db, security features)'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/system/metrics:
+    get:
+      tags: [System]
+      summary: System performance metrics (requires system.read)
+      description: Return runtime, HTTP, database, and secrets performance metrics for the deployment.
+      operationId: getSystemMetrics
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: 'Runtime, HTTP, database, and secrets metrics'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/system/auth-config:
+    get:
+      tags: [System]
+      summary: Authentication configuration (requires system.read)
+      description: Return session, password policy, login lockout, MFA, WebAuthn, and SSO provider settings (secrets redacted).
+      operationId: getAuthConfig
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: 'Authentication configuration summary'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/system/encryption-config:
+    get:
+      tags: [System]
+      summary: Encryption configuration (requires system.read)
+      description: Return whether encryption is enabled and the key-provider type (key material locations redacted).
+      operationId: getEncryptionConfig
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: 'Encryption configuration summary'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/projects:
+    get:
+      tags: [Projects]
+      summary: List projects with secret and environment counts
+      description: List all projects accessible to the caller, including secret and environment counts.
+      operationId: listProjects
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: include_deleted
+          in: query
+          description: When 'true', also returns soft-deleted projects (each flagged via deleted/deleted_at) for the restore UI.
+          schema: {type: string, enum: ['true', 'false']}
+      responses:
+        '200':
+          description: "Envelope {data, message}. data.projects is an array of project objects (including secret and environment counts; soft-deleted ones carry deleted/deleted_at)."
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Projects]
+      summary: Create a project
+      description: Create a new project with the given name and optional description.
+      operationId: createProject
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+                description: {type: string}
+      responses:
+        '201':
+          description: "Envelope {data, message='Project created'}. data is the created project object."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}:
+    get:
+      tags: [Projects]
+      summary: Get a project by ID
+      description: Return a single project by its numeric ID, including metadata and counts.
+      operationId: getProject
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data, message}. data is the project object."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Projects]
+      summary: Update a project's name/description
+      description: Update the name and/or description of an existing project by ID.
+      operationId: updateProject
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                description: {type: string}
+      responses:
+        '200':
+          description: "Envelope {data, message='Project updated'}. data is the updated project object."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Projects]
+      summary: Delete a project
+      description: Soft-delete a project by ID; use force=true to cascade-delete even when the project contains secrets.
+      operationId: deleteProject
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+        - name: force
+          in: query
+          description: When 'true', cascade-delete even when the project contains secrets (otherwise a non-empty project yields 409).
+          schema: {type: string, enum: ['true', 'false']}
+      responses:
+        '200':
+          description: "Envelope {data=null, message='Project deleted'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/restore:
+    post:
+      tags: [Projects]
+      summary: Restore a soft-deleted project
+      description: Restore a previously soft-deleted project, making it active again.
+      operationId: restoreProject
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data=null, message='Project restored'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/drift:
+    get:
+      tags: [Projects]
+      summary: Cross-environment drift report for a project
+      description: Return a cross-environment drift report showing secret keys that are missing or diverge across environments.
+      operationId: getProjectDrift
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data, message}. data is the drift report: environments[] (per-environment listing), drifted_keys[] (keys missing in some environments or with diverging settings), and summary."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review:
+    get:
+      tags: [Projects]
+      summary: Access recertification report (ISO 27001 A.5.18)
+      description: >-
+        Who can reach the project's secrets and how: role-based standing access
+        (project-scoped role grants conferring a secrets.* permission) plus the
+        per-secret grants (ownership and direct/group shares). Requires roles.read
+        at the project scope.
+      operationId: getProjectAccessReview
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: {entries[], count}; each entry is
+            {principal_type (user|group), principal_id, principal_name, email,
+            source (role|owner|direct_share|group_share), role_id, role_name,
+            access_level, environment_id, secret_id, secret_name, last_used_at
+            (the user principal's most recent secret access in the project — absent
+            = no recorded activity, i.e. dormant standing access)}.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/attest:
+    post:
+      tags: [Projects]
+      summary: Attest an access-review grant (certify reviewed & kept)
+      description: >-
+        Record that the grant in the body was reviewed and intentionally kept —
+        the audit evidence of recertification (access_review.attested). Changes no
+        access. Requires roles.read at the project scope.
+      operationId: attestProjectAccessReview
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccessReviewDecision'}
+      responses:
+        '200': {description: "Envelope {data, message}. Attested."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/revoke:
+    post:
+      tags: [Projects]
+      summary: Revoke an access-review grant (remove the role or share)
+      description: >-
+        Close the recertification loop by removing the grant in the body — a
+        project-scoped role assignment (source=role, role_id set) or a secret share
+        (source=direct_share|group_share, secret_id set). Audited as
+        access_review.revoked. Ownership (source=owner) cannot be revoked here.
+        Requires roles.assign at the project scope.
+      operationId: revokeProjectAccessReview
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccessReviewDecision'}
+      responses:
+        '200': {description: "Envelope {data, message}. Access revoked."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/campaigns:
+    get:
+      tags: [Projects]
+      summary: List access-review campaigns (periodic recertification, A.5.18)
+      description: >-
+        The project's recertification campaigns, newest first, each with its
+        decision tally {total, pending, attested, revoked}. Requires roles.read.
+      operationId: listAccessReviewCampaigns
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200': {description: "Envelope {data}. data: {campaigns[] of {campaign, progress}, count}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Projects]
+      summary: Open an access-review campaign (snapshot current access)
+      description: >-
+        Snapshot the project's current access review into per-grant campaign items
+        (each pending) for a tracked recertification cycle. Requires roles.assign.
+      operationId: openAccessReviewCampaign
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, description: "Campaign label, e.g. \"Q4 2026 access recertification\""}
+      responses:
+        '201': {description: "Envelope {data}. data: {campaign, progress}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/campaigns/{campaignId}:
+    get:
+      tags: [Projects]
+      summary: Get a campaign with its items and progress
+      description: Return a single access-review campaign with all its items and recertification progress.
+      operationId: getAccessReviewCampaign
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+        - {name: campaignId, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200': {description: "Envelope {data}. data: {campaign, items[] (snapshot + decision), progress}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/campaigns/{campaignId}/export.csv:
+    get:
+      tags: [Projects]
+      summary: Download campaign items as CSV (auditor evidence export)
+      description: >-
+        Returns every item of the campaign with its recertification decision as
+        a CSV attachment. Intended as the signed-off recertification record for
+        ISO 27001 A.5.18 archiving. No secret values are included. Gated by
+        roles.read at project scope.
+      operationId: exportAccessReviewCampaignCSV
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+        - {name: campaignId, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200':
+          description: CSV file download (`text/csv`). Columns — id, item_type, subject, role/permission, decision, decided_by, decided_at, created_at.
+          content:
+            text/csv:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/campaigns/{campaignId}/items/{itemId}/decide:
+    post:
+      tags: [Projects]
+      summary: Decide one campaign item (attest or revoke)
+      description: >-
+        Record a recertification decision on one item of an open campaign: attest
+        keeps the grant (evidence only); revoke removes the underlying grant. Both
+        audited. Requires roles.assign.
+      operationId: decideAccessReviewCampaignItem
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+        - {name: campaignId, in: path, required: true, schema: {type: integer, format: uint32}}
+        - {name: itemId, in: path, required: true, schema: {type: integer, format: uint32}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [attest, revoke]}
+                reason: {type: string, description: "Optional reviewer note"}
+      responses:
+        '200': {description: "Envelope {data, message}. Decision recorded."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/access-review/campaigns/{campaignId}/close:
+    post:
+      tags: [Projects]
+      summary: Close a campaign (freeze as evidence)
+      description: >-
+        Freeze the campaign as the recertification evidence record. Refuses while
+        items remain pending unless force=true. Requires roles.assign.
+      operationId: closeAccessReviewCampaign
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+        - {name: campaignId, in: path, required: true, schema: {type: integer, format: uint32}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force: {type: boolean, description: "Close even if items remain pending"}
+      responses:
+        '200': {description: "Envelope {data}. data: {campaign, progress}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/break-glass:
+    post:
+      tags: [Projects]
+      summary: Activate break-glass emergency access (self-service)
+      description: >-
+        Immediately self-grant the configured emergency role at the project scope,
+        time-bound (default + capped by server config), with a required written
+        justification. NOT RBAC-gated — the controls are config-enablement, the
+        justification, a loud audit (break_glass.activated) + admin alert, and
+        auto-expiry. Returns 403 when break-glass is disabled.
+      operationId: activateBreakGlass
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [justification]
+              properties:
+                justification: {type: string, description: "Written reason (required)"}
+                ttl: {type: string, description: "Optional grant-lifetime override, a Go duration (e.g. 2h); capped at the server max"}
+      responses:
+        '201': {description: "Envelope {data}. data: {activation}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    get:
+      tags: [Projects]
+      summary: List break-glass activations (for review)
+      description: >-
+        The project's emergency-access activations, newest first (an active grant
+        past its expiry reads as expired). Requires roles.read.
+      operationId: listBreakGlassActivations
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200': {description: "Envelope {data}. data: {activations[] of {id, user_id, role_name, justification, state, expires_at, created_at}, count}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/break-glass/{activationId}/revoke:
+    post:
+      tags: [Projects]
+      summary: Revoke an active break-glass grant early
+      description: >-
+        End an active emergency grant before its TTL — removes the role assignment
+        and marks the activation revoked. Requires roles.assign.
+      operationId: revokeBreakGlass
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+        - {name: activationId, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200': {description: "Envelope {data, message}. Emergency access revoked."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/members:
+    get:
+      tags: [Members]
+      summary: List a project's members (role grants)
+      description: Return all members of a project with their assigned role grants.
+      operationId: listProjectMembers
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data, message}. data.members is an array of project member objects."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Members]
+      summary: Add a member to a project with a role
+      description: Add a user to a project by granting them the specified role.
+      operationId: addProjectMember
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role]
+              properties:
+                user_id: {type: integer, format: uint32}
+                role: {type: string}
+      responses:
+        '201':
+          description: "Envelope {data=null, message='Member added'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/members/{userId}:
+    put:
+      tags: [Members]
+      summary: Update a project member's role
+      description: Change the role assigned to an existing project member.
+      operationId: updateProjectMember
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+        - name: userId
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {type: string}
+      responses:
+        '200':
+          description: "Envelope {data=null, message='Member role updated'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Members]
+      summary: Remove a member from a project
+      description: Remove a user from a project, revoking all their project-scoped role grants.
+      operationId: removeProjectMember
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+        - name: userId
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data=null, message='Member removed'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/memberships:
+    get:
+      tags: [Memberships]
+      summary: List project memberships (onboarding state machine)
+      description: List onboarding memberships for a project, optionally filtering for stale invited records.
+      operationId: listProjectMemberships
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+        - name: stale
+          in: query
+          description: When 'true', returns only this project's invited memberships older than 7 days.
+          schema: {type: string, enum: ['true', 'false']}
+      responses:
+        '200':
+          description: "Envelope {data, message}. data.memberships is an array of membership objects (state: invited|identity_verified|provisioned|active|revoked)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Memberships]
+      summary: Invite a member (creates an invited membership)
+      description: Create an invited membership for a user, starting the onboarding state machine.
+      operationId: inviteMember
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role]
+              properties:
+                user_id: {type: integer, format: uint32}
+                role: {type: string}
+                idp_resolved: {type: boolean}
+      responses:
+        '201':
+          description: "Envelope {data, message='Member invited'}. data.membership is the created membership object."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/memberships/{membershipId}:
+    put:
+      tags: [Memberships]
+      summary: Transition a membership through the onboarding state machine
+      description: Advance or revoke a membership by applying verify, provision, activate, or revoke actions.
+      operationId: transitionMembership
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+        - name: membershipId
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [verify, provision, activate, revoke]
+                  description: "verify→identity_verified, provision→provisioned, activate→active, revoke→revoked."
+      responses:
+        '200':
+          description: "Envelope {data, message='Membership updated'}. data.membership is the updated membership object."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/environments:
+    get:
+      tags: [Environments]
+      summary: List all environments (global, backward-compat)
+      description: Return all environments across all projects accessible to the authenticated user.
+      operationId: listEnvironments
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope {data, message}. data.environments is an array of environment objects."
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{id}/environments:
+    get:
+      tags: [Environments]
+      summary: List a project's environments
+      description: Return all environments belonging to the specified project, optionally including soft-deleted ones.
+      operationId: listProjectEnvironments
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+        - name: include_deleted
+          in: query
+          description: When 'true', also returns soft-deleted environments.
+          schema: {type: string, enum: ['true', 'false']}
+      responses:
+        '200':
+          description: "Envelope {data, message}. data.environments is an array of environment objects."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Environments]
+      summary: Create an environment in a project
+      description: Create a new named environment within the specified project.
+      operationId: createProjectEnvironment
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+      responses:
+        '201':
+          description: "Envelope {data, message='Environment created'}. data is the created environment object (project_id, name)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/projects/{projectId}/environments/{id}/restore:
+    post:
+      tags: [Environments]
+      summary: Restore a soft-deleted environment
+      description: Restore a previously soft-deleted environment within the specified project.
+      operationId: restoreEnvironment
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Owning project ID; the permission scope resolves from it because the environment row is soft-deleted.
+          schema: {type: integer, format: uint32}
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data=null, message='Environment restored'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/environments/{id}:
+    delete:
+      tags: [Environments]
+      summary: Delete an environment
+      description: Soft-delete an environment by ID; fails with 409 if the environment still contains secrets.
+      operationId: deleteEnvironment
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: uint32}
+      responses:
+        '200':
+          description: "Envelope {data=null, message='Environment deleted'}."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/invitations:
+    get:
+      tags: [Invitations]
+      summary: List project invitations
+      description: Return all pending and historical invitations for the specified project.
+      operationId: listProjectInvitations
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with `data.invitations` (array of invitation objects).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Invitations]
+      summary: Invite a user to the project
+      description: Send a project invitation to an email address, assigning the specified role on acceptance.
+      operationId: createProjectInvitation
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: {type: string, format: email}
+                role: {type: string, description: Project role to assign on accept}
+      responses:
+        '201':
+          description: >-
+            Envelope with `data.invitation` plus `data.setup_link`
+            (or `data.delivery_error` when the link could not be delivered).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/invitations/{invitationId}:
+    delete:
+      tags: [Invitations]
+      summary: Revoke a pending invitation
+      description: Cancel a pending project invitation so it can no longer be accepted.
+      operationId: revokeProjectInvitation
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: invitationId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with null `data` and a confirmation message.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/invitations/{invitationId}/resend:
+    post:
+      tags: [Invitations]
+      summary: Resend a pending invitation link
+      description: Reissue and resend the accept link for a pending project invitation.
+      operationId: resendProjectInvitation
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: invitationId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with `data.setup_link` (the reissued accept link).
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/invitations:
+    post:
+      tags: [Invitations]
+      summary: Create a global (non-project) invitation
+      description: Invite a user to the deployment globally, with optional system role and project assignments.
+      operationId: createGlobalInvitation
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string, format: email}
+                role:
+                  type: string
+                  description: System role (optional; defaults to system_viewer)
+                project_assignments:
+                  type: array
+                  description: Per-project roles applied atomically on accept
+                  items:
+                    type: object
+                    properties:
+                      project_id: {type: integer}
+                      role: {type: string}
+      responses:
+        '201':
+          description: >-
+            Envelope with `data.invitation` plus `data.setup_link`
+            (or `data.delivery_error` when the link could not be delivered).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/access-requests:
+    get:
+      tags: [AccessRequests]
+      summary: List project access requests
+      description: Return all access requests for a project, including pending dual-control approval progress.
+      operationId: listAccessRequests
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: >-
+            Envelope with `data.access_requests` (array of access-request objects).
+            Under dual control a pending request carries `ApprovalsReceived` /
+            `RequiredApprovals` (the M-of-K progress).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [AccessRequests]
+      summary: Request access to a project (self-service)
+      description: Submit a self-service request for access to a project with an optional suggested role and reason.
+      operationId: createAccessRequest
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                suggested_role: {type: string, description: Project role the requester would like}
+                reason: {type: string}
+      responses:
+        '201':
+          description: Envelope with `data.access_request` (the created pending request).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/access-requests/{requestId}:
+    put:
+      tags: [AccessRequests]
+      summary: Approve or reject an access request
+      description: >-
+        Approve records the caller's sign-off. Under dual control
+        (`dual_control.required_approvals` > 1) the role is granted only once that
+        many distinct approvers — none of them the requester — have approved;
+        before then the request stays pending.
+      operationId: resolveAccessRequest
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: requestId, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [approve, reject]}
+                granted_role: {type: string, description: Role to grant on approve}
+                grant_ttl: {type: string, description: "Optional on approve — time-bound (just-in-time) the granted role; a Go duration (e.g. 4h, 30m). Empty/absent = permanent. The grant stops authorizing once the TTL elapses and is swept by the JIT expiry scheduler."}
+                reason: {type: string, description: Reason on reject}
+      responses:
+        '200':
+          description: Envelope with null `data` and a confirmation message.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/access-requests/{requestId}/withdraw:
+    post:
+      tags: [AccessRequests]
+      summary: Withdraw your own access request (self-service)
+      description: Cancel a previously submitted access request that is still pending approval.
+      operationId: withdrawAccessRequest
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: requestId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with null `data` and a confirmation message.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/machine-identities:
+    get:
+      tags: [MachineIdentities]
+      summary: List machine identities
+      description: Return all machine identities registered in the specified project.
+      operationId: listMachineIdentities
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with `data.machine_identities` (array of machine-identity objects).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [MachineIdentities]
+      summary: Create a machine identity
+      description: Create a new machine identity in the specified project for non-human authentication.
+      operationId: createMachineIdentity
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+                identity_type: {type: string}
+                description: {type: string}
+      responses:
+        '201':
+          description: Envelope with `data.machine_identity` (the created identity).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/machine-identities/{machineId}:
+    put:
+      tags: [MachineIdentities]
+      summary: Transition a machine identity state
+      description: Change a machine identity's lifecycle state by applying an activate, suspend, or revoke action.
+      operationId: transitionMachineIdentity
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: machineId, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [activate, suspend, revoke]}
+      responses:
+        '200':
+          description: Envelope with `data.machine_identity` (the updated identity).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/machine-identities/{machineId}/tokens:
+    get:
+      tags: [MachineIdentities]
+      summary: List machine tokens (metadata only)
+      description: Return token metadata (prefix, expiry, last used) for a machine identity; secret values are never returned.
+      operationId: listMachineTokens
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: machineId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: >-
+            Envelope with `data.tokens`; each item has `id`, `name`, `prefix`,
+            `last_used_at`, `expires_at`, `revoked`, `created_at` (never the raw token).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [MachineIdentities]
+      summary: Issue a machine token (raw token shown once)
+      description: Issue a new authentication token for a machine identity; the raw token is returned only once.
+      operationId: issueMachineToken
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: machineId, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+                expires_in_days: {type: integer, description: Optional; omit or 0 for no expiry}
+      responses:
+        '201':
+          description: >-
+            Envelope with `data.token` (raw token, returned ONCE), `data.id`,
+            `data.prefix`, and `data.expires_at`.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/machine-identities/{machineId}/tokens/{tokenId}:
+    delete:
+      tags: [MachineIdentities]
+      summary: Revoke a machine token
+      description: Permanently revoke a machine token by ID, preventing further authentication with it.
+      operationId: revokeMachineToken
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: machineId, in: path, required: true, schema: {type: integer}}
+        - {name: tokenId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with null `data` and a confirmation message.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/machine-identities/{machineId}/roles:
+    post:
+      tags: [MachineIdentities]
+      summary: Grant a project role to a machine identity
+      description: Assign a project-scoped role to a machine identity, granting it the role's permissions.
+      operationId: grantMachineRole
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: machineId, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_id]
+              properties:
+                role_id: {type: integer}
+      responses:
+        '200':
+          description: Envelope with null `data` and a confirmation message.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/projects/{id}/machine-identities/{machineId}/roles/{roleId}:
+    delete:
+      tags: [MachineIdentities]
+      summary: Remove a project role from a machine identity
+      description: Revoke a previously granted project-scoped role from a machine identity.
+      operationId: removeMachineRole
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: machineId, in: path, required: true, schema: {type: integer}}
+        - {name: roleId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope with null `data` and a confirmation message.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets:
+    get:
+      tags: [Secrets]
+      summary: List secrets
+      description: List secrets accessible to the caller with optional filters for project, environment, type, and classification.
+      operationId: listSecrets
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}}
+        - {name: environment_id, in: query, schema: {type: integer}}
+        - {name: search, in: query, schema: {type: string}}
+        - {name: type, in: query, schema: {type: string}}
+        - {name: classification, in: query, schema: {type: string, enum: [public, internal, confidential, restricted, unclassified]}, description: "Data-classification filter (A.5.12); 'unclassified' matches secrets with no label."}
+        - {name: expires_before, in: query, schema: {type: string, format: date-time}, description: "RFC3339 — return only secrets with a non-null expiration before this time (expired or expiring soon)."}
+        - {name: page, in: query, schema: {type: integer, default: 1}}
+        - {name: page_size, in: query, schema: {type: integer, default: 20, maximum: 100}}
+        - {name: show_owned_only, in: query, schema: {type: boolean}}
+        - {name: show_shared_only, in: query, schema: {type: boolean}}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data` holds the paginated list
+            (`secrets` array plus pagination fields).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Secrets]
+      summary: Create a secret
+      description: Create a new secret with a name, value, type, and optional metadata in the specified environment.
+      operationId: createSecret
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, value, environment_id, type]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+                value: {type: string}
+                project_id: {type: integer}
+                environment_id: {type: integer}
+                type: {type: string}
+                max_reads: {type: integer, minimum: 1, nullable: true}
+                metadata: {type: object, additionalProperties: {type: string}}
+                tags: {type: array, items: {type: string}}
+                classification: {type: string, description: "Optional data-sensitivity label (A.5.12): public|internal|confidential|restricted."}
+      responses:
+        '201':
+          description: >-
+            Envelope `{data, message}`. `data` is the created secret node
+            (`id`, `name`, `project_id`, `environment_id`, `type`).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}:
+    get:
+      tags: [Secrets]
+      summary: Get a secret
+      description: Return a secret by ID; include include_value=true to retrieve the decrypted value.
+      operationId: getSecret
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - name: include_value
+          in: query
+          description: When `true`, response `data` becomes `{secret, value}` with the decrypted value.
+          schema: {type: boolean}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data` is the secret node, or
+            `{secret, value}` when `include_value=true`.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Secrets]
+      summary: Update a secret
+      description: Update a secret's value, max-read limit, or expiration by ID.
+      operationId: updateSecret
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                `expiration` (RFC3339) and `clear_expiration` are mutually
+                exclusive.
+              properties:
+                value: {type: string}
+                max_reads: {type: integer, minimum: 1, nullable: true}
+                expiration: {type: string, format: date-time}
+                clear_expiration: {type: boolean}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data` is the updated secret node.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Secrets]
+      summary: Delete a secret
+      description: Permanently delete a secret and all its versions by ID.
+      operationId: deleteSecret
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Secret deleted (no content).}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/acl:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}, description: Secret ID}
+    get:
+      tags: [Secrets]
+      summary: List ACL grants for a secret
+      description: >-
+        Returns all per-secret ACL entries for the given secret. Requires
+        `secrets.manage` at the secret's project scope.
+      operationId: listSecretACLs
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is an array of SecretACL objects."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean}
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SecretACL'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Secrets]
+      summary: Grant a per-secret ACL entry
+      description: >-
+        Grants the specified permissions to a user on a single secret. The
+        caller must hold `secrets.manage` at the secret's project scope. If
+        an entry already exists for the (secret, user) pair it is replaced
+        (upsert semantics).
+      operationId: grantSecretACL
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, permissions]
+              properties:
+                user_id:
+                  type: integer
+                  description: ID of the user to grant access to.
+                permissions:
+                  type: array
+                  items: {type: string}
+                  description: "List of permission strings to grant, e.g. [\"secrets.read\"]."
+                  minItems: 1
+      responses:
+        '200':
+          description: "Envelope `data` is `{granted: true}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/acl/{aclId}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}, description: Secret ID}
+      - {name: aclId, in: path, required: true, schema: {type: integer}, description: ACL entry ID}
+    delete:
+      tags: [Secrets]
+      summary: Revoke a per-secret ACL entry
+      description: >-
+        Deletes the ACL entry identified by `aclId` for the given secret.
+        Requires `secrets.manage` at the secret's project scope.
+      operationId: revokeSecretACL
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is `{revoked: true}`."
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/classification:
+    patch:
+      tags: [Secrets]
+      summary: Set a secret's data-classification label (ISO 27001 A.5.12)
+      description: >-
+        Label the secret with its data sensitivity (or empty to clear). Drives the
+        compliance classification posture. Requires secrets.write at the secret's scope.
+      operationId: classifySecret
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                classification:
+                  type: string
+                  description: "public|internal|confidential|restricted, or empty to clear."
+      responses:
+        '200': {description: "Envelope {data, message}. data is the updated secret node."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/rotate:
+    post:
+      tags: [Secrets]
+      summary: Rotate a secret value
+      description: Replace a secret's current value with a new one, archiving the previous version.
+      operationId: rotateSecret
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_value]
+              properties:
+                new_value: {type: string}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data` is the rotated secret node.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/versions:
+    get:
+      tags: [Secrets]
+      summary: List secret versions
+      description: Return the full version history for a secret, including previous values' metadata.
+      operationId: getSecretVersions
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data.versions` is the version history array.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/risk:
+    get:
+      tags: [Secrets]
+      summary: Get a secret's risk score
+      description: Return the composite risk score for a secret based on expiry, rotation, usage, and exposure factors.
+      operationId: getSecretRisk
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data` is the composite risk score
+            (expiry / rotation / usage / exposure factors).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/usage/most-accessed:
+    get:
+      tags: [Secrets]
+      summary: List most-accessed secrets
+      description: Return the top secrets ranked by read count within the specified project and time window.
+      operationId: getMostAccessedSecrets
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}}
+        - {name: days, in: query, schema: {type: integer, default: 30}}
+        - {name: limit, in: query, schema: {type: integer, default: 10}}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data.secrets` ranks secrets by read
+            count; `data.days` echoes the window.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/usage/unused:
+    get:
+      tags: [Secrets]
+      summary: List unused secrets
+      description: Return secrets that have not been read within the specified number of days, never-read first.
+      operationId: getUnusedSecrets
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}}
+        - {name: days, in: query, schema: {type: integer, default: 30}}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data.secrets` lists secrets unread in
+            the last N days (never-read first); `data.days` echoes the window.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/shares:
+    get:
+      tags: [Shares]
+      summary: List a secret's shares
+      description: Return all share records for a secret, showing who has been granted access and at what permission level.
+      operationId: listSecretShares
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data.shares` is the share records array.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/secrets/{id}/share:
+    post:
+      tags: [Shares]
+      summary: Share a secret
+      description: Grant read or write access to a secret for a specific user or group.
+      operationId: shareSecret
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipient_id, permission]
+              properties:
+                recipient_id:
+                  type: integer
+                  description: User ID, or group ID when `is_group` is true.
+                is_group: {type: boolean}
+                permission: {type: string, enum: [read, write]}
+      responses:
+        '201':
+          description: Envelope `{data, message}`. `data` is the created share record.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/secrets/{id}/access-log/export:
+    get:
+      tags: [Secrets]
+      summary: Download secret access log as a file
+      description: >-
+        Returns the secret's full access history (secret.read audit events) as
+        a downloadable file. Supports JSON (default) and CSV formats via the
+        `format` query parameter. Gated by secrets.read at the secret's project
+        scope.
+      operationId: exportSecretAccessLog
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - name: format
+          in: query
+          schema: {type: string, enum: [json, csv], default: json}
+          description: "Output format. `json` returns a JSON array; `csv` returns a spreadsheet-friendly attachment."
+      responses:
+        '200':
+          description: File download. Content-Type is `application/json` or `text/csv` depending on `format`.
+          content:
+            application/json:
+              schema: {type: string, format: binary}
+            text/csv:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/shares:
+    get:
+      tags: [Shares]
+      summary: List shares created by the caller
+      description: Return all secret shares that were created by the authenticated user.
+      operationId: listShares
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data.shares` is the share records array.
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/shares/{id}:
+    put:
+      tags: [Shares]
+      summary: Update a share's permission
+      description: Change the permission level (read or write) of an existing secret share.
+      operationId: updateSharePermission
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission]
+              properties:
+                permission: {type: string, enum: [read, write]}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data` is the updated share record.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Shares]
+      summary: Revoke a share
+      description: Remove a secret share, revoking the recipient's access to the secret.
+      operationId: revokeShare
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Share revoked (no content).}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/shared-secrets:
+    get:
+      tags: [Shares]
+      summary: List secrets shared with the caller
+      description: Return all secrets that other users or groups have shared with the authenticated user.
+      operationId: listSharedSecrets
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data.secrets` is the shared secret nodes array.
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/rotation-policies:
+    get:
+      tags: [RotationPolicies]
+      summary: List rotation policies
+      description: Return rotation policies, optionally filtered by project or environment.
+      operationId: listRotationPolicies
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}}
+        - {name: environment_id, in: query, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data` is the rotation policies array.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [RotationPolicies]
+      summary: Create a rotation policy
+      description: Create a new rotation policy with a name, scope, interval, and optional alert thresholds.
+      operationId: createRotationPolicy
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope, interval_days]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+                description: {type: string}
+                scope: {type: string, enum: [project, environment]}
+                project_id: {type: integer, nullable: true}
+                environment_id: {type: integer, nullable: true}
+                interval_days: {type: integer, minimum: 1, maximum: 365}
+                alert_days_before: {type: integer, minimum: 0, maximum: 90}
+                notify_on_breach: {type: boolean}
+      responses:
+        '201':
+          description: Envelope `{data, message}`. `data` is the created rotation policy.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/rotation-policies/evaluate:
+    get:
+      tags: [RotationPolicies]
+      summary: Evaluate rotation policies
+      description: Evaluate rotation policies and return secrets that are overdue or approaching their rotation deadline.
+      operationId: evaluateRotationPolicies
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data` lists secrets that are overdue or
+            approaching their rotation deadline.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/rotation-policies/status:
+    get:
+      tags: [RotationPolicies]
+      summary: Get rotation posture per secret
+      description: Return rotation posture (overdue, due soon, or OK) for every policy-covered secret in the project.
+      operationId: getRotationStatus
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}}
+      responses:
+        '200':
+          description: >-
+            Envelope `{data, message}`. `data` reports rotation posture
+            (`overdue` / `due_soon` / `ok`) for every policy-covered secret.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/rotation-policies/{id}:
+    get:
+      tags: [RotationPolicies]
+      summary: Get a rotation policy
+      description: Return a single rotation policy by its numeric ID.
+      operationId: getRotationPolicy
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data` is the rotation policy.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [RotationPolicies]
+      summary: Update a rotation policy
+      description: Update a rotation policy's name, interval, alert thresholds, or active status.
+      operationId: updateRotationPolicy
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, interval_days]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+                description: {type: string}
+                interval_days: {type: integer, minimum: 1, maximum: 365}
+                alert_days_before: {type: integer, minimum: 0, maximum: 90}
+                notify_on_breach: {type: boolean}
+                is_active: {type: boolean}
+      responses:
+        '200':
+          description: Envelope `{data, message}`. `data` is the updated rotation policy.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [RotationPolicies]
+      summary: Delete a rotation policy
+      description: Permanently delete a rotation policy by ID.
+      operationId: deleteRotationPolicy
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Rotation policy deleted (no content).}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: List users
+      description: Return a paginated list of users with optional filters for search, state, and activity.
+      operationId: listUsers
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: page, in: query, schema: {type: integer, default: 1}}
+        - {name: page_size, in: query, schema: {type: integer, default: 20, maximum: 100}}
+        - {name: search, in: query, schema: {type: string}}
+        - {name: username, in: query, schema: {type: string}}
+        - {name: email, in: query, schema: {type: string}}
+        - {name: is_active, in: query, schema: {type: boolean}}
+        - {name: include_deleted, in: query, schema: {type: boolean}}
+        - {name: filter, in: query, description: "Set to `inactive` for users with no login in the last 30 days.", schema: {type: string, enum: [inactive]}}
+      responses:
+        '200':
+          description: "Envelope `data` has `users[]` (each with id, username, email, display_name, project_count, active_project_count), `page`, `page_size`, `total`, `total_pages`."
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Users]
+      summary: Create user
+      description: Create a new user with credentials, optionally delivering a setup link or one-time password.
+      operationId: createUser
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, display_name]
+              properties:
+                username: {type: string, minLength: 3, maxLength: 50}
+                email: {type: string, format: email}
+                display_name: {type: string, minLength: 1, maxLength: 100}
+                password: {type: string, minLength: 8, description: "Required unless deliver_setup_link or generate_one_time_password is set."}
+                is_active: {type: boolean}
+                deliver_setup_link: {type: boolean, description: "Provision via account-setup link instead of an admin-set password."}
+                generate_one_time_password: {type: boolean, description: "Server-generated one-time password, returned once. Mutually exclusive with deliver_setup_link."}
+                role: {type: string, description: "Optional system role override (admin-set-password path only)."}
+                project_assignments:
+                  type: array
+                  description: "Project-scoped role assignments applied atomically (admin-set-password path only)."
+                  items:
+                    type: object
+                    properties:
+                      project_id: {type: integer}
+                      role: {type: string}
+      responses:
+        '201':
+          description: "Envelope `data` is the created user. With generate_one_time_password it is `{user, one_time_password}`; with deliver_setup_link it is `{user, setup_link}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/search:
+    get:
+      tags: [Users]
+      summary: Search users
+      description: Search users by a query string, returning up to ten matching results.
+      operationId: searchUsers
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: "Envelope `data.users[]` with id, username, email (max 10)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/stale:
+    get:
+      tags: [Users]
+      summary: List stale (stuck-state) accounts
+      description: Return user accounts stuck in pending_first_login or password_reset_required state beyond the specified age.
+      operationId: listStaleUsers
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: state, in: query, description: "Account state to filter.", schema: {type: string, enum: [pending_first_login, password_reset_required], default: pending_first_login}}
+        - {name: days, in: query, description: "Minimum age in days in the restricted state.", schema: {type: integer, default: 7}}
+      responses:
+        '200':
+          description: "Envelope `data` has `users[]`, `state`, `days`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Users]
+      summary: Get user
+      description: Return a single user by ID, including project membership counts and account state.
+      operationId: getUser
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is the user (id, username, email, display_name, project_count, active_project_count)."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Users]
+      summary: Update user
+      description: Update a user's username, email, display name, or active status by ID.
+      operationId: updateUser
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: {type: string, minLength: 3, maxLength: 50}
+                email: {type: string, format: email}
+                display_name: {type: string, minLength: 1, maxLength: 100}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: "Envelope `data` is the updated user."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Users]
+      summary: Delete (soft-delete) user
+      description: Soft-delete a user account by ID, preserving audit history while preventing login.
+      operationId: deleteUser
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: User deleted.}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/restore:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Users]
+      summary: Restore soft-deleted user
+      description: Restore a previously soft-deleted user account, re-enabling their access.
+      operationId: restoreUser
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope with `message`; `data` is null."}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/suspend:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Users]
+      summary: Suspend user
+      description: Suspend a user account, immediately preventing authentication without deleting the account.
+      operationId: suspendUser
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope with `message`; `data` is null."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/reactivate:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Users]
+      summary: Reactivate user
+      description: Reactivate a suspended user account, restoring their ability to authenticate.
+      operationId: reactivateUser
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope with `message`; `data` is null."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/require-password-reset:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Users]
+      summary: Require password reset on next login
+      description: Flag a user account so the user must change their password before they can proceed after next login.
+      operationId: requirePasswordReset
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope with `message`; `data` is null."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/resend-setup-link:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Users]
+      summary: Reissue and resend account-setup link
+      description: Generate a new account-setup link for a user and resend it via the configured delivery channel.
+      operationId: resendSetupLink
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is the delivery outcome (includes the link itself in out-of-band mode)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/roles:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Users]
+      summary: Get user roles
+      description: Return all roles assigned to the specified user.
+      operationId: getUserRolesForUser
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data.roles[]` with id, name."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Users]
+      summary: Replace user roles at a scope
+      description: Replace the user's role assignments at the given project or global scope with the provided role IDs.
+      operationId: updateUserRoles
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role_ids: {type: array, items: {type: integer}}
+                project_id: {type: integer, description: "Scope (0 = global)."}
+                environment_id: {type: integer, description: "Scope (0 = global)."}
+      responses:
+        '200':
+          description: "Envelope `data.roles[]` with id, name (post-replacement)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/users/{id}/memberships:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Users]
+      summary: List user project memberships
+      description: Return all project memberships for the specified user with their role and state in each project.
+      operationId: getUserMembershipsForUser
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data.memberships[]` with project_id, project_name, role, state."
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/admin/impersonate:
+    post:
+      tags: [Users]
+      summary: Start impersonating a user
+      description: Issue a short-lived impersonation session token to act as another user for administrative purposes.
+      operationId: startImpersonation
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: {type: integer}
+      responses:
+        '200':
+          description: "Envelope `data` is a short-lived target session: token, expires_at, user_id, username, display_name, impersonated_by."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/groups:
+    get:
+      tags: [Groups]
+      summary: List groups
+      description: Return all groups in the deployment with their names and descriptions.
+      operationId: listGroups
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` has `groups[]` (id, name, description) and `total`."
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Groups]
+      summary: Create group
+      description: Create a new group with a unique name and optional description.
+      operationId: createGroup
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+                description: {type: string}
+      responses:
+        '201':
+          description: "Envelope `data` is the created group (id, name, description)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/groups/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Groups]
+      summary: Get group
+      description: Return a single group by its numeric ID, including name and description.
+      operationId: getGroup
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is the group (id, name, description)."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Groups]
+      summary: Update group
+      description: Update the name and/or description of an existing group by ID.
+      operationId: updateGroup
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+                description: {type: string}
+      responses:
+        '200':
+          description: "Envelope `data` is the updated group."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Groups]
+      summary: Delete group
+      description: Permanently delete a group by ID, removing all its memberships and role assignments.
+      operationId: deleteGroup
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Group deleted.}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/groups/{id}/members:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Groups]
+      summary: List group members
+      description: Return all users who are members of the specified group.
+      operationId: getGroupMembers
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` has `members[]` (user objects) and `total`."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Groups]
+      summary: Add group member
+      description: Add a user to a group, optionally scoped to a specific project.
+      operationId: addGroupMember
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: {type: integer}
+                project_id:
+                  type: integer
+                  default: 0
+                  description: "0 = global membership (default); non-zero = scoped to that project only."
+      responses:
+        '200':
+          description: "Envelope `data` is `{group_id, user_id, project_id}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/groups/{id}/members/{userId}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+      - {name: userId, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [Groups]
+      summary: Remove group member
+      description: Remove a user from a group, revoking any access derived from that group membership.
+      operationId: removeGroupMember
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Member removed.}
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/groups/{id}/roles:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Groups]
+      summary: List group role assignments
+      description: Return all role assignments for the specified group, showing each role and its scope.
+      operationId: getGroupRoles
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is `{group_id, roles}`."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Groups]
+      summary: Assign role to group at a scope
+      description: Grant a role to a group at the specified project or global scope, with an optional expiry for JIT access.
+      operationId: assignRoleToGroup
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_id]
+              properties:
+                role_id: {type: integer}
+                project_id: {type: integer, description: "Scope (0 = global)."}
+                environment_id: {type: integer, description: "Scope (0 = global)."}
+                expires_at: {type: string, format: date-time, nullable: true, description: "RFC3339; omit or null for a non-expiring grant. JIT access — the assignment is automatically revoked when the timestamp is reached."}
+      responses:
+        '201':
+          description: "Envelope `data` is `{group_id, role_id}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/groups/{id}/roles/{roleId}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+      - {name: roleId, in: path, required: true, schema: {type: integer}}
+      - {name: project_id, in: query, schema: {type: integer}, description: "Scope (0 = global)."}
+      - {name: environment_id, in: query, schema: {type: integer}, description: "Scope (0 = global)."}
+    delete:
+      tags: [Groups]
+      summary: Remove role from group
+      description: Revoke a role assignment from a group at the specified project or global scope.
+      operationId: removeRoleFromGroup
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Role removed from group.}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/roles:
+    get:
+      tags: [Roles]
+      summary: List roles with permissions
+      description: Return all roles in the deployment, each with its assigned permissions.
+      operationId: listRoles
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` has `roles[]` (with permissions) and `total`."
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Roles]
+      summary: Create role
+      description: Create a new custom role with a name, description, and initial set of permissions.
+      operationId: createRole
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, description, permissions]
+              properties:
+                name: {type: string, minLength: 3, maxLength: 50}
+                description: {type: string, minLength: 1, maxLength: 200}
+                permissions: {type: array, minItems: 1, items: {type: string}, description: "Permission names."}
+      responses:
+        '201':
+          description: "Envelope `data` is `{role, permissions}` (assigned permissions)."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /api/v1/roles/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Roles]
+      summary: Get role with permissions
+      description: Return a single role by ID, including its full list of assigned permissions.
+      operationId: getRole
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is `{role, permissions}`."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      tags: [Roles]
+      summary: Update role
+      description: Update a role's description and/or replace its full set of permissions.
+      operationId: updateRole
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: {type: string, minLength: 1, maxLength: 200}
+                permissions: {type: array, minItems: 1, items: {type: string}, description: "Replaces the role's permissions by name."}
+      responses:
+        '200':
+          description: "Envelope `data` is `{role, permissions}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Roles]
+      summary: Delete role
+      description: Permanently delete a role by ID; fails if the role is currently assigned to any user or group.
+      operationId: deleteRole
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Role deleted.}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/roles/{id}/permissions:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Roles]
+      summary: List role permissions
+      description: Return all permissions currently assigned to the specified role.
+      operationId: getRolePermissions
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is `{role_id, role_name, permissions}`."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Roles]
+      summary: Assign permission to role
+      description: Add a permission to the specified role, granting it to all users and groups holding that role.
+      operationId: assignPermissionToRole
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission_id]
+              properties:
+                permission_id: {type: integer}
+      responses:
+        '201':
+          description: "Envelope `data` is `{role_id, permission_id}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/roles/{id}/permissions/{permissionId}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+      - {name: permissionId, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [Roles]
+      summary: Remove permission from role
+      description: Remove a permission from the specified role, revoking it for all users and groups holding that role.
+      operationId: removePermissionFromRole
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Permission removed from role.}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/permissions:
+    get:
+      tags: [Permissions]
+      summary: List permissions
+      description: Return all available permissions, optionally filtered by resource type.
+      operationId: listPermissions
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: resource, in: query, description: "Optional filter by resource.", schema: {type: string}}
+      responses:
+        '200':
+          description: "Envelope `data` has `permissions[]` (id, name, resource, ...) and `total`."
+        '401': {$ref: '#/components/responses/Error'}
+
+  /api/v1/permissions/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Permissions]
+      summary: Get a single permission by ID
+      description: Return a single permission by ID, including its resource, action, and description.
+      operationId: getPermission
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is the permission (id, name, description, resource, action)."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/user-roles:
+    post:
+      tags: [UserRoles]
+      summary: Assign role to user at a scope
+      description: Assign a role to a user at the specified project or global scope, with an optional JIT expiry.
+      operationId: assignUserRole
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role_id]
+              properties:
+                user_id: {type: integer}
+                role_id: {type: integer}
+                project_id: {type: integer, description: "Scope (0 = global)."}
+                environment_id: {type: integer, description: "Scope (0 = global)."}
+                expires_at: {type: string, format: date-time, nullable: true, description: "RFC3339; omit or null for a non-expiring grant. JIT access — the assignment is automatically revoked when the timestamp is reached."}
+      responses:
+        '201':
+          description: "Envelope `data` is `{user_id, role_id}`."
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [UserRoles]
+      summary: Remove role from user at a scope
+      description: Remove a role assignment from a user at the specified project or global scope.
+      operationId: removeUserRole
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role_id]
+              properties:
+                user_id: {type: integer}
+                role_id: {type: integer}
+                project_id: {type: integer, description: "Scope (0 = global)."}
+                environment_id: {type: integer, description: "Scope (0 = global)."}
+      responses:
+        '204': {description: Role removed from user.}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /api/v1/user-roles/user/{userId}:
+    parameters:
+      - {name: userId, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [UserRoles]
+      summary: Get a user's role assignment
+      description: Return the current role assignment for the specified user.
+      operationId: getUserRoleAssignment
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: "Envelope `data` is the user's role assignment."
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/audit/logs:
+    get:
+      tags: [Audit]
+      summary: List audit log entries (UI-oriented, paginated)
+      description: Return paginated audit log entries filtered by action, user, project, actor type, or time range.
+      operationId: listAuditLogs
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: action, in: query, schema: {type: string}, description: Filter by event type/action.}
+        - {name: user_id, in: query, schema: {type: integer}, description: Filter by acting user ID.}
+        - {name: project_id, in: query, schema: {type: integer}, description: Filter by project ID.}
+        - {name: actor_type, in: query, schema: {type: string, enum: [user, machine_identity, system]}, description: Segment human vs machine activity (ADR-023).}
+        - {name: start_time, in: query, schema: {type: string, format: date-time}, description: RFC3339 lower bound (inclusive).}
+        - {name: end_time, in: query, schema: {type: string, format: date-time}, description: RFC3339 upper bound (inclusive).}
+        - {name: page, in: query, schema: {type: integer, default: 1, minimum: 1}}
+        - {name: page_size, in: query, schema: {type: integer, default: 50, maximum: 100}}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data has logs[] (each: id, event_type, actor,
+            actor_type, description, timestamp, optional diff, and impersonation /
+            impersonated_by / acting_as when impersonated), plus page, page_size,
+            total, total_pages.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/audit/export:
+    get:
+      tags: [Audit]
+      summary: Cursor-paginated full-fidelity audit feed for SIEM pull
+      description: Return a cursor-paginated, full-fidelity audit event feed designed for SIEM ingestion.
+      operationId: exportAuditLogs
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: after_id, in: query, schema: {type: integer}, description: Cursor — pass the last returned event id to fetch the next page.}
+        - {name: since, in: query, schema: {type: string, format: date-time}, description: RFC3339 lower bound on event time.}
+        - {name: limit, in: query, schema: {type: integer, default: 100, maximum: 1000}}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data has events[] (each: id, event_type, timestamp,
+            actor, user_id, project_id, secret_id, description, ip_address, actor_type,
+            success, optional diff/impersonation/impersonated_by/acting_as), count, and
+            next_cursor (the id for the next after_id, or null when caught up).
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/audit/export.csv:
+    get:
+      tags: [Audit]
+      summary: Download audit events as CSV (compliance hand-off)
+      description: >-
+        Returns a bounded, human/auditor-friendly CSV attachment with a header
+        row. Distinct from the JSON /audit/export SIEM feed — this is a
+        single one-shot download capped at 10 000 rows. Gated by audit.read.
+      operationId: exportAuditLogsCSV
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: project_id, in: query, schema: {type: integer}, description: Filter by project ID.}
+        - {name: user_id, in: query, schema: {type: integer}, description: Filter by acting user ID.}
+        - {name: since, in: query, schema: {type: string, format: date-time}, description: RFC3339 lower bound on event time (inclusive).}
+        - {name: until, in: query, schema: {type: string, format: date-time}, description: RFC3339 upper bound on event time (inclusive).}
+        - {name: limit, in: query, schema: {type: integer, default: 1000, maximum: 10000}, description: Maximum rows to include.}
+      responses:
+        '200':
+          description: CSV file download (`text/csv`). Columns — id, event_type, actor, actor_type, description, ip_address, project_id, secret_id, success, timestamp.
+          content:
+            text/csv:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/audit/search:
+    get:
+      tags: [Audit]
+      summary: Rich-filter audit search
+      description: >-
+        Exposes finer-grained search filters than GET /audit/logs: partial
+        actor username match, exact IP address, resource type/ID, success
+        flag, RFC3339 time range, and limit/offset pagination. Gated by
+        audit.read.
+      operationId: searchAuditLogs
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: actor, in: query, schema: {type: string}, description: Partial username match on the acting principal.}
+        - {name: user_id, in: query, schema: {type: integer}, description: Exact numeric user ID.}
+        - {name: project_id, in: query, schema: {type: integer}, description: Exact project ID.}
+        - {name: action, in: query, schema: {type: string}, description: "Exact event_type (e.g. secret.read)."}
+        - {name: resource_type, in: query, schema: {type: string}, description: "Resource kind prefix (e.g. secret)."}
+        - {name: resource_id, in: query, schema: {type: integer}, description: Exact secret_node_id.}
+        - {name: ip, in: query, schema: {type: string}, description: Exact originating IP address.}
+        - {name: success, in: query, schema: {type: string, enum: [true, false]}, description: Filter by operation success/failure.}
+        - {name: since, in: query, schema: {type: string, format: date-time}, description: RFC3339 start of time range (inclusive).}
+        - {name: until, in: query, schema: {type: string, format: date-time}, description: RFC3339 end of time range (inclusive).}
+        - {name: limit, in: query, schema: {type: integer, default: 100, maximum: 1000}, description: Maximum results.}
+        - {name: offset, in: query, schema: {type: integer, default: 0, minimum: 0}, description: Pagination offset.}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data has events[] (each: id, event_type, actor,
+            actor_type, description, timestamp, ip_address, project_id, secret_id,
+            success) and total.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+
+  /api/v1/audit/rbac-logs:
+    get:
+      tags: [Audit]
+      summary: List the role-assignment audit trail
+      description: Return paginated records of role, permission, and group assignment changes for RBAC auditing.
+      operationId: listRBACAuditLogs
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: page, in: query, schema: {type: integer, default: 1, minimum: 1}}
+        - {name: page_size, in: query, schema: {type: integer, default: 50, maximum: 100}}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data has logs[] (each: id, action, actor_user_id,
+            target_user_id, group_id, role_id, permission_id, project_id, details,
+            created_at), plus page, page_size, total, total_pages.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/audit/retention:
+    get:
+      tags: [Audit]
+      summary: Report audit-trail retention coverage (ADR-029)
+      description: Return audit-trail retention statistics including oldest event, coverage span, and NIS2 compliance status.
+      operationId: getAuditRetention
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: retention_policy (always "unlimited"),
+            total_events, oldest_event, newest_event (nullable timestamps), coverage_days,
+            and meets_nis2_12_month (true once the trail spans the NIS2 12-month window).
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/audit/verify:
+    get:
+      tags: [Audit]
+      summary: Verify the tamper-evidence hash chain (ADR-029)
+      description: Verify the audit log's tamper-evidence hash chain and report the first broken link if any.
+      operationId: verifyAuditChain
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: valid, chained_events, unchained_events; on
+            failure (valid=false) also first_broken_id and reason naming the first
+            divergent event.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/audit/checkpoint:
+    post:
+      tags: [Audit]
+      summary: Write a signed audit-chain checkpoint on demand (ADR-029)
+      description: >-
+        Signs a checkpoint of the current verified chain head for on-box truncation
+        detection. Requires system.write (above the audit group's audit.read) and
+        server-side encryption (the signing key is DEK-derived). Use to re-baseline
+        immediately after a DEK rotation.
+      operationId: writeAuditCheckpoint
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: {id, chained_events, head_id, head_hash,
+            key_version} of the new checkpoint.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409':
+          description: The chain does not verify (broken, or a signed checkpoint proves a truncation); refused.
+        '412':
+          description: Signed checkpoints require encryption to be enabled.
+  /api/v1/audit/anomalies:
+    get:
+      tags: [Audit]
+      summary: List anomaly alerts
+      description: Return secret-access anomaly alerts, optionally filtered by acknowledged state.
+      operationId: listAnomalyAlerts
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: acknowledged, in: query, schema: {type: boolean}, description: Filter by acknowledged state; omit to return all.}
+        - {name: unacknowledged, in: query, schema: {type: boolean}, description: Legacy alias (CLI) — true returns only unacknowledged alerts.}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: alerts[] (each: ID, SecretNodeID, SecretName,
+            AlertType (off_hours|new_ip|frequency_spike|new_user), Severity (low|medium|high),
+            Description, AccessedBy, IPAddress, DetectedAt, Acknowledged, CreatedAt) and total.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/audit/anomalies/{id}/acknowledge:
+    post:
+      tags: [Audit]
+      summary: Acknowledge an anomaly alert
+      description: Mark an anomaly alert as acknowledged, indicating it has been reviewed and triaged.
+      operationId: acknowledgeAnomalyAlert
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}, description: Anomaly alert ID.}
+      responses:
+        '200':
+          description: 'Envelope {data, message}. data: {acknowledged: true}.'
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: List the authenticated user's notifications
+      description: Return in-app notifications for the authenticated user, optionally filtered to unread only.
+      operationId: listNotifications
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: unread, in: query, schema: {type: boolean}, description: true returns only unread notifications.}
+        - {name: limit, in: query, schema: {type: integer}, description: Max notifications to return (0/absent = no limit).}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: notifications[] (each: id, type, title, message,
+            link, is_read, created_at, optional project_id), newest first, plus unread_count
+            for the bell badge.
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all of the user's notifications read
+      description: Mark all in-app notifications for the authenticated user as read in one operation.
+      operationId: markAllNotificationsRead
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: 'Envelope {data, message}. data: {all_read: true}.'
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Mark a single notification read
+      description: Mark a specific notification as read by its ID; the notification must belong to the caller.
+      operationId: markNotificationRead
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}, description: Notification ID (must belong to the caller).}
+      responses:
+        '200':
+          description: 'Envelope {data, message}. data: {id, is_read: true}.'
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/dashboard/stats:
+    get:
+      tags: [Dashboard]
+      summary: Dashboard summary statistics
+      description: >-
+        The caller's own home dashboard (secret/share counts, expiring secrets).
+        Requires the universal system.read baseline (every real principal holds it).
+        The deployment-wide aggregate fields (activeUsers, auditEvents30d,
+        auditLogins30d, auditSecretReads30d, failedAuthAttempts24h, inactiveUsers) and
+        the full recentActivity feed are additionally scoped to audit.read — a
+        baseline-only caller gets zeroed aggregates and an activity feed limited to
+        their own events.
+      operationId: getDashboardStats
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: totalSecrets, sharedSecrets, secretsSharedWithMe,
+            activeUsers, auditEvents30d, auditLogins30d, auditSecretReads30d,
+            failedAuthAttempts24h, inactiveUsers; optional trend objects
+            (totalSecretsTrend/sharedSecretsTrend/sharedWithMeTrend, each {value, isPositive}),
+            expiringSecrets[] (id, name, environment, expiresAt, daysLeft, expired), and
+            recentActivity[] (id, type, secretName, timestamp, actor).
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/compliance/posture:
+    get:
+      tags: [Dashboard]
+      summary: Deployment controls-posture report (ISO 27001 / SOC 2 / NIS2 / DORA)
+      description: >-
+        A deployment-wide, on-demand snapshot of the control posture for auditors,
+        rolling up: audit-trail integrity (chain verified, chained events,
+        checkpointed), access governance (projects, with-open-campaign,
+        never-reviewed, projects overdue for recertification (A.5.18 cadence),
+        open campaigns + pending items, dormant role grants,
+        separation-of-duties violations), rotation hygiene (covered secrets,
+        overdue, due-soon), identity
+        (active users, with-second-factor + percent), emergency access
+        (active/total break-glass activations), data classification (secret
+        counts per sensitivity level + unclassified), anomalies (open /
+        high-severity access-anomaly alerts), legal hold (active + reason), and
+        data retention (configured per-record-type windows in days; 0 = keep
+        forever — A.5.33 storage-limitation). Requires audit.read (not the universal
+        system_viewer baseline).
+      operationId: getCompliancePosture
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data}. data: {generated_at, audit_integrity, access_governance,
+            rotation, identity, emergency_access} — see the description for each group's fields.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/compliance/controls:
+    get:
+      tags: [Dashboard]
+      summary: Compliance control matrix (ISO 27001 / SOC 2 / NIS2 / DORA)
+      description: >-
+        The control matrix: each control Keyorix enforces, mapped to its clause
+        references across ISO 27001 Annex A, SOC 2 Trust Services Criteria, NIS2,
+        and DORA, with a live status derived from the posture (pass | gap |
+        not_configured) and a human-readable detail. Includes a summary tally.
+        Requires audit.read (not the universal system_viewer baseline).
+      operationId: getComplianceControls
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data}. data: {generated_at, summary {total, pass, gap,
+            not_configured}, controls[] {id, name, area, status, detail, frameworks
+            {iso_27001[], soc2[], nis2[], dora[]}}}.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/compliance/evidence:
+    get:
+      tags: [Dashboard]
+      summary: Auditor evidence pack (posture + supporting records)
+      description: >-
+        A timestamped, archivable evidence bundle: the posture plus the records that
+        substantiate it — the audit-chain anchor {valid, chained_events, head_id,
+        head_hash, checkpointed}, the access-review campaigns (per project, with
+        tallies), the break-glass register, and the overdue rotations. Requires
+        audit.read (not the universal system_viewer baseline).
+      operationId: getComplianceEvidence
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: >-
+            Envelope {data}. data: {generated_at, posture, audit_anchor, campaigns[],
+            break_glass[], rotation_overdue[], sod_violations[]}.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/compliance/evidence/verify:
+    post:
+      tags: [Dashboard]
+      summary: Verify an exported evidence pack against its signature
+      description: >-
+        Recomputes the HMAC over the supplied evidence-pack bytes with the server's
+        DEK-derived signing key and compares it to the detached signature — proving an
+        archived pack was produced by this deployment and is unmodified. The pack is
+        base64-encoded in data_b64 so arbitrary JSON can ride in the envelope. A
+        signature made under a superseded DEK version (post key-rotation) is reported
+        as unverifiable, distinct from a tamper mismatch. Requires audit.read (not the
+        universal system_viewer baseline).
+      operationId: verifyComplianceEvidence
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data_b64, signature]
+              properties:
+                data_b64:  {type: string, description: "Base64 of the evidence-pack bytes."}
+                signature: {type: string, description: "The detached signature ('<keyVersion>:<hmac-hex>')."}
+      responses:
+        '200':
+          description: >-
+            Envelope {data}. data: {valid, key_version, current_version, reason}.
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/legal-hold:
+    get:
+      tags: [Dashboard]
+      summary: Legal-hold status (ISO 27001 A.5.34 / eDiscovery)
+      description: >-
+        Whether a deployment-wide litigation/investigation hold is active. While
+        active, the background purge jobs are blocked from hard-deleting records.
+        Requires audit.read (not the universal system_viewer baseline).
+      operationId: getLegalHold
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope {data}. data: {active} or {active:true, hold:{id, reason, placed_by, placed_at}}."}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Dashboard]
+      summary: Place a legal hold (block all purges)
+      description: "Activate a hold with a reason; refuses if one is already active. Requires system.write."
+      operationId: placeLegalHold
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, description: "Why the hold is placed (recorded for audit)"}
+      responses:
+        '201': {description: "Envelope {data}. data: {hold}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Dashboard]
+      summary: Lift the active legal hold (resume purges)
+      description: Remove the active deployment-wide legal hold, allowing background purge jobs to resume.
+      operationId: liftLegalHold
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope {data, message}. Legal hold lifted."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/risk-exceptions:
+    get:
+      tags: [Dashboard]
+      summary: Risk register — governed, time-bound exceptions (ISO 27001 A.5.8)
+      description: >-
+        The risk register: governed acceptances of a known control gap, each with an
+        owner, justification, and sunset date. Active only by default; ?all=true
+        includes expired exceptions (history). Each carries a computed status
+        (active | expired | revoked). Requires audit.read (not the universal
+        system_viewer baseline).
+      operationId: listRiskExceptions
+      parameters:
+        - {name: all, in: query, schema: {type: boolean}, description: "Include expired exceptions."}
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope {data}. data: {exceptions[] {id, title, category, reference, justification, status, expires_at, created_by, created_at}}."}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Dashboard]
+      summary: Record a risk exception (accept a control gap for a bounded time)
+      description: "Accept a known gap with a justification and a required future expiry. Requires system.write."
+      operationId: createRiskException
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, justification, expires_at]
+              properties:
+                title: {type: string}
+                category: {type: string, enum: [sod, mfa, rotation, dormant_access, classification, other]}
+                reference: {type: string, description: "What it applies to (a user, an SoD pair, a secret)."}
+                justification: {type: string}
+                expires_at: {type: string, format: date-time, description: "RFC3339; must be in the future."}
+      responses:
+        '201': {description: "Envelope {data, message}. data: {exception}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/risk-exceptions/{id}:
+    delete:
+      tags: [Dashboard]
+      summary: Revoke a risk exception before its expiry (ISO 27001 A.5.8)
+      description: Revoke a risk exception before its expiry date, immediately closing the accepted control gap.
+      operationId: revokeRiskException
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope {data, message}. Risk exception revoked."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/sod/policies:
+    get:
+      tags: [Dashboard]
+      summary: List separation-of-duties policies (ISO 27001 A.5.3)
+      description: "Toxic permission combinations one principal must not hold together. Requires system.read."
+      operationId: listSoDPolicies
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope {data}. data: {policies[] of {id, name, description, permission_a, permission_b, created_at}, count}."}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Dashboard]
+      summary: Create a separation-of-duties policy
+      description: "Define two permissions that must not be held together. Requires system.write."
+      operationId: createSoDPolicy
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, permission_a, permission_b]
+              properties:
+                name: {type: string}
+                description: {type: string}
+                permission_a: {type: string, description: "e.g. roles.assign"}
+                permission_b: {type: string, description: "e.g. secrets.delete (must differ from permission_a)"}
+      responses:
+        '201': {description: "Envelope {data}. data: {policy}."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/sod/policies/{id}:
+    delete:
+      tags: [Dashboard]
+      summary: Delete a separation-of-duties policy
+      description: Permanently delete a separation-of-duties policy, removing the toxic-pair constraint.
+      operationId: deleteSoDPolicy
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: uint32}}
+      responses:
+        '200': {description: "Envelope {data, message}. Policy deleted."}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/sod/violations:
+    get:
+      tags: [Dashboard]
+      summary: List separation-of-duties violations
+      description: >-
+        Principals whose effective permissions include both sides of a policy —
+        discloses violator names/emails deployment-wide. Requires audit.read (not the
+        universal system_viewer baseline).
+      operationId: listSoDViolations
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: "Envelope {data}. data: {violations[] of {policy_id, policy_name, user_id, username, email, permission_a, permission_b}, count}."}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/dashboard/activity:
+    get:
+      tags: [Dashboard]
+      summary: Paginated activity feed
+      description: Return a paginated activity feed of recent secret operations for the dashboard.
+      operationId: getDashboardActivity
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: page, in: query, schema: {type: integer, default: 1, minimum: 1}}
+        - {name: pageSize, in: query, schema: {type: integer, default: 10, maximum: 100}}
+      responses:
+        '200':
+          description: >-
+            Envelope {data, message}. data: items[] (each: id, type, secretName, timestamp,
+            actor), total, page, pageSize.
+        '401': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Session token, personal access token (kx_pat_…), or machine token (kx_machine_…).
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: {type: integer}
+                  message: {type: string}
+                  type: {type: string}
+  schemas:
+    AccessReviewDecision:
+      type: object
+      description: >-
+        Identifies one access-review entry for a recertification decision
+        (attest or revoke). Mirrors an entry from GET .../access-review.
+      required: [source]
+      properties:
+        source:
+          type: string
+          enum: [role, direct_share, group_share]
+          description: Which mechanism conferred the grant.
+        principal_type:
+          type: string
+          enum: [user, group]
+          description: For a role grant, whether the principal is a user or a group.
+        principal_id:
+          type: integer
+          format: uint32
+          description: The user or group ID the grant is for.
+        role_id:
+          type: integer
+          format: uint32
+          description: Required when source=role.
+        environment_id:
+          type: integer
+          format: uint32
+          description: Environment scope of a role grant (0 = whole project).
+        secret_id:
+          type: integer
+          format: uint32
+          description: Required when source=direct_share or group_share.
+    SecretACL:
+      type: object
+      description: >-
+        Per-secret ACL grant. Confers the listed permissions on a specific user
+        for one secret, independently of project RBAC (RBAC Phase 3).
+      properties:
+        id: {type: integer}
+        secret_id: {type: integer}
+        user_id: {type: integer}
+        permissions:
+          type: array
+          items: {type: string}
+        granted_by: {type: integer}
+        created_at: {type: string, format: date-time}

@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte("{\"allOf\":[{\"properties\":{\"a\":{\"default\":1}}},{\"properties\":{\"a\":{\"default\":2}}}]}")
+[]byte("{}")

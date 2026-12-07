@@ -1,0 +1,1 @@
+{"dir":"../keyorix-archdiff/internal/libconformance","pkg":".","src":{"etree-roundtrip":["corpus/libs/keyorix-libs-fuzz/FuzzEtreeParse"],"pkcs7-parse":["corpus/libs/pkcs7fuzz/FuzzPKCS7Parse","corpus/pkcs7/FuzzPKCS7Parse"]}}

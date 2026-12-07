@@ -1,0 +1,14 @@
+#!/bin/sh
+# taintgo: run `go <cmd> ...` with the taint overlay (generated once per Go
+# version into ${TAINT_CACHE:-~/.cache/taintoverlay}).  e.g.
+#   taintgo test -fuzz FuzzX -fuzztime 60s ./pkg
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+ver=$(go env GOVERSION)
+dir=${TAINT_CACHE:-$HOME/.cache/taintoverlay}/$ver
+if [ ! -f "$dir/overlay.json" ]; then
+  (cd "$here/.." && go run ./taint/cmd/taintoverlay -out "$dir" >/dev/null)
+fi
+cmd=$1; shift
+extra=""; [ "$cmd" = test ] && extra="-vet=off"
+exec go "$cmd" -tags taintoverlay -overlay "$dir/overlay.json" $extra "$@"
