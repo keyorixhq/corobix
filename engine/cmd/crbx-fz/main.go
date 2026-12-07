@@ -1,0 +1,123 @@
+// Command crbx-fz is the stage tool of the corobix fuzzing engine. Each
+// subcommand does one stage and writes plain output (text, or JSON with
+// --json) so the corobix shell runner and a human can both use it. It keeps
+// no state of its own: nothing is written into the module being looked at.
+//
+//	crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
+//	    list the exported functions worth fuzzing, ranked, each with its reasons
+//	    and the near misses crbx-fz cannot drive (with the reason)
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/keyorixhq/corobix/engine/discover"
+	"github.com/keyorixhq/corobix/engine/target"
+)
+
+const version = "0.1.0-dev"
+
+const usage = `crbx-fz %s: stage tools of the corobix fuzzing engine
+
+usage:
+  crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
+                    list functions worth fuzzing, ranked, with reasons
+  crbx-fz version
+`
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintf(stderr, usage, version)
+		return 2
+	}
+	switch args[0] {
+	case "discover":
+		return cmdDiscover(args[1:], stdout, stderr)
+	case "version", "--version":
+		fmt.Fprintln(stdout, "crbx-fz", version)
+		return 0
+	case "-h", "--help", "help":
+		fmt.Fprintf(stdout, usage, version)
+		return 0
+	}
+	fmt.Fprintf(stderr, "crbx-fz: unknown command %q\n\n", args[0])
+	fmt.Fprintf(stderr, usage, version)
+	return 2
+}
+
+type discoverOut struct {
+	Module   string          `json:"module"`
+	Packages int             `json:"packages"`
+	Funcs    int             `json:"funcs"`
+	Targets  []target.Target `json:"targets"`
+	Overflow []target.Target `json:"overflow,omitempty"`
+	Near     []target.Target `json:"near,omitempty"`
+}
+
+func cmdDiscover(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("discover", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	max := fs.Int("max", 20, "keep at most this many targets (0 = all)")
+	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
+	asJSON := fs.Bool("json", false, "machine-readable output")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	dir := "."
+	if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "crbx-fz discover: at most one DIR")
+		return 2
+	}
+	if fs.NArg() == 1 {
+		dir = fs.Arg(0)
+	}
+	root, err := filepath.Abs(dir)
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz discover:", err)
+		return 2
+	}
+	var ex []string
+	if *exclude != "" {
+		ex = strings.Split(*exclude, ",")
+	}
+	res, err := discover.Scan(discover.Options{Root: root, Exclude: ex, Max: *max})
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz discover:", err)
+		return 2
+	}
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(discoverOut{res.Module, res.Packages, res.Funcs, res.Targets, res.Overflow, res.Near}); err != nil {
+			fmt.Fprintln(stderr, "crbx-fz discover:", err)
+			return 2
+		}
+		return 0
+	}
+	fmt.Fprintf(stdout, "%s: %d packages, %d exported funcs, %d targets", res.Module, res.Packages, res.Funcs, len(res.Targets))
+	if n := len(res.Overflow); n > 0 {
+		fmt.Fprintf(stdout, " (+%d below the cap)", n)
+	}
+	fmt.Fprintln(stdout)
+	for i, t := range res.Targets {
+		fmt.Fprintf(stdout, "%3d. %-40s score %-3d %s\n", i+1, t.DisplayName(), t.Score, t.Class)
+		for _, r := range t.Reasons {
+			fmt.Fprintf(stdout, "       + %s\n", r)
+		}
+	}
+	if len(res.Near) > 0 {
+		fmt.Fprintf(stdout, "\nnot driven (%d):\n", len(res.Near))
+		for _, t := range res.Near {
+			fmt.Fprintf(stdout, "  %-40s %s\n", t.DisplayName(), t.Skipped)
+		}
+	}
+	return 0
+}
