@@ -1,0 +1,73 @@
+// Package fixed holds the correct versions of the planted defects. crbx-fz must
+// report nothing here: these are the false-positive controls.
+package fixed
+
+import (
+	"bytes"
+	"errors"
+	"strconv"
+	"strings"
+)
+
+// ParseHeader checks the length first.
+func ParseHeader(b []byte) byte {
+	if len(b) > 3 && b[0] == 'X' {
+		return b[3]
+	}
+	return 0
+}
+
+// Unwrap is depth-limited and reports an error instead of recursing forever.
+func Unwrap(b []byte, depth int) (int, error) {
+	if depth > 64 {
+		return 0, errors.New("too deep")
+	}
+	if len(b) > 0 && b[0] == 0x7f {
+		return Unwrap(b[1:], depth+1)
+	}
+	return len(b), nil
+}
+
+var sink []byte
+
+// Reserve caps the preallocation.
+func Reserve(b []byte) int {
+	if len(b) > 1 && b[0] == 'R' {
+		sink = make([]byte, int(b[1]&0x0f)<<10)
+		return len(sink)
+	}
+	return 0
+}
+
+// Join is linear.
+func Join(s string) string {
+	var sb strings.Builder
+	for i := 0; i < len(s); i++ {
+		sb.WriteByte(s[i])
+	}
+	return sb.String()
+}
+
+// Rec is a record in "name:count" form.
+type Rec struct {
+	Name string
+	N    int
+}
+
+// Decode reads "name:count". A leading + on the count is accepted.
+func Decode(data []byte) (Rec, error) {
+	i := bytes.IndexByte(data, ':')
+	if i < 0 {
+		return Rec{}, errors.New("missing colon")
+	}
+	n, err := strconv.Atoi(string(data[i+1:]))
+	if err != nil {
+		return Rec{}, err
+	}
+	return Rec{string(data[:i]), n}, nil
+}
+
+// Encode writes "name:count"; it is narrower than Decode (never writes a +).
+func Encode(r Rec) []byte {
+	return []byte(r.Name + ":" + strconv.Itoa(r.N))
+}

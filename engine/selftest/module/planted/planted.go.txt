@@ -1,0 +1,104 @@
+// Package planted holds one deliberate defect per crbx-fz check. Every function
+// looks like ordinary input-handling code and misbehaves only on a narrow
+// input class, the way real bugs do. `crbx-fz selftest` fails if any of them is
+// not caught with the expected class.
+package planted
+
+import (
+	"bytes"
+	"errors"
+	"strconv"
+)
+
+// ParseHeader returns the 3-byte tag after an 'X' marker. Missing length check.
+func ParseHeader(b []byte) byte {
+	if len(b) > 0 && b[0] == 'X' {
+		return b[3]
+	}
+	return 0
+}
+
+type entry struct {
+	next *entry
+	v    int
+}
+
+var table = map[string]*entry{"a": {v: 1}, "b": {v: 2}}
+
+// Lookup reads a value by key. Unknown keys starting with 'N' hit a nil entry.
+func Lookup(key string) int {
+	e := table[key]
+	if len(key) > 1 && key[0] == 'N' {
+		return e.v
+	}
+	if e != nil {
+		return e.v
+	}
+	return 0
+}
+
+// Unwrap strips a framing byte. A frame byte of 0x7f is meant to be skipped
+// but the recursion never advances: unbounded recursion.
+func Unwrap(b []byte) int {
+	if len(b) > 0 && b[0] == 0x7f {
+		return Unwrap(b)
+	}
+	return len(b)
+}
+
+var sink []byte
+
+// Reserve preallocates a buffer from a length byte: no upper bound.
+func Reserve(b []byte) int {
+	if len(b) > 1 && b[0] == 'R' {
+		sink = make([]byte, int(b[1])<<21)
+		return len(sink)
+	}
+	return 0
+}
+
+// Spin waits for a terminator that never comes on input starting with 'H'.
+func Spin(b []byte) int {
+	if len(b) > 1 && b[0] == 'H' {
+		for {
+		}
+	}
+	return len(b)
+}
+
+// Join copies the input one byte at a time into a new string: quadratic.
+func Join(s string) string {
+	out := ""
+	for i := 0; i < len(s); i++ {
+		out += string(s[i])
+	}
+	return out
+}
+
+// Rec is a record in "name:count" form.
+type Rec struct {
+	Name string
+	N    int
+}
+
+// Decode reads "name:count".
+func Decode(data []byte) (Rec, error) {
+	i := bytes.IndexByte(data, ':')
+	if i < 0 {
+		return Rec{}, errors.New("missing colon")
+	}
+	n, err := strconv.Atoi(string(data[i+1:]))
+	if err != nil {
+		return Rec{}, err
+	}
+	return Rec{string(data[:i]), n}, nil
+}
+
+// Encode writes "name:count". The sign of a negative count is lost.
+func Encode(r Rec) []byte {
+	n := r.N
+	if n < 0 {
+		n = -n
+	}
+	return []byte(r.Name + ":" + strconv.Itoa(n))
+}
