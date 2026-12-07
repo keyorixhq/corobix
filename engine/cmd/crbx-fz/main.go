@@ -42,6 +42,8 @@ const usage = `crbx-fz %s: stage tools of the corobix fuzzing engine
 usage:
   crbx-fz discover [--max N] [--exclude S] [--json] [DIR]
                     list functions worth fuzzing, ranked, with reasons
+  crbx-fz discover --inventory [DIR]
+                    api-inventory/1: every exported function and method, fuzzable / not_fuzzable / excluded, each with a reason; totals checked
   crbx-fz selftest [--time-per-target 15s] [--json]
                     prove the checks work: planted bugs must be found, correct code stay quiet
   crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
@@ -102,6 +104,7 @@ func cmdDiscover(args []string, stdout, stderr io.Writer) int {
 	max := fs.Int("max", 20, "keep at most this many targets (0 = all)")
 	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
 	asJSON := fs.Bool("json", false, "machine-readable output")
+	inventory := fs.Bool("inventory", false, "print the api-inventory/1 document instead: every exported function and method with its status and reason; exit 1 if the totals do not add up")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -126,6 +129,20 @@ func cmdDiscover(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz discover:", err)
 		return 2
+	}
+	if *inventory {
+		inv, err := discover.BuildInventory(res, headCommit(root), "crbx-fz "+version)
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if eerr := enc.Encode(inv); eerr != nil {
+			fmt.Fprintln(stderr, "crbx-fz discover:", eerr)
+			return 2
+		}
+		if err != nil {
+			fmt.Fprintln(stderr, "crbx-fz discover:", err)
+			return 1
+		}
+		return 0
 	}
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
