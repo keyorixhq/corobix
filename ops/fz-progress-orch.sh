@@ -19,6 +19,7 @@ FP_GIT=${FP_GIT:-git}
 FP_GH=${FP_GH:-gh}
 FP_SSH=${FP_SSH:-ssh}
 FP_NTFY_FILE=${FP_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
+FP_TOOLS=${FP_TOOLS:-$HOME/corobix-private}   # checkout that holds registry/ and harnesses/ (tool code)
 FP_PUSH=${FP_PUSH:-1}      # 0 = do everything except pushing and opening the PR
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes)
 
@@ -35,6 +36,9 @@ die() { log "$*"; notify "fz-progress $day FAILED: $*"; exit 1; }
 rm -rf "$W"; mkdir -p "$W/out" || exit 1
 "$FP_GIT" clone -q --depth 1 "https://github.com/$FP_REPO.git" "$W/corpus" || die "cannot clone $FP_REPO"
 head=$("$FP_GIT" -C "$W/corpus" rev-parse --short HEAD)
+# the tool code lives in corobix-private; the snapshot gets it from there (data stays from the corpus)
+"$FP_GIT" -C "$FP_TOOLS" pull -q --ff-only || log "warning: could not update $FP_TOOLS, using what is checked out"
+"$(dirname "${BASH_SOURCE[0]}")/overlay-tools.sh" "$FP_TOOLS" "$W/corpus" || die "cannot place the tools in the snapshot"
 log "corpus at $head; shipping the snapshot to $FP_RUNNER"
 
 tar -C "$W/corpus" --exclude=.git -czf - . \
