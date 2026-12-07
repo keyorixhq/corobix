@@ -102,3 +102,34 @@ func TestHarnessValidatesAndWritesOnlyUnderWorkDir(t *testing.T) {
 		}
 	}
 }
+
+func TestQuickUsageErrors(t *testing.T) {
+	var out, errb bytes.Buffer
+	if rc := run([]string{"quick", "--nope"}, &out, &errb); rc != 2 {
+		t.Fatalf("unknown flag: rc %d", rc)
+	}
+	if rc := run([]string{"quick", "a", "b"}, &out, &errb); rc != 2 {
+		t.Fatalf("two dirs: rc %d", rc)
+	}
+	if rc := run([]string{"quick", "--conf", filepath.Join(t.TempDir(), "missing.conf")}, &out, &errb); rc != 2 {
+		t.Fatalf("missing conf: rc %d", rc)
+	}
+}
+
+// A fuzz.conf is read, never executed: a command in a value must not run.
+func TestQuickConfIsNotExecuted(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "ran")
+	conf := filepath.Join(dir, "fuzz.conf")
+	if err := os.WriteFile(conf, []byte("MODULE_DIR=\"$(touch "+marker+")\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	run([]string{"quick", "--conf", conf, "--target", "none", dir}, &out, &errb)
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("the config was executed")
+	}
+	if !strings.Contains(errb.String(), "needs shell expansion") {
+		t.Fatalf("ignored value not reported: %s", errb.String())
+	}
+}

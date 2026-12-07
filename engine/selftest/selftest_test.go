@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/target"
 )
 
@@ -37,7 +38,7 @@ func TestEvaluateFlagsMissingAndFalsePositive(t *testing.T) {
 	got := map[string]Check{}
 	for _, c := range Evaluate(
 		targets("planted.ParseHeader", "fixed.Join"),
-		map[string]Outcome{
+		map[string]run.Outcome{
 			"planted.ParseHeader": {Class: "panic-index"},
 			"fixed.Join":          {Class: "superlinear-cost"},
 		}) {
@@ -55,7 +56,7 @@ func TestEvaluateFlagsMissingAndFalsePositive(t *testing.T) {
 }
 
 func TestEvaluateWrongClassFails(t *testing.T) {
-	cs := Evaluate(targets("planted.ParseHeader"), map[string]Outcome{"planted.ParseHeader": {Class: "panic-nil"}})
+	cs := Evaluate(targets("planted.ParseHeader"), map[string]run.Outcome{"planted.ParseHeader": {Class: "panic-nil"}})
 	for _, c := range cs {
 		if c.Name == "catches planted.ParseHeader" && c.Pass {
 			t.Error("a planted defect reported with the wrong class must fail")
