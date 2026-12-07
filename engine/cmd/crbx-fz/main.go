@@ -9,7 +9,7 @@
 //	crbx-fz selftest [--time-per-target 15s] [--json]
 //	    run the checks on an embedded module with planted bugs and correct controls;
 //	    exit 1 if a planted bug is missed or a control is flagged
-//	crbx-fz quick [--time 20s] [--max N] [--target ID] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
+//	crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
 //	    discover, harness, fuzz each target briefly and report what failed, one
 //	    entry per root cause; --sarif writes SARIF 2.1.0 for GitHub code scanning;
 //	    exit 1 when something was found
@@ -46,7 +46,7 @@ usage:
                     prove the checks work: planted bugs must be found, correct code stay quiet
   crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
                     write fuzz harnesses under DIR/.crbx-fz/harness and check them
-  crbx-fz quick [--time 20s] [--max N] [--target ID] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
+  crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
                     discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
   crbx-fz version
 `

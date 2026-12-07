@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -131,5 +132,28 @@ func TestQuickConfIsNotExecuted(t *testing.T) {
 	}
 	if !strings.Contains(errb.String(), "needs shell expansion") {
 		t.Fatalf("ignored value not reported: %s", errb.String())
+	}
+}
+
+// A change that touches no fuzzable code is a clean result, with a valid SARIF
+// file, and nothing is written into the module.
+func TestQuickSinceNothingChanged(t *testing.T) {
+	dir := tempModule(t)
+	for _, a := range [][]string{{"init", "-q", "-b", "main"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base"}} {
+		if b, err := exec.Command("git", append([]string{"-C", dir}, a...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", a, err, b)
+		}
+	}
+	sarifPath := filepath.Join(t.TempDir(), "out.sarif")
+	var out, errb bytes.Buffer
+	if rc := run([]string{"quick", "--since", "HEAD", "--sarif", sarifPath, dir}, &out, &errb); rc != 0 {
+		t.Fatalf("rc %d: %s", rc, errb.String())
+	}
+	b, err := os.ReadFile(sarifPath)
+	if err != nil || !strings.Contains(string(b), `"results": []`) {
+		t.Fatalf("sarif: %v %s", err, b)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".crbx-fz")); err == nil {
+		t.Fatal("nothing should be written into the module")
 	}
 }
