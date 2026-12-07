@@ -141,3 +141,18 @@ func (f Finding) Location(root string) (file string, line int) {
 	file = strings.TrimPrefix(f.Target.File, prefix)
 	return file, f.Target.Line
 }
+
+// RuntimeMessage is the only text of a failed run that may leave the machine in
+// a report: the message of a Go runtime error (index out of range, nil
+// dereference), which the runtime builds from numbers and not from the input.
+// Every other class gives "".
+func (f Finding) RuntimeMessage() string {
+	if f.Class != triage.ClassPanicIndex && f.Class != triage.ClassPanicNil {
+		return ""
+	}
+	s := strings.Join(strings.Fields(f.Message), " ")
+	if len(s) > 160 {
+		s = s[:160]
+	}
+	return s
+}

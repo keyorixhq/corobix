@@ -112,21 +112,11 @@ func Fingerprint(signature string) string {
 func text(f run.Finding) string {
 	var b strings.Builder
 	b.WriteString(f.Target.DisplayName() + " " + triage.Describe(f.Class) + ".")
-	if f.Class == triage.ClassPanicIndex || f.Class == triage.ClassPanicNil {
-		if m := oneLine(f.Message, 160); m != "" {
-			b.WriteString(" Runtime says: " + m + ".")
-		}
+	if m := f.RuntimeMessage(); m != "" {
+		b.WriteString(" Runtime says: " + m + ".")
 	}
 	b.WriteString(" " + f.Rating.Label + ": " + f.Rating.Rule)
 	return b.String()
-}
-
-func oneLine(s string, max int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > max {
-		s = s[:max]
-	}
-	return s
 }
 
 // Build converts findings into a SARIF log. root is the module directory the

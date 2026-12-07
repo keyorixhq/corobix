@@ -41,3 +41,16 @@ Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves
 ## Cost oracle (superlinear growth)
 
 The generated harness repeats a sampled input k, 2k and 4k times and compares cost per doubling. Two arms: allocation (bytes and count, deterministic runtime counters) and CPU time (process CPU clock, best of three, never wall time, because wall time inflates with load). The time arm is judged only when the largest variant costs at least 3 ms of CPU and the smallest at least 50 us, and it fires when the log-log slope of the three points gives more than 3x per doubling (linear is about 2x, quadratic about 4x). The design follows Keyorix `internal/fuzzutil/boundedwork`; the CPU clock needs linux or darwin, elsewhere only the allocation arm runs.
+
+## Registry record (`finding.json`)
+
+`crbx-fz quick --findings DIR` writes one JSON file per root cause into `DIR`, named by the signature, so a
+re-run overwrites its own file. It is the record the findings registry already keeps (`registry/findings/KFZ-*.json`
+in the data repo), not a second format: `title`, `module`, `class`, `severity`, `dates.found`, `repro`, `signature`,
+`triage` use the registry's names. What the engine cannot know is left for intake: `id`, `scope`, `disposition`,
+`dates.reported` and later. `severity` is always `unrated` (a person rates it); the engine's own verdict is in `triage`.
+
+Every record is checked before it is written (`finding.Validate`): fixed schema string `crbx-fz.finding/v1`, relative
+location, `repro.input_kept` false, and `evidence` only for Go runtime errors (index out of range, nil dereference),
+one line, at most 160 bytes. The crashing input is never in the record, only a command that finds the failure again.
+The same rule decides what SARIF may say (`run.Finding.RuntimeMessage`).
