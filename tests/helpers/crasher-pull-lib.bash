@@ -170,10 +170,18 @@ sc_two_crashers_one_target() {  # the 2nd one is "only a comment" on the issue; 
 
 sc_one_host_down() {
   export_ledger; mk fakea parser aaaaaaaa11; mk fakeb parser bbbbbbbb22
-  export FAKE_SSH_DOWN=fakea; run_pull || return 1
+  export FAKE_SSH_DOWN=fakea CP_UNREACH_PASSES=3; run_pull || return 1
   need "reachable host pulled" [ -d "$CP_QUARANTINE/host-b/parser/bbbbbbbb22" ] || return 1
   need "unreachable host untouched" host_has fakea parser aaaaaaaa11 || return 1
-  need "non-zero exit" [ "$PULL_RC" != 0 ] || return 1
+  need "first blip: logged, not a failure" [ "$PULL_RC" = 0 ] || return 1
+  need "first blip: heartbeat failed=0" [ "$(cut -f4 "$CP_STATE/heartbeat")" = 0 ] || return 1
+  run_pull || return 1
+  need "second blip still quiet" [ "$PULL_RC" = 0 ] || return 1
+  run_pull || return 1
+  need "third pass in a row: non-zero exit" [ "$PULL_RC" != 0 ] || return 1
+  need "third pass in a row: heartbeat failed=1" [ "$(cut -f4 "$CP_STATE/heartbeat")" = 1 ] || return 1
+  unset FAKE_SSH_DOWN; run_pull || return 1
+  need "recovered: exit 0 and counter reset" [ "$PULL_RC" = 0 ] && [ ! -e "$CP_STATE/unreach.host-a" ] || return 1
 }
 
 sc_dry_run() {

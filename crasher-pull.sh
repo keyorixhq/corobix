@@ -36,6 +36,7 @@ CP_QUARANTINE=${CP_QUARANTINE:-$HOME/crasher-quarantine}   # keep OUTSIDE any gi
 CP_LEDGER=${CP_LEDGER:-$CP_STATE/ledger.tsv}
 CP_SSH=${CP_SSH:-ssh}
 CP_RSYNC=${CP_RSYNC:-rsync}
+CP_UNREACH_PASSES=${CP_UNREACH_PASSES:-3}    # a host unreachable this many passes in a row counts as failed (one blip does not)
 CP_MAX_PER_PASS=${CP_MAX_PER_PASS:-200}    # a host listing more than this is not a fuzz lane
 CP_ON_NEW=${CP_ON_NEW-$SELF_DIR/crasher-process.sh}   # run (no args, detached) after a pass that pulled something; "" disables
 
@@ -150,8 +151,21 @@ pass_host() { # <host> <dest> <jump> -> sets PULLED/FAILED counters
   local host="$1" dest="$2" jump="$3" listing line target hash n=0
   if ! listing=$(ssh_to "$dest" "$jump" "$LIST_CMD" < /dev/null); then
     # find exits non-zero only on a host that cannot be reached (an absent dir yields no output, rc 0)
-    plog "$host: ssh failed — skipped this pass"; FAILED=$((FAILED+1)); return
+    # an unreachable host is not a crasher left behind: it is only counted as failed (and so alerted)
+    # once it has been unreachable CP_UNREACH_PASSES passes in a row; a single timeout is just logged
+    local ufile="$CP_STATE/unreach.$host" u=0
+    if [ "$DRY" = 0 ]; then
+      u=$(cat "$ufile" 2>/dev/null || echo 0); [[ "$u" =~ ^[0-9]+$ ]] || u=0
+      u=$((u+1)); echo "$u" > "$ufile"
+    fi
+    if [ "$DRY" = 0 ] && [ "$u" -lt "$CP_UNREACH_PASSES" ]; then
+      plog "$host: ssh failed — skipped this pass (unreachable $u of $CP_UNREACH_PASSES passes before it counts as failed)"
+    else
+      plog "$host: ssh failed — skipped this pass (unreachable $u passes in a row)"; FAILED=$((FAILED+1))
+    fi
+    return
   fi
+  [ "$DRY" != 0 ] || rm -f "$CP_STATE/unreach.$host"
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     target=${line%%/*}; hash=${line#*/}
