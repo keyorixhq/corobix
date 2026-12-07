@@ -1,0 +1,18 @@
+//go:build linux || darwin
+
+package crbxfzharness
+
+import "syscall"
+
+// crbxfzCPUNanos returns the CPU time this process has used so far (user plus
+// system, every thread: GC workers and goroutines the call starts count).
+// Unlike wall time it does not advance while the process is descheduled, which
+// is why the time check does not false-fire on a busy machine. ok=false when the
+// clock is not available.
+func crbxfzCPUNanos() (int64, bool) {
+	var ru syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
+		return 0, false
+	}
+	return ru.Utime.Nano() + ru.Stime.Nano(), true
+}

@@ -1,0 +1,7 @@
+//go:build !(linux || darwin)
+
+package crbxfzharness
+
+// crbxfzCPUNanos is not available here: the time check is skipped, the
+// allocation check still runs.
+func crbxfzCPUNanos() (int64, bool) { return 0, false }

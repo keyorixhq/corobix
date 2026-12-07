@@ -19,7 +19,7 @@ Origin: the discovery and harness ideas of the earlier `sagax-fuzz` prototype
 |---|---|
 | `crbx-fz discover` | here: ranked list of functions to fuzz, each with its reasons; near misses with the reason they cannot be driven |
 | `crbx-fz harness` | here: writes fuzz harnesses under `DIR/.crbx-fz/harness` (run it on a throwaway checkout, they must live in the module to reach internal packages) and checks each one: it compiles, its seeds run clean, and a planted panic in the target (swapped in with `go test -overlay`) is seen. Status per target: validated, seed-crash, unchecked, rejected (with the reason, never a silent skip). Exit 1 if any harness was rejected |
-| `crbx-fz selftest` | embedded module with 7 planted bugs and 7 correct controls: every bug must be reported with the right class, every control must stay quiet. Exit 1 otherwise |
+| `crbx-fz selftest` | embedded module with 8 planted bugs and 8 correct controls: every bug must be reported with the right class, every control must stay quiet. Exit 1 otherwise |
 | `crbx-fz quick` | one command for a project with nothing set up: discover, harness, fuzz each target briefly (`--time`, default 20s), classify, one entry per root cause (`--max`, `--target ID`). `--since REF` fuzzes only functions in packages with Go files changed since REF (for a pull request: the base branch), so a PR run takes minutes; nothing changed means exit 0 and an empty SARIF. `--sarif FILE` writes SARIF 2.1.0 for GitHub code scanning (fingerprint from the root-cause signature; no crash input and no panic text from the code under test). `--conf fuzz.conf` reads `MODULE_DIR` and `DEFAULT_FUZZTIME` (plain values only, the file is never executed). Exit 1 when something was found |
 
 ```sh
@@ -37,3 +37,7 @@ Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves
 ## CI template
 
 `engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. `CRBXFZ_VERSION` is a placeholder until the first release.
+
+## Cost oracle (superlinear growth)
+
+The generated harness repeats a sampled input k, 2k and 4k times and compares cost per doubling. Two arms: allocation (bytes and count, deterministic runtime counters) and CPU time (process CPU clock, best of three, never wall time, because wall time inflates with load). The time arm is judged only when the largest variant costs at least 3 ms of CPU and the smallest at least 50 us, and it fires when the log-log slope of the three points gives more than 3x per doubling (linear is about 2x, quadratic about 4x). The design follows Keyorix `internal/fuzzutil/boundedwork`; the CPU clock needs linux or darwin, elsewhere only the allocation arm runs.

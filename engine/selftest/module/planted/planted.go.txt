@@ -75,6 +75,24 @@ func Join(s string) string {
 	return out
 }
 
+// Pairs compares every byte with every other byte: quadratic in CPU time, with
+// no allocation at all, so only the time check can see it.
+func Pairs(b []byte) int {
+	n := 0
+	for i := 0; i < len(b); i++ {
+		for j := i + 1; j < len(b); j++ {
+			x := uint32(b[i])<<8 | uint32(b[j])
+			for r := 0; r < 8; r++ {
+				x = x*2654435761 + uint32(r)
+			}
+			if x&1 == 0 && b[i] == b[j] {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 // Rec is a record in "name:count" form.
 type Rec struct {
 	Name string
