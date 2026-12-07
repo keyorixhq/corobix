@@ -9,6 +9,10 @@
 //	crbx-fz selftest [--time-per-target 15s] [--json]
 //	    run the checks on an embedded module with planted bugs and correct controls;
 //	    exit 1 if a planted bug is missed or a control is flagged
+//	crbx-fz quick [--time 20s] [--max N] [--target ID] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
+//	    discover, harness, fuzz each target briefly and report what failed, one
+//	    entry per root cause; --sarif writes SARIF 2.1.0 for GitHub code scanning;
+//	    exit 1 when something was found
 //	crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
@@ -42,6 +46,8 @@ usage:
                     prove the checks work: planted bugs must be found, correct code stay quiet
   crbx-fz harness [--max N] [--seeds N] [--no-validate] [--json] [DIR]
                     write fuzz harnesses under DIR/.crbx-fz/harness and check them
+  crbx-fz quick [--time 20s] [--max N] [--target ID] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
+                    discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
   crbx-fz version
 `
 
@@ -59,6 +65,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdSelftest(args[1:], stdout, stderr)
 	case "harness":
 		return cmdHarness(args[1:], stdout, stderr)
+	case "quick":
+		return cmdQuick(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
