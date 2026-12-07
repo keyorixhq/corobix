@@ -26,3 +26,23 @@ Tool: `crbx-fz discover --inventory` (branch `engine-finding-model`, not yet mer
 - Second library for portability: only the engine's own module was run (it builds and the totals add up); no external second library yet.
 - `reach`, `existing_coverage`, `chain_deps` fields of module-spec 2.2 are not produced.
 - Types, constants and variables are not inventoried (functions and methods only).
+
+## After the call chain (branch engine-chain, same evening)
+
+A receiver type with no argument-free constructor but with an exported `Parse`/`Decode`/`Unmarshal`/`Read`/`Load`/`From`/`New` that takes `[]byte` or `string` and returns that type now gets a chained target: the harness runs the producer on part of the input, then calls the method. A method with its own payload parameter gets a length-prefixed chunk for the producer and the rest for itself. Inventory: `e1-pkcs7/api-inventory-chain.json`.
+
+| | before | after |
+|---|---|---|
+| fuzzable | 4 | 10 |
+| not_fuzzable | 23 | 17 |
+| excluded | 10 | 10 |
+
+Newly reachable: `PKCS7.Verify`, `PKCS7.GetOnlySigner`, `PKCS7.DecryptUsingPSK`, `SignedData.Detach`, `Finish`, `GetSignedData`. Still not reachable: everything that takes `*x509.Certificate`, `*x509.CertPool`, `x509.VerifyOptions`, `asn1.ObjectIdentifier` (15 symbols), including `Decrypt`, `VerifyWithChain*`, `AddSigner*`.
+
+`crbx-fz harness` on a throwaway copy (compile, seeds clean, planted panic seen): 9 of 10 validated, `PKCS7.Verify` and `GetOnlySigner` among them. `PKCS7.DecryptUsingPSK` is rejected ("the harness never reached the function"): the seeds hold no PSK-encrypted message, so Parse succeeds only on signed data and the method is never called. The rejection is the check doing its job; the fix is a fixture seed, not a weaker check.
+
+Two defects found on the way, both fixed in the same branch:
+1. `--seeds 0` ("default") reached `CollectSeeds` as "collect nothing", so a default run never used the package's own testdata or test literals, only generic seeds. Default is now 32.
+2. Test fixtures kept as PEM blocks longer than 400 bytes were skipped; they are now decoded and used as seeds (smallest first), which is what lets Parse accept a seed.
+
+Not measured: whether the chained targets find anything (no fuzzing run yet), and the 4096-byte seed limit drops the larger fixtures (5050 and 4176 bytes in verify_test.go).
