@@ -743,6 +743,8 @@ def main():
     it.add_argument("--crashers-root"); it.add_argument("--project"); it.add_argument("--module-dir")
     it.add_argument("--apply", action="store_true", help="write (default is dry-run)")
     it.add_argument("--dry-run", action="store_true"); it.add_argument("--no-notify", action="store_true")
+    it.add_argument("--finding", metavar="DIR", help="file the crbx-fz records (schema crbx-fz.finding/v1) in DIR; needs --scope")
+    it.add_argument("--scope", choices=SCOPES, help="--finding only: upstream or first-party (the engine cannot know)")
     it.add_argument("--mark-false-positive", metavar="CRASHER_DIR"); it.add_argument("--reason")
     it.add_argument("--mark-handled", metavar="CRASHER_DIR_OR_GLOB",
                     help="record dirs as handled elsewhere (one record per Fuzz function); needs --ref and --reason. "
@@ -812,6 +814,13 @@ def main():
     if a.cmd in ("shapes", "waiver-checklist"):
         import fz_wave1
         sys.exit(fz_wave1.run(sys.modules[__name__], a))
+    if a.cmd == "intake" and a.finding:
+        if a.apply and a.dry_run:
+            ap.error("--apply and --dry-run are mutually exclusive")
+        import fz_findings
+        sys.exit(fz_findings.run(sys.modules[__name__], a))
+    if a.cmd == "intake" and a.scope:
+        ap.error("--scope is only for --finding")
     if a.cmd == "intake" and (a.latest or a.head) and not a.wave1:
         ap.error("--latest/--head need --wave1")
     if a.cmd == "intake" and (a.wave1 or a.private_root):

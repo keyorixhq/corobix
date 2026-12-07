@@ -138,3 +138,13 @@ Optional (intake / progress):
 - Upstream fixed it: set `dates.fixed`; run the repro against the fixed version; make sure a regression test exists.
 - Published advisory / vulndb / CVE: add to `public_proof`, set `cve` / `go_id`.
 - Then `python3 fz.py check && python3 fz.py render`.
+
+## Filing engine findings (`intake --finding`)
+
+`crbx-fz quick --findings DIR` writes one `crbx-fz.finding/v1` JSON file per root cause (see engine/README.md).
+`python3 fz.py intake --finding DIR --scope upstream|first-party [--apply]` files them (dry run without `--apply`):
+each file is re-validated (schema, severity `unrated`, no stored crash input, evidence only for Go runtime
+errors), a record with the same engine signature is reported as `known` and not written again, otherwise the
+next `KFZ-` id is allocated with disposition `active`. The engine's own verdict is kept under `crbxfz`; the
+`triage` key stays free for the AI-T1 step, and `repro.private_path` is `TODO` until a person attaches the
+reproducer. A hint lists existing records of the same module.
