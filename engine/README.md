@@ -54,3 +54,11 @@ Every record is checked before it is written (`finding.Validate`): fixed schema 
 location, `repro.input_kept` false, and `evidence` only for Go runtime errors (index out of range, nil dereference),
 one line, at most 160 bytes. The crashing input is never in the record, only a command that finds the failure again.
 The same rule decides what SARIF may say (`run.Finding.RuntimeMessage`).
+
+## Who is at fault, and who decided
+
+A record carries an `attribution` block with two separate axes: `fault` (where it broke: `library`, `harness`, `runner`, `unknown`) and `verdict` (what it means: `library_defect`, `harness_defect`, `expected_rejection`, `known_class`, `unresolved`). A panic inside library code is `fault: library` even when the verdict is `expected_rejection` (a deliberate guard).
+
+The engine only writes a **proposal** (`proposed_by: rule`; `llm` is reserved for a model's suggestion). The first rules are deliberately cautious: every frame in the generated harness means `harness_defect`; no frame of the code under test, or a rating of `NEEDS HUMAN`, means `unresolved`; `BY-DESIGN` means `expected_rejection`; `DEFECT` and `POSSIBLE VULNERABILITY` mean `library_defect`, not yet replayed against a fixed baseline. `confirmed_by` is set by `crbx-fz finding confirm --by NAME --verdict V FILE` and by nothing else.
+
+`crbx-fz finding gate FILE...` exits 0 only for a `library_defect` a person confirmed. Any step that leaves the machine (report, issue, advisory) must pass it first; a proposal from a rule or a model never does. The block is additive to `crbx-fz.finding/v1`: check that registry intake ignores unknown fields before the first import.

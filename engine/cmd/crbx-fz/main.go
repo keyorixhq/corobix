@@ -48,6 +48,12 @@ usage:
                     write fuzz harnesses under DIR/.crbx-fz/harness and check them
   crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
                     discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
+  crbx-fz finding check FILE...
+                    validate finding records; exit 1 if any is invalid
+  crbx-fz finding confirm --by NAME --verdict V FILE
+                    a person confirms the verdict (library_defect, harness_defect, expected_rejection, known_class)
+  crbx-fz finding gate FILE...
+                    exit 0 only if every record is a library_defect confirmed by a person (the step before any report)
   crbx-fz version
 `
 
@@ -67,6 +73,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdHarness(args[1:], stdout, stderr)
 	case "quick":
 		return cmdQuick(args[1:], stdout, stderr)
+	case "finding":
+		return cmdFinding(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
