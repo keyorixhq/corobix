@@ -33,3 +33,7 @@ classes, a ranking where every point has a one-line reason. It never runs the
 code it reads.
 
 Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves into `scripts/check.sh` with the public move.
+
+## CI template
+
+`engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. `CRBXFZ_VERSION` is a placeholder until the first release.

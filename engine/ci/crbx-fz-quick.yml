@@ -1,0 +1,59 @@
+# crbx-fz quick on pull requests: fuzz only the Go code the PR touched and fail the
+# check when a short fuzz run finds something. Copy to .github/workflows/.
+#
+# Safe by default: SARIF is NOT uploaded to Code Scanning. On a public repository
+# an upload makes the class, file and line of an unfixed bug visible (PR
+# annotations are readable by anyone), and the same goes for the job log and any
+# artifact. Turn the upload on (UPLOAD_SARIF: "true" below, plus the
+# security-events: write permission) only for a private repo with Code Scanning, or
+# for findings you are happy to show.
+#
+# CRBXFZ_VERSION is a placeholder until the first crbx-fz release; pin a tag or a
+# commit when it exists.
+name: crbx-fz quick
+
+on:
+  pull_request:
+    paths: ["**/*.go", "go.mod", "go.sum"]
+
+permissions:
+  contents: read
+  # security-events: write   # needed only with UPLOAD_SARIF: "true"
+
+concurrency:
+  group: crbx-fz-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CRBXFZ_VERSION: "latest"      # TODO pin at first release
+  UPLOAD_SARIF: "false"
+  TIME_PER_TARGET: "30s"
+  MAX_TARGETS: "6"
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install crbx-fz
+        run: go install "github.com/keyorixhq/corobix/engine/cmd/crbx-fz@${CRBXFZ_VERSION}"
+      - name: Fuzz the code this PR changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # exit 1 = something was found, 2 = the tool could not run; both fail the job
+          crbx-fz quick --since "origin/${BASE_REF}" --time "${TIME_PER_TARGET}" \
+            --max "${MAX_TARGETS}" --sarif crbx-fz.sarif
+      - name: Upload SARIF to Code Scanning
+        if: ${{ always() && env.UPLOAD_SARIF == 'true' && hashFiles('crbx-fz.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: crbx-fz.sarif
+          category: crbx-fz
