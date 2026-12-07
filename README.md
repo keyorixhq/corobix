@@ -222,6 +222,7 @@ scripts/check.sh                   local pre-PR gate (shellcheck + bats + go vet
 scripts/sat-summary.sh [-t N] [rig]  per rig: targets saturated / active / young (<3 runs), from each rig's sat/ history over ssh
 targets/{libs,libs-extra}/         standalone third-party-lib fuzz target modules
 cgo/                               oracles for bugs native fuzzing cannot see in cgo code (separate Go module, see cgo/README.md)
+engine/                            crbx-fz stage tools (discover first; separate Go module, see engine/README.md)
 ```
 
 ## Contributing / reporting issues

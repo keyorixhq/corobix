@@ -1,0 +1,31 @@
+# engine/: crbx-fz stage tools
+
+Go module `github.com/keyorixhq/corobix/engine`. It adds the steps that come
+before and after the shell runner (`fuzz-runner.sh`): finding what is worth
+fuzzing, building and checking the harness, judging what the run found. It is
+not a second runner: it keeps no state of its own, writes nothing into the
+module it looks at, and every stage prints text or `--json` on stdout. Results
+belong in the corobix registry, not in a store of this module.
+
+Origin: the discovery and harness ideas of the earlier `sagax-fuzz` prototype
+(its pre-registered success rule was not met on the first run; see
+`bench/recall/` for the benchmark we keep).
+
+## Stages (this PR: discover)
+
+| stage | state |
+|---|---|
+| `crbx-fz discover` | here: ranked list of functions to fuzz, each with its reasons; near misses with the reason they cannot be driven |
+| harness generation, validation (compile, seeds clean, planted-defect red proof) | next PR |
+| selftest on planted bugs, oracles, classify | later PRs |
+
+```sh
+cd engine && go run ./cmd/crbx-fz discover --max 20 /path/to/module
+cd engine && go run ./cmd/crbx-fz discover --json /path/to/module
+```
+
+`discover` is deterministic: go/packages and go/types, a list of signature
+classes, a ranking where every point has a one-line reason. It never runs the
+code it reads.
+
+Gate: `scripts/check.sh` runs `go vet` and `go test` here.
