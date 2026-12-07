@@ -108,8 +108,11 @@ func Own(fr []Frame, module string) []Frame {
 }
 
 // Signature is the identity of a root cause: class plus the innermost three
-// frames of the code under test (function names only: line numbers move).
-func Signature(class string, own []Frame) string {
+// frames of the code under test (function names only: line numbers move). When
+// the failure has no frame of the code under test (a hard worker death, a cost
+// found by the harness), the fuzzed target stands in for the frames: without it
+// every such failure of a class would share one identity and be merged.
+func Signature(class, target string, own []Frame) string {
 	var parts []string
 	for i, f := range own {
 		if i == 3 {
@@ -118,7 +121,7 @@ func Signature(class string, own []Frame) string {
 		parts = append(parts, f.Func)
 	}
 	if len(parts) == 0 {
-		return class + ":no-frames"
+		return class + ":no-frames:" + target
 	}
 	return class + ":" + strings.Join(parts, "<")
 }

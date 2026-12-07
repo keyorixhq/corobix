@@ -108,7 +108,7 @@ func Analyze(t target.Target, o Outcome, module string) Finding {
 	return Finding{
 		Target:    t,
 		Class:     o.Class,
-		Signature: triage.Signature(o.Class, own),
+		Signature: triage.Signature(o.Class, t.ID, own),
 		Message:   msg,
 		Rating:    triage.Rubric(o.Class, t.Name, msg, own),
 		Own:       own,

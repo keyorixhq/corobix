@@ -39,10 +39,10 @@ func TestFramesAndSignature(t *testing.T) {
 	if len(own) != 1 || own[0].Func != "example.com/sample.Header" || own[0].Line != 36 {
 		t.Fatalf("own frames = %+v", own)
 	}
-	if got := Signature(ClassPanicIndex, own); got != "panic-index:example.com/sample.Header" {
+	if got := Signature(ClassPanicIndex, "sample.Header", own); got != "panic-index:example.com/sample.Header" {
 		t.Fatalf("signature = %q", got)
 	}
-	if got := Signature(ClassTimeout, nil); got != "timeout:no-frames" {
+	if got := Signature(ClassTimeout, "p.F", nil); got != "timeout:no-frames:p.F" {
 		t.Fatalf("signature without frames = %q", got)
 	}
 }
@@ -91,5 +91,16 @@ func TestFramesOnlyFirstGoroutine(t *testing.T) {
 		if f.Func == "main.main" {
 			t.Fatalf("frame from another goroutine leaked in: %+v", f)
 		}
+	}
+}
+
+func TestSignatureNoFramesKeepsTargetsApart(t *testing.T) {
+	a, b := Signature(ClassTimeout, "p.A", nil), Signature(ClassTimeout, "p.B", nil)
+	if a == b {
+		t.Fatalf("two targets share %q", a)
+	}
+	frames := []Frame{{Func: "m/p.F"}}
+	if Signature(ClassTimeout, "p.A", frames) != Signature(ClassTimeout, "p.B", frames) {
+		t.Fatal("with frames the identity is the frames, not the target")
 	}
 }
