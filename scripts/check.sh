@@ -24,6 +24,9 @@ done
 
 echo "== cgo oracles (cgo/): vet + test =="
 ( cd cgo && go vet ./... && go test ./... )
+echo "== engine (engine/): vet + test =="
+( cd engine && go vet ./... && go test ./... )
+
 
 # Version matches keyorix's own ci.yml pin (golang.org/x/vuln/cmd/govulncheck@v1.8.0) --
 # not enforced here, just kept in sync by convention so a finding means the same thing
