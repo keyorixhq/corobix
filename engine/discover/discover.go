@@ -119,6 +119,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 		}
 	}
 	ctors := findCtors(pkg)
+	producers := findProducers(pkg)
 	account := func(fd *ast.FuncDecl, status, reason, class string) {
 		pos := pkg.Fset.Position(fd.Pos())
 		inv = append(inv, InvEntry{ID: declID(pkg, fd), Pkg: pkg.PkgPath, Kind: declKind(fd), File: pos.Filename, Line: pos.Line, Status: status, Reason: reason, Class: class})
@@ -209,7 +210,13 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				}
 				continue
 			}
-			if !hasInput(t.Params) {
+			var chain *producer
+			if !hasInput(t.Params) && recvNamed != nil {
+				if p, ok := producers[recvName]; ok {
+					chain = &p
+				}
+			}
+			if !hasInput(t.Params) && chain == nil {
 				if recvName != "" {
 					account(fd, StatusNotFuzzable, "method with no input parameter: its input is the receiver's state, which needs a call chain (a constructor or Parse first); chains are not built yet", "stateful")
 				} else {
@@ -236,20 +243,39 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				near = append(near, t)
 				continue
 			}
-			if recvNamed != nil {
+			if recvNamed != nil && chain == nil {
 				c, why := ctorFor(recvNamed, ctors)
 				if why != "" {
-					t.Skipped = why
-					account(fd, StatusNotFuzzable, why, classOf(t.Params))
-					near = append(near, t)
-					continue
+					if p, ok := producers[recvName]; ok {
+						chain = &p
+					} else {
+						t.Skipped = why
+						account(fd, StatusNotFuzzable, why, classOf(t.Params))
+						near = append(near, t)
+						continue
+					}
+				} else {
+					t.Ctor, t.CtorPtr, t.CtorErr = c.name, c.ptr, c.err
 				}
-				t.Ctor, t.CtorPtr, t.CtorErr = c.name, c.ptr, c.err
+			}
+			if chain != nil {
+				t.Producer, t.ProducerKind, t.ProducerPtr, t.ProducerErr = chain.name, chain.kind, chain.ptr, chain.err
 			}
 
 			t.Class = classOf(t.Params)
+			if chain != nil && !hasInput(t.Params) {
+				t.Class = map[string]string{"bytes": "bytes", "string": "text"}[chain.kind]
+			}
 			t.Score, t.Reasons = rank(t, fd, kinds, netish, dataish, cgo)
-			account(fd, StatusFuzzable, "", t.Class)
+			if chain != nil {
+				t.Score += 2
+				t.Reasons = append(t.Reasons, "the input reaches this method through "+chain.name+", which builds the "+recvName+" from raw "+chain.kind)
+			}
+			if chain != nil {
+				account(fd, StatusFuzzable, "chained: "+chain.name+" builds the receiver from the input", "chain")
+			} else {
+				account(fd, StatusFuzzable, "", t.Class)
+			}
 			targets = append(targets, t)
 		}
 	}
@@ -604,3 +630,75 @@ func complexity(fd *ast.FuncDecl) (idx, loops int, rec bool) {
 
 // Position helper kept for tests.
 func lineOf(fset *token.FileSet, p token.Pos) int { return fset.Position(p).Line }
+
+// ---- producers ------------------------------------------------------------
+
+// producer is an exported function that builds a value of a package type from
+// raw input: Parse(b []byte) (*T, error). It is how a method whose input is the
+// receiver's state (Verify after Parse) gets a receiver the input made.
+type producer struct {
+	name     string
+	kind     string // bytes or string
+	ptr, err bool
+}
+
+var producerPrefix = []string{"Parse", "Decode", "Unmarshal", "Read", "Load", "From", "New"}
+
+// findProducers maps a type name to the best producer in the package: exactly
+// one parameter ([]byte or string), results T or *T with an optional error.
+// Parse beats Decode beats Unmarshal and so on; ties go to the shorter, then
+// the alphabetically first name, so two runs choose the same one.
+func findProducers(pkg *packages.Package) map[string]producer {
+	best := map[string]producer{}
+	rankOf := func(name string) int {
+		for i, p := range producerPrefix {
+			if strings.HasPrefix(name, p) {
+				return i
+			}
+		}
+		return -1
+	}
+	scope := pkg.Types.Scope()
+	for _, nm := range scope.Names() {
+		fn, ok := scope.Lookup(nm).(*types.Func)
+		if !ok || !fn.Exported() || rankOf(nm) < 0 {
+			continue
+		}
+		sig := fn.Type().(*types.Signature)
+		if sig.Params().Len() != 1 || sig.Variadic() || sig.TypeParams().Len() > 0 || sig.Results().Len() < 1 || sig.Results().Len() > 2 {
+			continue
+		}
+		kind := ""
+		switch u := sig.Params().At(0).Type().Underlying().(type) {
+		case *types.Slice:
+			if isByte(u.Elem()) {
+				kind = "bytes"
+			}
+		case *types.Basic:
+			if u.Kind() == types.String {
+				kind = "string"
+			}
+		}
+		if kind == "" {
+			continue
+		}
+		rt, ptr := sig.Results().At(0).Type(), false
+		if p, ok := rt.(*types.Pointer); ok {
+			rt, ptr = p.Elem(), true
+		}
+		n, ok := rt.(*types.Named)
+		if !ok || n.Obj().Pkg() != pkg.Types || !ast.IsExported(n.Obj().Name()) {
+			continue
+		}
+		hasErr := sig.Results().Len() == 2
+		if hasErr && sig.Results().At(1).Type().String() != "error" {
+			continue
+		}
+		cand := producer{name: nm, kind: kind, ptr: ptr, err: hasErr}
+		cur, have := best[n.Obj().Name()]
+		if !have || rankOf(nm) < rankOf(cur.name) || (rankOf(nm) == rankOf(cur.name) && (len(nm) < len(cur.name) || (len(nm) == len(cur.name) && nm < cur.name))) {
+			best[n.Obj().Name()] = cand
+		}
+	}
+	return best
+}

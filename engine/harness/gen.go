@@ -9,6 +9,7 @@ package harness
 
 import (
 	_ "embed"
+	"encoding/pem"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -75,6 +76,9 @@ func FuzzName(t target.Target) string {
 // HarnessDir. Existing generated files are replaced; nothing outside .crbx-fz is
 // touched.
 func Generate(root string, targets []target.Target, opt Options) error {
+	if opt.Seeds <= 0 {
+		opt.Seeds = DefaultSeeds
+	}
 	byDir := map[string][]int{}
 	for i := range targets {
 		targets[i].FuzzFunc = FuzzName(targets[i])
@@ -100,6 +104,21 @@ func Generate(root string, targets []target.Target, opt Options) error {
 		}
 		first := targets[idxs[0]]
 		seeds := CollectSeeds(first.PkgDir, opt.Seeds)
+		if opt.SeedDir != "" {
+			own, err := SeedsFromDir(opt.SeedDir)
+			if err != nil {
+				return fmt.Errorf("seed dir: %w", err)
+			}
+			seen := map[string]bool{}
+			var merged [][]byte
+			for _, s := range append(own, seeds...) {
+				if !seen[string(s)] {
+					seen[string(s)] = true
+					merged = append(merged, s)
+				}
+			}
+			seeds = merged
+		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_seeds_test.go"), []byte(renderSeeds(seeds)), 0o644); err != nil {
 			return err
 		}
@@ -155,6 +174,8 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 	call := "target." + t.Name
 	if t.Recv != "" {
 		switch {
+		case t.Producer != "":
+			// the receiver is built later, from part of the input (see below)
 		case t.Ctor != "" && t.CtorErr:
 			fmt.Fprintf(&b, "recv, err := target.%s()\nif err != nil {\n\treturn\n}\n", t.Ctor)
 		case t.Ctor != "":
@@ -178,7 +199,38 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 			order = append(order, i)
 		}
 	}
+	hasPayload := false
+	for _, p := range t.Params {
+		if p.Payload {
+			hasPayload = true
+		}
+	}
+	producerDone := t.Producer == ""
+	emitProducer := func() {
+		if producerDone {
+			return
+		}
+		producerDone = true
+		// With a payload parameter of its own the method keeps the rest of the
+		// input and the producer takes a chunk with a two-byte length; otherwise the
+		// producer gets everything that is left.
+		arg := map[bool]map[string]string{
+			true:  {"bytes": "r.Chunk()", "string": "r.ChunkString()"},
+			false: {"bytes": "r.Rest()", "string": "r.RestString()"},
+		}[hasPayload][t.ProducerKind]
+		if t.ProducerErr {
+			fmt.Fprintf(&b, "recv, err := target.%s(%s)\nif err != nil {\n\treturn\n}\n", t.Producer, arg)
+		} else {
+			fmt.Fprintf(&b, "recv := target.%s(%s)\n", t.Producer, arg)
+		}
+		if t.ProducerPtr {
+			b.WriteString("if recv == nil {\n\treturn\n}\n")
+		}
+	}
 	for _, i := range order {
+		if t.Params[i].Payload {
+			emitProducer()
+		}
 		e, err := argExpr(t.Params[i], imp)
 		if err != nil {
 			return "", err
@@ -186,6 +238,7 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		vars[i] = fmt.Sprintf("a%d", i)
 		fmt.Fprintf(&b, "%s := %s\n_ = %s\n", vars[i], e, vars[i])
 	}
+	emitProducer()
 	lhs := ""
 	if t.Returns > 0 {
 		lhs = strings.TrimSuffix(strings.Repeat("_, ", t.Returns), ", ") + " = "
@@ -324,6 +377,7 @@ func CollectSeeds(pkgDir string, max int) [][]byte {
 	files, _ := filepath.Glob(filepath.Join(pkgDir, "*_test.go"))
 	sort.Strings(files)
 	var lits [][]byte
+	var ders [][]byte // PEM blocks found in test literals, decoded: real structured inputs
 	fset := token.NewFileSet()
 	for _, f := range files {
 		af, err := parser.ParseFile(fset, f, nil, 0)
@@ -336,12 +390,33 @@ func CollectSeeds(pkgDir string, max int) [][]byte {
 				return true
 			}
 			s, err := strconv.Unquote(bl.Value)
+			if err == nil && len(s) > 400 && len(s) <= 1<<16 && strings.Contains(s, "-----BEGIN ") {
+				rest := []byte(s)
+				for {
+					var blk *pem.Block
+					blk, rest = pem.Decode(rest)
+					if blk == nil {
+						break
+					}
+					ders = append(ders, blk.Bytes)
+				}
+				return true
+			}
 			if err != nil || len(s) == 0 || len(s) > 400 {
 				return true
 			}
 			lits = append(lits, []byte(s))
 			return true
 		})
+	}
+	// Real fixtures first, smallest first: they are what lets a chained target
+	// (Parse, then a method) get past its parser.
+	sort.SliceStable(ders, func(i, j int) bool { return len(ders[i]) < len(ders[j]) })
+	for _, d := range ders {
+		if len(out) >= max/2 {
+			break
+		}
+		add(d)
 	}
 	// Prefer literals that look like structured input over identifiers and messages.
 	sort.SliceStable(lits, func(i, j int) bool { return structure(lits[i]) > structure(lits[j]) })
@@ -392,8 +467,39 @@ func renderSeeds(seeds [][]byte) string {
 
 // Options are the few settings Generate needs.
 type Options struct {
-	Seeds int // how many starting inputs to collect from the package's own tests (0 = default)
+	Seeds   int    // how many starting inputs to collect from the package's own tests (0 = DefaultSeeds)
+	SeedDir string // optional: every file of at most MaxSeedBytes in this directory is a starting input, before the ones from the tests
 }
+
+// MaxSeedBytes is the largest seed file taken from a seed directory.
+const MaxSeedBytes = 4096
+
+// SeedsFromDir reads the seed files of a directory, sorted by name.
+func SeedsFromDir(dir string) ([][]byte, error) {
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var out [][]byte
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return nil, err
+		}
+		if len(b) <= MaxSeedBytes {
+			out = append(out, b)
+		}
+	}
+	return out, nil
+}
+
+// DefaultSeeds is used when Options.Seeds is 0. Before it existed a zero value
+// reached CollectSeeds as "collect nothing", so the package's own test data
+// never became seeds and chained targets could not get past their parser.
+const DefaultSeeds = 32
 
 // WorkDir is where crbx-fz puts everything it generates for a module. It is a
 // hidden directory inside the module because generated harnesses must live in

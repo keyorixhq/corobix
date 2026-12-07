@@ -1,0 +1,357 @@
+{
+  "schema": "api-inventory/1",
+  "module": "github.com/digitorus/pkcs7",
+  "commit": "a476de3098e4dce1906e945d771f6ea722c1daae",
+  "tool": "crbx-fz 0.1.0-dev",
+  "symbols": [
+    {
+      "id": "pkcs7.DegenerateCertificate",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "func",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 465,
+      "status": "fuzzable",
+      "input_class": "bytes"
+    },
+    {
+      "id": "pkcs7.Encrypt",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "func",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/encrypt.go",
+      "line": 264,
+      "status": "not_fuzzable",
+      "reason": "parameter \"recipients\": slice of non-byte elements"
+    },
+    {
+      "id": "pkcs7.EncryptUsingPSK",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "func",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/encrypt.go",
+      "line": 330,
+      "status": "fuzzable",
+      "input_class": "mixed"
+    },
+    {
+      "id": "pkcs7.GetDigestOIDForSignatureAlgorithm",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "func",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 126,
+      "status": "not_fuzzable",
+      "reason": "parameter \"digestAlg\": type crypto/x509.SignatureAlgorithm is from another package"
+    },
+    {
+      "id": "pkcs7.MessageDigestMismatchError.Error",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 289,
+      "status": "not_fuzzable",
+      "reason": "method with no input parameter: its input is the receiver's state, which needs a call chain (a constructor or Parse first); chains are not built yet",
+      "input_class": "stateful"
+    },
+    {
+      "id": "pkcs7.NewSignedData",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "func",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 32,
+      "status": "fuzzable",
+      "input_class": "bytes"
+    },
+    {
+      "id": "pkcs7.PKCS7.Decrypt",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/decrypt.go",
+      "line": 26,
+      "status": "not_fuzzable",
+      "reason": "parameter \"cert\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.PKCS7.DecryptUsingPSK",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/decrypt.go",
+      "line": 68,
+      "status": "fuzzable",
+      "reason": "chained: Parse builds the receiver from the input",
+      "input_class": "chain"
+    },
+    {
+      "id": "pkcs7.PKCS7.GetOnlySigner",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 219,
+      "status": "fuzzable",
+      "reason": "chained: Parse builds the receiver from the input",
+      "input_class": "chain"
+    },
+    {
+      "id": "pkcs7.PKCS7.UnmarshalSignedAttribute",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 228,
+      "status": "not_fuzzable",
+      "reason": "parameter \"attributeType\": type encoding/asn1.ObjectIdentifier is from another package"
+    },
+    {
+      "id": "pkcs7.PKCS7.Verify",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 16,
+      "status": "fuzzable",
+      "reason": "chained: Parse builds the receiver from the input",
+      "input_class": "chain"
+    },
+    {
+      "id": "pkcs7.PKCS7.VerifyWithChain",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 27,
+      "status": "not_fuzzable",
+      "reason": "parameter \"truststore\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.PKCS7.VerifyWithChainAtTime",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 47,
+      "status": "not_fuzzable",
+      "reason": "parameter \"truststore\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.PKCS7.VerifyWithOpts",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/verify.go",
+      "line": 74,
+      "status": "not_fuzzable",
+      "reason": "parameter \"opts\": type crypto/x509.VerifyOptions is from another package"
+    },
+    {
+      "id": "pkcs7.Parse",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "func",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 227,
+      "status": "fuzzable",
+      "input_class": "bytes"
+    },
+    {
+      "id": "pkcs7.SignedData.AddCertificate",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 304,
+      "status": "not_fuzzable",
+      "reason": "parameter \"cert\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.SignedData.AddSigner",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 140,
+      "status": "not_fuzzable",
+      "reason": "parameter \"ee\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.SignedData.AddSignerChain",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 153,
+      "status": "not_fuzzable",
+      "reason": "parameter \"ee\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.SignedData.Detach",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 316,
+      "status": "fuzzable",
+      "reason": "chained: NewSignedData builds the receiver from the input",
+      "input_class": "chain"
+    },
+    {
+      "id": "pkcs7.SignedData.Finish",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 326,
+      "status": "fuzzable",
+      "reason": "chained: NewSignedData builds the receiver from the input",
+      "input_class": "chain"
+    },
+    {
+      "id": "pkcs7.SignedData.GetSignedData",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 321,
+      "status": "fuzzable",
+      "reason": "chained: NewSignedData builds the receiver from the input",
+      "input_class": "chain"
+    },
+    {
+      "id": "pkcs7.SignedData.RemoveAuthenticatedAttributes",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 341,
+      "status": "not_fuzzable",
+      "reason": "skipped for safety: the name suggests it changes things outside the process",
+      "input_class": "mixed"
+    },
+    {
+      "id": "pkcs7.SignedData.RemoveUnauthenticatedAttributes",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 348,
+      "status": "not_fuzzable",
+      "reason": "skipped for safety: the name suggests it changes things outside the process",
+      "input_class": "mixed"
+    },
+    {
+      "id": "pkcs7.SignedData.SetContentType",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 310,
+      "status": "not_fuzzable",
+      "reason": "parameter \"contentType\": type encoding/asn1.ObjectIdentifier is from another package"
+    },
+    {
+      "id": "pkcs7.SignedData.SetDigestAlgorithm",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 127,
+      "status": "not_fuzzable",
+      "reason": "parameter \"d\": type encoding/asn1.ObjectIdentifier is from another package"
+    },
+    {
+      "id": "pkcs7.SignedData.SetEncryptionAlgorithm",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 134,
+      "status": "not_fuzzable",
+      "reason": "parameter \"d\": type encoding/asn1.ObjectIdentifier is from another package"
+    },
+    {
+      "id": "pkcs7.SignedData.SignWithoutAttr",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 252,
+      "status": "not_fuzzable",
+      "reason": "parameter \"ee\": pointer to unsupported type"
+    },
+    {
+      "id": "pkcs7.asn1Primitive.EncodeTo",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/ber.go",
+      "line": 44,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.asn1Structured.EncodeTo",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/ber.go",
+      "line": 23,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.attributeSet.Attributes",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 331,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.attributeSet.Len",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 319,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.attributeSet.Less",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 323,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.attributeSet.Swap",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 327,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.attributes.Add",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 307,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.attributes.ForMarshalling",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 339,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.rawCertificates.Parse",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/pkcs7.go",
+      "line": 277,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    },
+    {
+      "id": "pkcs7.signerInfo.SetUnauthenticatedAttributes",
+      "pkg": "github.com/digitorus/pkcs7",
+      "kind": "method",
+      "file": "/Users/abeshkov/tmp/e1/pkcs7/sign.go",
+      "line": 288,
+      "status": "excluded",
+      "reason": "method of a type that is not exported or not declared in this package: not part of the public API"
+    }
+  ],
+  "totals": {
+    "exported": 37,
+    "fuzzable": 10,
+    "not_fuzzable": 17,
+    "excluded": 10
+  },
+  "note": "functions and methods only; existing test coverage is not part of this document (a separate stage)"
+}

@@ -28,30 +28,37 @@ type Pair struct {
 
 // Target is one function (or round-trip pair) crbx-fz decided to fuzz.
 type Target struct {
-	ID         string   `json:"id"` // stable, human: pkg.Func or pkg.Type.Method
-	PkgPath    string   `json:"pkg_path"`
-	PkgName    string   `json:"pkg_name"`
-	PkgDir     string   `json:"pkg_dir"` // absolute
-	File       string   `json:"file"`    // absolute path of the declaration
-	Line       int      `json:"line"`
-	Name       string   `json:"name"`
-	Recv       string   `json:"recv,omitempty"`
-	RecvPtr    bool     `json:"recv_ptr,omitempty"`
-	Ctor       string   `json:"ctor,omitempty"`
-	CtorPtr    bool     `json:"ctor_ptr,omitempty"`
-	CtorErr    bool     `json:"ctor_err,omitempty"`
-	Params     []Param  `json:"params,omitempty"`
-	Returns    int      `json:"returns"`
-	Class      string   `json:"class"` // bytes text stream struct mixed roundtrip
-	Score      int      `json:"score"`
-	Reasons    []string `json:"reasons"`
-	Cgo        bool     `json:"cgo,omitempty"`
-	Pair       *Pair    `json:"pair,omitempty"`
-	FuzzFunc   string   `json:"fuzz_func,omitempty"`
-	HarnessDir string   `json:"harness_dir,omitempty"` // relative to module root
-	Status     string   `json:"status"`                // harness status (set by later stages)
-	StatusNote string   `json:"status_note,omitempty"`
-	Skipped    string   `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
+	ID      string `json:"id"` // stable, human: pkg.Func or pkg.Type.Method
+	PkgPath string `json:"pkg_path"`
+	PkgName string `json:"pkg_name"`
+	PkgDir  string `json:"pkg_dir"` // absolute
+	File    string `json:"file"`    // absolute path of the declaration
+	Line    int    `json:"line"`
+	Name    string `json:"name"`
+	Recv    string `json:"recv,omitempty"`
+	RecvPtr bool   `json:"recv_ptr,omitempty"`
+	Ctor    string `json:"ctor,omitempty"`
+	CtorPtr bool   `json:"ctor_ptr,omitempty"`
+	CtorErr bool   `json:"ctor_err,omitempty"`
+	// Producer is the exported function that builds the receiver from input
+	// (Parse, Decode, ...). A chained target runs Producer on part of the fuzz
+	// input and then calls the method on what it returned.
+	Producer     string   `json:"producer,omitempty"`
+	ProducerKind string   `json:"producer_kind,omitempty"` // bytes or string: what Producer takes
+	ProducerPtr  bool     `json:"producer_ptr,omitempty"`
+	ProducerErr  bool     `json:"producer_err,omitempty"`
+	Params       []Param  `json:"params,omitempty"`
+	Returns      int      `json:"returns"`
+	Class        string   `json:"class"` // bytes text stream struct mixed roundtrip
+	Score        int      `json:"score"`
+	Reasons      []string `json:"reasons"`
+	Cgo          bool     `json:"cgo,omitempty"`
+	Pair         *Pair    `json:"pair,omitempty"`
+	FuzzFunc     string   `json:"fuzz_func,omitempty"`
+	HarnessDir   string   `json:"harness_dir,omitempty"` // relative to module root
+	Status       string   `json:"status"`                // harness status (set by later stages)
+	StatusNote   string   `json:"status_note,omitempty"`
+	Skipped      string   `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
 }
 
 // DisplayName is the human name of a target: pkg.Func, pkg.Type.Method or the pair.

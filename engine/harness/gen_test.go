@@ -1,6 +1,8 @@
 package harness
 
 import (
+	"bytes"
+	"encoding/base64"
 	"go/parser"
 	"go/token"
 	"os"
@@ -91,5 +93,103 @@ func TestSlugAndFuzzName(t *testing.T) {
 	}
 	if got := FuzzName(tg); got != "FuzzCrbx_T_Do" {
 		t.Errorf("fuzz name = %q", got)
+	}
+}
+
+func TestRenderChainedNoParams(t *testing.T) {
+	tg := target.Target{ID: "lib.Doc.Verify", PkgPath: "example.com/lib", PkgName: "lib", Name: "Verify", Recv: "Doc", RecvPtr: true,
+		Returns: 1, Class: "bytes", FuzzFunc: "FuzzLibDocVerify", Producer: "Parse", ProducerKind: "bytes", ProducerPtr: true, ProducerErr: true}
+	src, err := Render(tg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"recv, err := target.Parse(r.Rest())", "if recv == nil", "_ = recv.Verify()"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("missing %q in:\n%s", want, src)
+		}
+	}
+}
+
+func TestRenderChainedWithPayloadParam(t *testing.T) {
+	tg := target.Target{ID: "lib.Doc.Unlock", PkgPath: "example.com/lib", PkgName: "lib", Name: "Unlock", Recv: "Doc", RecvPtr: true,
+		Returns: 2, Class: "bytes", FuzzFunc: "FuzzLibDocUnlock", Producer: "Parse", ProducerKind: "bytes", ProducerPtr: true, ProducerErr: true,
+		Params: []target.Param{{Name: "psk", Kind: "bytes", Type: "[]byte", Payload: true}}}
+	src, err := Render(tg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod := strings.Index(src, "target.Parse(r.Chunk())")
+	pay := strings.Index(src, "a0 := r.Rest()")
+	if prod < 0 || pay < 0 || prod > pay {
+		t.Errorf("producer must take a length-prefixed chunk first and the method the rest:\n%s", src)
+	}
+}
+
+func TestCollectSeedsDecodesPEMFixtures(t *testing.T) {
+	dir := t.TempDir()
+	der := []byte{0x30, 0x03, 0x02, 0x01, 0x07}
+	body := base64.StdEncoding.EncodeToString(bytes.Repeat(der, 100))
+	src := "package p\n\nvar fx = `-----BEGIN PKCS7-----\n" + body + "\n-----END PKCS7-----\n`\n"
+	if err := os.WriteFile(filepath.Join(dir, "x_test.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, s := range CollectSeeds(dir, 16) {
+		if bytes.Equal(s, bytes.Repeat(der, 100)) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("the decoded PEM block is not among the seeds")
+	}
+}
+
+func TestGenerateUsesDefaultSeedCount(t *testing.T) {
+	root := t.TempDir()
+	for n, src := range map[string]string{
+		"go.mod":    "module example.com/m\n\ngo 1.22\n",
+		"m.go":      "package m\n\nfunc Parse(b []byte) error { return nil }\n",
+		"m_test.go": "package m\n\nvar fixture = \"structured-input-from-the-tests\"\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, n), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tg := target.Target{ID: "m.Parse", PkgPath: "example.com/m", PkgName: "m", PkgDir: root, Name: "Parse", Returns: 1, Class: "bytes",
+		Params: []target.Param{{Name: "b", Kind: "bytes", Type: "[]byte", Payload: true}}}
+	if err := Generate(root, []target.Target{tg}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(WorkDir(root), "harness", "root", "crbxfz_seeds_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "structured-input-from-the-tests") {
+		t.Fatalf("a literal from the package's tests is not among the default seeds:\n%s", b)
+	}
+}
+
+func TestSeedDirComesFirstAndIsDeduplicated(t *testing.T) {
+	root, sd := t.TempDir(), t.TempDir()
+	for n, src := range map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": "package m\n\nfunc Parse(b []byte) error { return nil }\n"} {
+		if err := os.WriteFile(filepath.Join(root, n), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(sd, "a.bin"), []byte("my-own-seed"), 0o644)
+	_ = os.WriteFile(filepath.Join(sd, "big.bin"), bytes.Repeat([]byte("x"), MaxSeedBytes+1), 0o644)
+	tg := target.Target{ID: "m.Parse", PkgPath: "example.com/m", PkgName: "m", PkgDir: root, Name: "Parse", Returns: 1, Class: "bytes",
+		Params: []target.Param{{Name: "b", Kind: "bytes", Type: "[]byte", Payload: true}}}
+	if err := Generate(root, []target.Target{tg}, Options{SeedDir: sd}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(WorkDir(root), "harness", "root", "crbxfz_seeds_test.go"))
+	s := string(b)
+	i := strings.Index(s, "my-own-seed")
+	if i < 0 || i > strings.Index(s, "\"null\"") {
+		t.Fatalf("own seed missing or after the generic ones:\n%s", s)
+	}
+	if strings.Contains(s, strings.Repeat("x", 64)) {
+		t.Fatal("a seed file over the size limit must be ignored")
 	}
 }
