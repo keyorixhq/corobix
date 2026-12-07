@@ -107,3 +107,19 @@ func TestPlantedSourceInsertsPanicFirst(t *testing.T) {
 		t.Fatal("expected an error for an unknown function")
 	}
 }
+
+func TestWithPWD(t *testing.T) {
+	dir := t.TempDir()
+	got := withPWD([]string{"A=1", "PWD=/stale/link"}, dir)
+	n, pwd := 0, ""
+	for _, e := range got {
+		if strings.HasPrefix(e, "PWD=") {
+			n++
+			pwd = strings.TrimPrefix(e, "PWD=")
+		}
+	}
+	want, _ := filepath.EvalSymlinks(dir)
+	if n != 1 || pwd != want {
+		t.Fatalf("PWD entries %d, value %q, want %q", n, pwd, want)
+	}
+}

@@ -32,12 +32,33 @@ func RunGo(dir string, timeout time.Duration, env []string, args ...string) (str
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir = dir
-	cmd.Env = env
+	cmd.Env = withPWD(env, dir)
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
 		return string(out), fmt.Errorf("timed out after %s", timeout)
 	}
 	return string(out), err
+}
+
+// withPWD sets PWD to dir. The go command trusts an inherited PWD when it names
+// the current directory, so a PWD that goes through a symlink (/tmp on macOS,
+// a linked checkout) makes it print and match overlay paths in the unresolved
+// spelling, while the planted-defect check keys its overlay by the resolved
+// one: every target was then rejected.
+func withPWD(env []string, dir string) []string {
+	out := make([]string, 0, len(env)+1)
+	for _, e := range env {
+		if !strings.HasPrefix(e, "PWD=") {
+			out = append(out, e)
+		}
+	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		if r, err := filepath.EvalSymlinks(abs); err == nil {
+			abs = r
+		}
+		out = append(out, "PWD="+abs)
+	}
+	return out
 }
 
 var compileErr = regexp.MustCompile(`(?m)^(?:\./)?(\S*?(FuzzCrbx_\w+)_test\.go):(\d+):\d+: (.*)$`)

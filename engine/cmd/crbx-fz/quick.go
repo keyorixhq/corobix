@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/keyorixhq/corobix/engine/changed"
 	"github.com/keyorixhq/corobix/engine/discover"
+	"github.com/keyorixhq/corobix/engine/finding"
 	"github.com/keyorixhq/corobix/engine/fuzzconf"
 	"github.com/keyorixhq/corobix/engine/harness"
 	fzrun "github.com/keyorixhq/corobix/engine/run"
@@ -49,6 +51,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	only := fs.String("target", "", "fuzz only the target with this id (as shown by discover)")
 	conf := fs.String("conf", "", "a corobix fuzz.conf: MODULE_DIR and DEFAULT_FUZZTIME are read from it (never executed)")
 	sarifPath := fs.String("sarif", "", "write SARIF 2.1.0 results to this file (- for stdout)")
+	findingsDir := fs.String("findings", "", "write one registry record (finding.json, schema "+finding.Schema+") per finding into this directory")
 	asJSON := fs.Bool("json", false, "machine-readable summary on stdout")
 	keep := fs.Bool("keep", false, "keep DIR/.crbx-fz when nothing was found (it is kept when something was)")
 	if err := fs.Parse(args); err != nil {
@@ -172,6 +175,22 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 	}
+	if *findingsDir != "" {
+		recs := make([]finding.Record, 0, len(found))
+		for _, f := range found {
+			recs = append(recs, finding.New(f, finding.Options{
+				Module: res.Module, Version: version, Root: root, Commit: headCommit(root), Now: time.Now(),
+			}))
+		}
+		paths, err := finding.WriteDir(*findingsDir, recs)
+		if err != nil {
+			fmt.Fprintln(stderr, "crbx-fz quick:", err)
+			return 2
+		}
+		for _, p := range paths {
+			fmt.Fprintln(stderr, "wrote", p)
+		}
+	}
 	switch {
 	case *asJSON:
 		enc := json.NewEncoder(stdout)
@@ -209,6 +228,16 @@ func emptyQuick(sarifPath string, asJSON bool, module string, stdout, stderr io.
 		_ = enc.Encode(quickOut{Module: module, Findings: []quickFinder{}})
 	}
 	return 0
+}
+
+// headCommit is the revision of the code under test, "" when root is not a git
+// checkout or git is missing: a record without a commit is still valid.
+func headCommit(root string) string {
+	out, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func writeSarif(path string, stdout io.Writer, l sarif.Log) error {
