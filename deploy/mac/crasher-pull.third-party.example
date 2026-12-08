@@ -1,0 +1,3 @@
+# Fuzz targets whose crashers are in a THIRD-PARTY library (an undisclosed vulnerability in somebody else's code).
+# A pulled crasher for one of these gets a <hash>.DO-NOT-PUBLISH marker. One target name per line; set CP_THIRD_PARTY_FILE to your private copy.
+example-target

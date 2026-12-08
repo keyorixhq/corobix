@@ -1,0 +1,3 @@
+# runner-keeper.sh: one line per rig. Copy to your private ops config and point RK_CONF at it.
+# <rig ssh alias> <repo dir under ~/lane on the rig> <GitHub owner/repo> <runner main dir> <runner lane dir>
+rig-a   myrepo   example-org/myrepo   /home/runner/fu/wt-main   /home/runner/fu/wt-lane

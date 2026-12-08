@@ -1,0 +1,9 @@
+# Local rig config and working dirs are never committed.
+fuzz.conf
+*-state/
+*-logs/
+*-findings/
+*.log
+
+# Generated fuzz corpus + crash reproducers live in the fuzz-corpus repo.
+testdata/fuzz/
