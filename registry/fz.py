@@ -8,6 +8,7 @@ only the PRIVATE PATH of the reproducer.
 Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
           | sync-prs   (fix_prs[].state from GitHub, see fz_prs.py)
+          | replay-inputs   (candidate inputs on current main, see fz_replay.py)
           | attach-siblings   (unindexed crasher inputs -> the record of their fuzz function, see fz_attach.py)
           | watch | latency   (upstream may already cover a record; upstream response times, see fz_watch.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
@@ -859,6 +860,10 @@ def main():
     wc.add_argument("func", help="Fuzz function"); wc.add_argument("signature", help="12-hex signature")
     at = sp.add_parser("attach-siblings", help="attach crasher inputs of a fuzz function that already has a record to that record (no replay)")
     at.add_argument("--crashers-root"); at.add_argument("--apply", action="store_true", help="write (default is dry-run)")
+    rp = sp.add_parser("replay-inputs", help="replay the open rows of index/inputs.json on current main (verdicts come from the runner)")
+    rp.add_argument("--list", action="store_true", help="print project/fn/hash/path of the inputs to replay")
+    rp.add_argument("--results", metavar="FILE", help="runner output: one crasher-replay.sh line per input, prefixed '<fn> <hash>'")
+    rp.add_argument("--main", help="the main commit the replay ran against (recorded)"); rp.add_argument("--apply", action="store_true")
     spr = sp.add_parser("sync-prs", help="read-only GitHub query of fix_prs[] state; --apply writes the state only")
     spr.add_argument("--id", help="one record (default: every record with fix_prs)")
     spr.add_argument("--apply", action="store_true", help="write fix_prs[].state (default is dry-run)")
@@ -881,6 +886,9 @@ def main():
     if a.cmd == "latency":
         import fz_watch
         sys.exit(fz_watch.run_latency(sys.modules[__name__], a))
+    if a.cmd == "replay-inputs":
+        import fz_replay
+        sys.exit(fz_replay.run(sys.modules[__name__], a))
     if a.cmd == "attach-siblings":
         import fz_attach
         sys.exit(fz_attach.run(sys.modules[__name__], a))
