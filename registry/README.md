@@ -26,7 +26,7 @@ python3 fz.py due [--days 30]    # deadlines and next actions, overdue first
 python3 fz.py counters           # talk counters
 python3 fz.py show KFZ-2026-004
 python3 fz.py disclosure-draft KFZ-2026-004 [--days 30] [--format text|json]   # rule-7 draft; edit before sending
-python3 fz.py new --module M --title T --class C   # new record, found = today
+python3 fz.py new --module M --title T --class C   # new record, found = today; the id skips record files in OPEN PRs of the data repo (FZ_DATA_REPO, FZ_NO_OPEN_PRS=1 to disable)
 python3 fz.py set KFZ-2026-004 dates.acknowledged='"2026-11-12"' next.date='"2026-11-20"'
 python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
