@@ -18,7 +18,7 @@ FI_GIT=${FI_GIT:-git}; FI_GH=${FI_GH:-gh}; FI_SSH=${FI_SSH:-ssh}
 FI_NTFY_FILE=${FI_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
 FI_TOOLS=${FI_TOOLS:-$HOME/corobix-private}
 FI_PUSH=${FI_PUSH:-1}
-FI_REPLAY=${FI_REPLAY:-$HOME/corobix/scripts/crasher-replay.sh}   # public corobix checkout on fz-orch
+FI_REPLAY=${FI_REPLAY:-$FI_TOOLS/scripts/crasher-replay.sh}   # same checkout as the registry code (corobix-private)
 FI_MAIN_keyorix=${FI_MAIN_keyorix:-/home/bench/fu/wt-main}
 FI_MAIN_dashdiag=${FI_MAIN_dashdiag:-/home/bench/fu/wt-dd-main}
 FI_PG_DSN_FILE=${FI_PG_DSN_FILE:-/home/bench/.fu_su_dsn}
