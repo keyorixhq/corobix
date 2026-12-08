@@ -41,7 +41,7 @@ class TempRepo:
         rmtree(self.root)
 
     def env(self, **extra):
-        e = dict(os.environ, FZ_ROOT=self.reg, FZ_REPO=self.root, GOTOOLCHAIN="local")
+        e = dict(os.environ, FZ_ROOT=self.reg, FZ_REPO=self.root, GOTOOLCHAIN="local", FZ_NO_OPEN_PRS="1")
         e.pop("NTFY_TOPIC", None)
         e.update(extra)
         return e

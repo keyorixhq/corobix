@@ -15,7 +15,7 @@ branch) of the harness's target modules (network, temp copy, waivers off) and pr
 verdict: both | pin-only (fixed upstream: not-reportable, bump pin) | latest-only | no-repro |
 latest-error. Report only. See fz_latest.py.
 """
-import argparse, datetime as dt, glob, json, os, re, sys
+import argparse, datetime as dt, glob, json, os, re, subprocess, sys
 
 ROOT = os.environ.get("FZ_ROOT") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("FZ_REPO") or os.path.dirname(ROOT)
@@ -605,10 +605,55 @@ def duplicate_report(module, cls, same):
     return "\n".join(lines)
 
 
+_FINDING_PATH = re.compile(r"registry/findings/KFZ-(\d{4})-(\d+)\.json")
+_open_pr_cache = {}
+
+
+def open_pr_ids(year):
+    """Ids already claimed by OPEN PRs of the data repo (a record file added in a PR that is not merged yet).
+    Parallel intake sessions each allocate from main, so without this two of them take the same next id
+    (KFZ-2026-215 was taken three times on 2026-12-07). Best effort: when the PR list cannot be read it
+    warns and returns nothing, it never blocks. FZ_OPEN_PRS_JSON (a `gh pr list --json files` result)
+    replaces the query; FZ_NO_OPEN_PRS=1 turns it off; FZ_DATA_REPO names the repo."""
+    raw = os.environ.get("FZ_OPEN_PRS_JSON")
+    if raw is None:
+        if os.environ.get("FZ_NO_OPEN_PRS"):
+            return set()
+        if "raw" in _open_pr_cache:
+            raw = _open_pr_cache["raw"]
+        else:
+            gh = os.environ.get("FZ_GH") or "gh"
+            repo = os.environ.get("FZ_DATA_REPO", "keyorixhq/fuzz-corpus")
+            try:
+                p = subprocess.run([gh, "pr", "list", "-R", repo, "--state", "open", "--limit", "200",
+                                    "--json", "files"], capture_output=True, text=True, timeout=45)
+                raw = p.stdout if p.returncode == 0 else None
+            except (OSError, subprocess.TimeoutExpired):
+                raw = None
+            _open_pr_cache["raw"] = raw
+        if raw is None:
+            print("warn: could not read open PRs of %s; the next id may collide with an unmerged record"
+                  % os.environ.get("FZ_DATA_REPO", "keyorixhq/fuzz-corpus"), file=sys.stderr)
+            return set()
+    try:
+        prs = json.loads(raw)
+    except ValueError:
+        return set()
+    ids = set()
+    for pr in prs if isinstance(prs, list) else []:
+        for f in pr.get("files") or []:
+            m = _FINDING_PATH.fullmatch(str(f.get("path", "")))
+            if m and int(m.group(1)) == year:
+                ids.add(int(m.group(2)))
+    return ids
+
+
 def new_record(recs, module, title, cls, scope="upstream", severity="unrated", private_path="TODO"):
-    """Allocate the next id and build (not save) a record. Shared by `new` and `intake`."""
+    """Allocate the next id and build (not save) a record. Shared by `new` and `intake`.
+    The id is above every record on disk and every record file in an open PR (see open_pr_ids)."""
     yr = today().year
     nums = [int(x["id"].split("-")[-1]) for x in recs if x["id"].startswith(f"KFZ-{yr}-")]
+    nums += open_pr_ids(yr)
     fid = f"KFZ-{yr}-{(max(nums) + 1 if nums else 1):03d}"
     r = {"id": fid, "title": title, "module": module, "scope": scope, "class": cls,
          "severity": severity, "disposition": "active", "dates": {"found": today().isoformat()},
