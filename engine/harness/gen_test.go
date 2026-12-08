@@ -193,3 +193,92 @@ func TestSeedDirComesFirstAndIsDeduplicated(t *testing.T) {
 		t.Fatal("a seed file over the size limit must be ignored")
 	}
 }
+
+func TestRenderStdlibParameterKinds(t *testing.T) {
+	tg := target.Target{ID: "lib.Check", PkgPath: "example.com/lib", PkgName: "lib", Name: "Check", Returns: 1, Class: "mixed", FuzzFunc: "FuzzLibCheck",
+		Params: []target.Param{
+			{Name: "pool", Kind: "certpool", Type: "*crypto/x509.CertPool"},
+			{Name: "c", Kind: "cert", Type: "*crypto/x509.Certificate"},
+			{Name: "cs", Kind: "certs", Type: "[]*crypto/x509.Certificate"},
+			{Name: "oid", Kind: "oid", Type: "encoding/asn1.ObjectIdentifier"},
+			{Name: "alg", Kind: "stdint", Type: "crypto/x509.SignatureAlgorithm"},
+			{Name: "data", Kind: "bytes", Type: "[]byte", Payload: true},
+		}}
+	src, err := Render(tg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"r.CertPool()", "r.Cert()", "r.Certs()", "r.OID()", "x509.SignatureAlgorithm(r.Int())", `"crypto/x509"`} {
+		if !strings.Contains(src, want) {
+			t.Errorf("missing %q in:\n%s", want, src)
+		}
+	}
+	if strings.Contains(src, `"encoding/asn1"`) {
+		t.Errorf("asn1 must not be imported by the target file (the helper file does):\n%s", src)
+	}
+}
+
+func TestRenderChainedProducerComesFirstWhenMethodHasParams(t *testing.T) {
+	tg := target.Target{ID: "lib.Doc.Trust", PkgPath: "example.com/lib", PkgName: "lib", Name: "Trust", Recv: "Doc", RecvPtr: true,
+		Returns: 1, Class: "mixed", FuzzFunc: "FuzzLibDocTrust", Producer: "Parse", ProducerKind: "bytes", ProducerPtr: true, ProducerErr: true,
+		Params: []target.Param{{Name: "pool", Kind: "certpool", Type: "*crypto/x509.CertPool"}}}
+	src, err := Render(tg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod := strings.Index(src, "target.Parse(r.Chunk())")
+	arg := strings.Index(src, "a0 := r.CertPool()")
+	if prod < 0 || arg < 0 || prod > arg {
+		t.Errorf("seed layout is [len16][DER][params]: the producer chunk must be read first:\n%s", src)
+	}
+}
+
+func TestX509HelperFileOnlyWhenNeeded(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, src string) {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/lib\n\ngo 1.22\n")
+	write("lib.go", "package lib\n\nfunc Plain(b []byte) int { return len(b) }\n")
+	plain := target.Target{ID: "lib.Plain", PkgPath: "example.com/lib", PkgName: "lib", PkgDir: root, Name: "Plain", Returns: 1, Class: "bytes",
+		Params: []target.Param{{Name: "b", Kind: "bytes", Type: "[]byte", Payload: true}}}
+	if err := Generate(root, []target.Target{plain}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(Dir(root, plain), "crbxfz_x509_test.go")); err == nil {
+		t.Error("the x509 helper file must not be written for a target without certificate, pool or OID parameters")
+	}
+	withCert := plain
+	withCert.ID, withCert.Name = "lib.Check", "Check"
+	withCert.Params = []target.Param{{Name: "c", Kind: "cert", Type: "*crypto/x509.Certificate"}, {Name: "b", Kind: "bytes", Type: "[]byte", Payload: true}}
+	if err := Generate(root, []target.Target{withCert}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(Dir(root, withCert), "crbxfz_x509_test.go")); err != nil {
+		t.Errorf("the x509 helper file is missing for a target with a certificate parameter: %v", err)
+	}
+}
+
+func TestCollectSeedsAddsLengthPrefixedFixtures(t *testing.T) {
+	dir := t.TempDir()
+	pemText := "-----BEGIN CERTIFICATE-----\n" + strings.Repeat("QUJDREVGR0hJSktMTU5PUFFS\n", 20) + "-----END CERTIFICATE-----\n"
+	src := "package p\nimport \"testing\"\nfunc TestX(t *testing.T) { _ = `" + pemText + "` }\n"
+	if err := os.WriteFile(filepath.Join(dir, "x_test.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	seeds := CollectSeeds(dir, 32)
+	var raw, prefixed int
+	for _, s := range seeds {
+		if len(s) > 2 && int(s[0])<<8|int(s[1]) == len(s)-2 && strings.HasPrefix(string(s[2:]), "ABCDEFGH") {
+			prefixed++
+		}
+		if strings.HasPrefix(string(s), "ABCDEFGH") {
+			raw++
+		}
+	}
+	if raw != 1 || prefixed != 1 {
+		t.Errorf("want the decoded fixture once raw and once with a two-byte length, got raw=%d prefixed=%d (%d seeds)", raw, prefixed, len(seeds))
+	}
+}
