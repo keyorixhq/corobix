@@ -21,6 +21,16 @@ log(){ echo "$(date -u +%FT%TZ) $*" >> "$BASE/logs/triage.log"; }
 api(){ curl -fsS -m 40 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$@"; }
 gitx(){ git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$T" | base64 -w0)" "$@"; }
 notify(){ [ -n "$NTFY" ] && curl -s -m 10 -H "Title: fuzz triage" -d "$1" "$NTFY" >/dev/null 2>&1; }
+# verdict_prio <verdict text> -> "<ntfy priority> <tags>". Only a verdict that needs a person is loud; noise (oracle
+# false positives, duplicates, flaky, fixed on main) is a quiet line, because the dispatcher or the registry handles it.
+verdict_prio(){ case "$1" in
+  live-bug*) echo "5 rotating_light" ;;
+  needs-human*) echo "3 warning" ;;
+  *) echo "2 white_check_mark" ;; esac; }
+notify_verdict(){ # <verdict without the VERDICT: prefix> <message>
+  [ -n "$NTFY" ] || return 0
+  local pt; pt=$(verdict_prio "$1")
+  curl -s -m 10 -H "Title: fuzz triage" -H "Priority: ${pt%% *}" -H "Tags: ${pt#* }" -d "$2" "$NTFY" >/dev/null 2>&1; }
 
 sync_repo(){ # name
   local d="$BASE/repos/$1"
@@ -92,7 +102,7 @@ while read -r n sha; do
   { echo "# triage PR #$n (head ${sha:0:8}), $(date -u +%FT%TZ), exit $rc"; echo; cat "$W/out.md"; } > "$V"
   verdict=$(grep -m1 -E '^VERDICT:' "$W/out.md" | cut -c1-160)
   [ -z "$verdict" ] && verdict="VERDICT: needs-human (triage run produced no verdict, exit $rc)"
-  notify "PR #$n: ${verdict#VERDICT: } -> https://github.com/$OWNER/$FC/pull/$n"
+  notify_verdict "${verdict#VERDICT: }" "PR #$n: ${verdict#VERDICT: } -> https://github.com/$OWNER/$FC/pull/$n"
   if [ "$POST" = 1 ] && [ "$rc" = 0 ]; then
     body=$(printf '%s\n**Automated first-pass triage** (read-only; a human decides).\n\n%s\n' "$MARK" "$(cat "$W/out.md")")
     api -X POST "https://api.github.com/repos/$OWNER/$FC/issues/$n/comments" -d "$(jq -n --arg b "$body" '{body:$b}')" >/dev/null && log "PR #$n comment posted"
