@@ -8,6 +8,7 @@ only the PRIVATE PATH of the reproducer.
 Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
           | sync-prs   (fix_prs[].state from GitHub, see fz_prs.py)
+          | attach-siblings   (unindexed crasher inputs -> the record of their fuzz function, see fz_attach.py)
           | watch | latency   (upstream may already cover a record; upstream response times, see fz_watch.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
 intake --wave1 --latest [--head] also replays each crasher on the newest release (and default
@@ -856,6 +857,8 @@ def main():
     wc = sp.add_parser("waiver-checklist", help="print the five artifacts a wave-1 waiver needs")
     wc.add_argument("module", help="private-tree module name, e.g. groupd or dashdiag-libs")
     wc.add_argument("func", help="Fuzz function"); wc.add_argument("signature", help="12-hex signature")
+    at = sp.add_parser("attach-siblings", help="attach crasher inputs of a fuzz function that already has a record to that record (no replay)")
+    at.add_argument("--crashers-root"); at.add_argument("--apply", action="store_true", help="write (default is dry-run)")
     spr = sp.add_parser("sync-prs", help="read-only GitHub query of fix_prs[] state; --apply writes the state only")
     spr.add_argument("--id", help="one record (default: every record with fix_prs)")
     spr.add_argument("--apply", action="store_true", help="write fix_prs[].state (default is dry-run)")
@@ -878,6 +881,9 @@ def main():
     if a.cmd == "latency":
         import fz_watch
         sys.exit(fz_watch.run_latency(sys.modules[__name__], a))
+    if a.cmd == "attach-siblings":
+        import fz_attach
+        sys.exit(fz_attach.run(sys.modules[__name__], a))
     if a.cmd == "sync-prs":
         import fz_prs
         sys.exit(fz_prs.run(sys.modules[__name__], a))

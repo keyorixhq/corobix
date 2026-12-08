@@ -150,3 +150,12 @@ errors), a record with the same engine signature is reported as `known` and not 
 next `KFZ-` id is allocated with disposition `active`. The engine's own verdict is kept under `crbxfz`; the
 `triage` key stays free for the AI-T1 step, and `repro.private_path` is `TODO` until a person attaches the
 reproducer. A hint lists existing records of the same module.
+
+## attach-siblings
+`python3 fz.py attach-siblings [--crashers-root DIR] [--apply]` (dry-run by default). Every crasher input should belong to a record.
+An input that is in no record and not in `index/crashers.json` is attached to the record that already covers a sibling of the same
+fuzz function (same project, package, Fuzz name), with a note that nothing was replayed. An input a record already names (its
+`crashers`, or a `private_path` that is a whole fuzz-function dir) is only added to the index. Inputs of a function with no record, or
+whose siblings sit in several records, are listed, never guessed. Refs shallower than `crashers/<project>/<pkg>/<Fuzz>` (an umbrella
+record naming a whole project) cover nothing. `upstream-wave1` and `seed_*` are skipped. Only paths are stored, never bytes.
+Replaying the attached inputs on newer versions is the progression pass, not this command.
