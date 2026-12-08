@@ -42,7 +42,7 @@ git add targets
 git commit -q -s -m "chore(targets): sync shared pins to keyorix main ($day)" \
 	-m "Automated weekly sync (scripts/sync-shared-pins.sh). Each bump was verified with go mod tidy, go vet and the seed tests; a target that failed verification was left unchanged." \
 	-m "$(grep -E '^(BUMP|SKIP|FAIL)' "$report" | cut -c1-200)"
-git -c credential.helper='!gh auth git-credential' push -q https://github.com/keyorixhq/corobix.git "$branch"
+git -c credential.helper='!gh auth git-credential' push -q origin "$branch"
 gh pr create --base main --head "$branch" \
 	--title "chore(targets): sync shared pins to keyorix main ($day)" \
 	--body "$(printf 'Weekly automated pin sync. After merging, ship it to the rigs: `deploy/deploy.sh libs-extra`.\n\n```\n%s\n```\n' "$(cat "$report")")"
