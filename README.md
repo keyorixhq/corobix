@@ -44,3 +44,6 @@ project's work (BurntSushi/toml v1.6.0, a Marshal/Unmarshal round-trip
 inconsistency on year-0 dates) is tracked in the private `fuzz-corpus` registry
 instead, per the existing convention that findings and their reproducers live
 there, not in a general private-notes repo.
+
+## Source of truth (from 2026-12-08)
+This repo is the only place where Corobix is developed. Everything the public `keyorixhq/corobix` repo had (the shell layer at the repo root, `lane/`, `lib/`, `deploy/`, `cgo/`, `bench/`, `targets/`, `tests/`, `scripts/` and so on) was imported here on 2026-12-08 from public `8caa137`. `engine/` here is a strict successor of the public one (the public one is the ancestor). The public repo is a published mirror: nothing is changed there directly, and nothing goes there without an explicit "да". `publish/` holds the files that exist only for the public repo (its README).
