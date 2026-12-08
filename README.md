@@ -47,3 +47,6 @@ there, not in a general private-notes repo.
 
 ## Source of truth (from 2026-12-08)
 This repo is the only place where Corobix is developed. Everything the public `keyorixhq/corobix` repo had (the shell layer at the repo root, `lane/`, `lib/`, `deploy/`, `cgo/`, `bench/`, `targets/`, `tests/`, `scripts/` and so on) was imported here on 2026-12-08 from public `8caa137`. `engine/` here is a strict successor of the public one (the public one is the ancestor). The public repo is a published mirror: nothing is changed there directly, and nothing goes there without an explicit "да". `publish/` holds the files that exist only for the public repo (its README).
+
+### Publishing
+`ops/publish/publish.sh --check` builds the mirror from `ops/publish/public.manifest` and diffs it against public main (today: identical). `--pr` opens a PR in the public repo if the lines it adds pass `ops/publish/deny.patterns`; it never pushes to public main. `engine/` is not in the manifest: it goes public only with an explicit "да".
