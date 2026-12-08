@@ -77,12 +77,17 @@ while read -r n sha; do
     if [ -n "$RUNNER" ]; then
       ssh -o BatchMode=yes "$RUNNER" "rm -rf $RD && mkdir -p $RD" && tar -C "$W/src/$repo" --exclude=.git -cf - . | ssh -o BatchMode=yes "$RUNNER" "tar -C $RD -xf -"
     fi
+    # the package may sit in a nested module (keyorix: migrate/ has its own go.mod and is not in go.work): run from the module root
+    # of the package with GOWORK=off, as crasher-replay.sh does; otherwise `go test` fails at setup and nothing is reproduced
+    mrel=.; d=$pkg; while [ "$d" != . ] && [ ! -f "$W/src/$repo/$d/go.mod" ]; do d=$(dirname "$d"); done
+    [ -f "$W/src/$repo/$d/go.mod" ] && mrel=$d
+    if [ "$mrel" = . ]; then mpkg="./$pkg"; genv=""; else mpkg="./${pkg#"$mrel"/}"; [ "$pkg" = "$mrel" ] && mpkg="."; genv="GOWORK=off "; fi
     for i in 1 2 3; do
-      echo "== run $i: go test -run ^$tgt\$/^$nm\$ ./$pkg" >> "$W/repro.txt"
+      echo "== run $i: ${genv}go test -run ^$tgt\$/^$nm\$ $mpkg (module root $mrel)" >> "$W/repro.txt"
       if [ -n "$RUNNER" ]; then
-        ssh -o BatchMode=yes "$RUNNER" ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; export GOFLAGS=-buildvcs=false; cd $RD && timeout 600 go test -count=1 -run '^${tgt}\$/^${nm}\$' ./$pkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log"
+        ssh -o BatchMode=yes "$RUNNER" ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; export GOFLAGS=-buildvcs=false; cd $RD/$mrel && ${genv}timeout 600 go test -count=1 -run '^${tgt}\$/^${nm}\$' $mpkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log"
       else
-        ( cd "$W/src/$repo" && timeout 600 go test -count=1 -run "^${tgt}\$/^${nm}\$" "./$pkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log" )
+        ( cd "$W/src/$repo/$mrel" && env ${genv:+GOWORK=off} timeout 600 go test -count=1 -run "^${tgt}\$/^${nm}\$" "$mpkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log" )
       fi
       { grep -nE -- '^(--- |=== |ok |FAIL|PASS|panic:|exit=)|LEAK|INVALID|SKIP|_test\.go:[0-9]+:' "$W/repro-$i.log" | cut -c1-300 | head -30; echo "(full log: repro-$i.log, $(wc -l < "$W/repro-$i.log") lines)"; } >> "$W/repro.txt"
     done
