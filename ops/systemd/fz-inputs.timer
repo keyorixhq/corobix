@@ -1,0 +1,9 @@
+[Unit]
+Description=fz-inputs weekly (Mon 07:30 UTC, after fz-progress)
+
+[Timer]
+OnCalendar=Mon *-*-* 07:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

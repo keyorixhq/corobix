@@ -160,3 +160,11 @@ changed by this command. An input that is in no record and not in `index/crasher
 whole fuzz-function dir) is only added to `crashers.json`. Refs shallower than `crashers/<project>/<pkg>/<Fuzz>` (an umbrella
 record naming a whole project) cover nothing. `upstream-wave1` and `seed_*` are skipped. Only paths and hashes are stored, never
 input bytes. Replaying candidates on newer versions (the progression pass) is what turns a row into `confirmed` or a new record.
+
+## replay-inputs
+`python3 fz.py replay-inputs --list` prints the open rows (status candidate / unattributed, project keyorix or dashdiag) of
+`index/inputs.json`; `--results FILE [--main SHA] [--apply]` takes the runner's `crasher-replay.sh` lines and records the last 4 verdicts
+on each row. It never edits a record and never confirms a row (confirming needs the same signature). Events: `ALERT` (an input of a
+candidate record that is fixed, false-positive or handled-elsewhere FAILS on main, exit 2), `NEW` (fails, no candidate record),
+`OPEN` (fails, candidate record still open), `FLAKY`. `ops/fz-inputs-orch.sh` runs it from fz-orch with the replays on fz-runner and
+opens a PR that changes only `index/inputs.json`.
