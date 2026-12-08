@@ -1,0 +1,44 @@
+# Paths of this repo that are mirrored to the public keyorixhq/corobix. One per line; a directory means everything under it.
+# `src => dst` maps a file to another public path. Anything not listed stays private.
+# engine/ is deliberately NOT listed: it goes public only with an explicit "da" (first release).
+.gitignore
+CONTRIBUTING.md
+LICENSE
+MIGRATION.md
+SECURITY.md
+STATS.md
+publish/README.md => README.md
+bench
+cgo
+crasher-health.sh
+crasher-process.sh
+crasher-pull.sh
+crasher-watch.sh
+crossversion
+deploy
+detect-cgo.sh
+examples
+fuzz-runner.sh
+harvest-crashers.sh
+janitor.sh
+lane
+lib
+migration
+results
+shared
+targets
+templates
+tests
+scripts/check-shared-pins.sh
+scripts/check.sh
+scripts/coverage.sh
+scripts/crasher-replay.sh
+scripts/pin-drift-allowlist.tsv
+scripts/require-deadline.sh
+scripts/runner-keeper-remote.sh
+scripts/runner-keeper.sh
+scripts/sat-summary.sh
+scripts/sync-shared-pins.sh
+scripts/sync-stall.sh
+scripts/triage-crasher.sh
+scripts/weekly-pin-sync.sh
