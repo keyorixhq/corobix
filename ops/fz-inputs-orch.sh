@@ -4,7 +4,7 @@
 # main trees runner-keeper keeps, and holds no credentials.
 #   1. clone fuzz-corpus main, list the open rows (fz.py replay-inputs --list)
 #   2. ship the inputs (base64) and scripts/crasher-replay.sh to the runner, replay each one there against main
-#   3. apply the verdicts (fz.py replay-inputs --results): only index/inputs.json changes, records never
+#   3. attach inputs new since last run (fz attach-siblings, rows only), then apply the verdicts (fz.py replay-inputs --results): only index/inputs.json and index/crashers.json change, records never
 #   4. open a PR with that file and send ntfy: ALERT (an input of a closed record fails) loud, NEW (no record) medium, else quiet
 # Exit: 0 clean, 1 the run itself failed, 2 at least one ALERT.
 # shellcheck disable=SC2016
@@ -37,9 +37,14 @@ fz() { FZ_ROOT=$W/corpus/registry FZ_REPO=$W/corpus FZ_NO_OPEN_PRS=1 python3 "$F
 rm -rf "$W"; mkdir -p "$W" || exit 1
 "$FI_GIT" clone -q --depth 1 "https://github.com/$FI_REPO.git" "$W/corpus" || die "cannot clone $FI_REPO"
 "$FI_GIT" -C "$FI_TOOLS" pull -q --ff-only || log "warning: could not update $FI_TOOLS, using what is checked out"
+# inputs that appeared since the last run get their row first (never a record), so they are replayed in this same run
+fz attach-siblings --apply > "$W/attach.txt" || die "attach-siblings failed"
+log "attach: $(tail -n1 "$W/attach.txt")"
 fz replay-inputs --list > "$W/targets.tsv" || die "cannot list the open inputs"
 n=$(grep -c . "$W/targets.tsv"); log "$n open input(s) to replay"
-[ "$n" -gt 0 ] || { log "nothing to replay"; exit 0; }
+if [ "$n" -eq 0 ]; then
+  "$FI_GIT" -C "$W/corpus" status --porcelain | grep -q . || { log "nothing to replay"; exit 0; }
+fi
 
 mkdir -p "$W/ship"; : > "$W/ship/items.txt"
 while IFS=$'\t' read -r project fn h rel; do
@@ -68,13 +73,13 @@ main_ref=$("$FI_GIT" ls-remote "https://github.com/keyorixhq/keyorix.git" refs/h
 fz replay-inputs --results "$W/results.txt" --main "${main_ref:-unknown}" --apply > "$W/apply.txt"; arc=$?
 cat "$W/apply.txt"
 [ "$FI_PUSH" = 1 ] || { log "FI_PUSH=0: nothing pushed"; exit "$arc"; }
-changed=$("$FI_GIT" -C "$W/corpus" status --porcelain | grep -v 'registry/index/inputs.json' | grep -c . || true)
-[ "$changed" -eq 0 ] || die "unexpected changes beyond index/inputs.json ($changed)"
-"$FI_GIT" -C "$W/corpus" status --porcelain | grep -q inputs.json || { log "no change"; notify 2 white_check_mark "fz-inputs $day: $n inputs replayed, no change"; exit "$arc"; }
+changed=$("$FI_GIT" -C "$W/corpus" status --porcelain | grep -vE 'registry/index/(inputs|crashers).json' | grep -c . || true)
+[ "$changed" -eq 0 ] || die "unexpected changes beyond index/inputs.json and index/crashers.json ($changed)"
+"$FI_GIT" -C "$W/corpus" status --porcelain | grep -qE 'index/(inputs|crashers).json' || { log "no change"; notify 2 white_check_mark "fz-inputs $day: $n inputs replayed, no change"; exit "$arc"; }
 br="inputs-$day"
-( cd "$W/corpus" && "$FI_GIT" checkout -q -b "$br" && "$FI_GIT" add registry/index/inputs.json \
+( cd "$W/corpus" && "$FI_GIT" checkout -q -b "$br" && "$FI_GIT" add registry/index/inputs.json registry/index/crashers.json \
   && "$FI_GIT" -c core.hooksPath=/dev/null commit -q -m "fz-inputs $day: replay verdicts for $n open input(s)" && "$FI_GIT" push -q origin "$br" ) || die "cannot push $br"
-body=$(printf 'Replay of the open crasher inputs on current main (fz-runner). Only index/inputs.json changed; no record was edited.\n\n```\n%s\n```\n' "$(head -n 60 "$W/apply.txt")")
+body=$(printf 'Replay of the open crasher inputs on current main (fz-runner). Only index/inputs.json and index/crashers.json changed; no record was edited.\n\nNew inputs (attach):\n```\n%s\n```\nReplay:\n```\n%s\n```\n' "$(tail -n 25 "$W/attach.txt")" "$(head -n 60 "$W/apply.txt")")
 url=$("$FI_GH" pr create -R "$FI_REPO" --base main --head "$br" --title "fz-inputs $day: replay verdicts for $n open input(s)" --body "$body") || die "cannot open the PR"
 if grep -q '^ALERT' "$W/apply.txt"; then notify 5 rotating_light "fz-inputs $day: an input of a CLOSED record fails on main -> $url"
 elif grep -q '^NEW' "$W/apply.txt"; then notify 3 warning "fz-inputs $day: an input with no record fails on main -> $url"
