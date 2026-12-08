@@ -62,6 +62,20 @@ class Plan(unittest.TestCase):
         self.assertEqual((att, io), ([], []))
         self.assertIn("crashers/keyorix/pkg_a/FuzzOne/aaaa", un)
 
+    def test_rows_never_touch_records_and_carry_hash(self):
+        att, amb, un, io = self.plan()
+        rs = fz_attach.rows(self.d, att, amb, un, "2026-12-08")
+        r = rs["crashers/keyorix/pkg_a/FuzzOne/bbbb"]
+        self.assertEqual((r["status"], r["candidates"], r["fn"]), ("candidate", ["KFZ-2026-001"], "FuzzOne"))
+        self.assertEqual(len(r["sha256"]), 64)
+        self.assertEqual(rs["crashers/keyorix/pkg_b/FuzzNew/cccc"]["status"], "unattributed")
+        self.assertEqual(self.recs, [{"id": "KFZ-2026-001", "crashers": ["crashers/keyorix/pkg_a/FuzzOne/aaaa"]}])
+
+    def test_rows_are_known_next_time(self):
+        entries, _ = fz_intake.discover(self.root, None)
+        att, amb, un, io = fz_attach.plan(entries, self.d, self.recs, self.cidx, known={"crashers/keyorix/pkg_a/FuzzOne/bbbb": {}})
+        self.assertEqual(att, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -152,10 +152,11 @@ next `KFZ-` id is allocated with disposition `active`. The engine's own verdict 
 reproducer. A hint lists existing records of the same module.
 
 ## attach-siblings
-`python3 fz.py attach-siblings [--crashers-root DIR] [--apply]` (dry-run by default). Every crasher input should belong to a record.
-An input that is in no record and not in `index/crashers.json` is attached to the record that already covers a sibling of the same
-fuzz function (same project, package, Fuzz name), with a note that nothing was replayed. An input a record already names (its
-`crashers`, or a `private_path` that is a whole fuzz-function dir) is only added to the index. Inputs of a function with no record, or
-whose siblings sit in several records, are listed, never guessed. Refs shallower than `crashers/<project>/<pkg>/<Fuzz>` (an umbrella
-record naming a whole project) cover nothing. `upstream-wave1` and `seed_*` are skipped. Only paths are stored, never bytes.
-Replaying the attached inputs on newer versions is the progression pass, not this command.
+`python3 fz.py attach-siblings [--crashers-root DIR] [--apply]` (dry-run by default). Every crasher input gets a row. An input belongs
+to its fuzz function for certain and to a defect (a record) only after a replay gives the same signature, so records are never
+changed by this command. An input that is in no record and not in `index/crashers.json` gets a row in `index/inputs.json`
+(function, sha256, size, date added, status): `candidate` with the record(s) that cover a sibling input of the same function, or
+`unattributed` when the function has no record. An input a record already names (its `crashers`, or a `private_path` that is a
+whole fuzz-function dir) is only added to `crashers.json`. Refs shallower than `crashers/<project>/<pkg>/<Fuzz>` (an umbrella
+record naming a whole project) cover nothing. `upstream-wave1` and `seed_*` are skipped. Only paths and hashes are stored, never
+input bytes. Replaying candidates on newer versions (the progression pass) is what turns a row into `confirmed` or a new record.
