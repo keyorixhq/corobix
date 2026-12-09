@@ -1,0 +1,8 @@
+{
+  "module": "golang.org/x/text",
+  "fuzzed": 0,
+  "not_run": [
+    "language.ParseAcceptLanguage: rejected harness package does not compile: # golang.org/x/text/language/.crbx-fz/harness/root [golang.org/x/text/language/.crbx-fz/harness/root.test] | .crbx-fz/harness/root/crbxfz_guard_test.go:225:40: underscore in numeric literal requires go1.13 or later (-lang was set to go1.11; check go.mod)"
+  ],
+  "findings": []
+}

@@ -1,0 +1,8 @@
+{
+  "module": "github.com/ulikunitz/xz",
+  "fuzzed": 0,
+  "not_run": [
+    "xz.NewReader: rejected harness package does not compile: # github.com/ulikunitz/xz/.crbx-fz/harness/root [github.com/ulikunitz/xz/.crbx-fz/harness/root.test] | .crbx-fz/harness/root/crbxfz_guard_test.go:225:40: underscore in numeric literal requires go1.13 or later (-lang was set to go1.12; check go.mod)"
+  ],
+  "findings": []
+}

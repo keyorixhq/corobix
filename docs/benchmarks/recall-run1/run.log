@@ -1,0 +1,16 @@
+[2026-12-09T00:42:53Z] engine: crbx-fz 0.1.0-dev; go: go version go1.27.4 linux/amd64
+[2026-12-09T00:43:10Z] B04 vuln ssh.ParsePublicKey rc=2 sec=0
+[2026-12-09T00:43:27Z] B04 fixed ssh.ParsePublicKey rc=2 sec=0
+[2026-12-09T00:43:55Z] B07 vuln language.ParseAcceptLanguage rc=0 sec=11
+[2026-12-09T00:45:23Z] B07 fixed language.ParseAcceptLanguage rc=0 sec=71
+[2026-12-09T00:45:54Z] B08 vuln html.Parse rc=1 sec=13
+[2026-12-09T00:46:18Z] B08 fixed html.Parse rc=1 sec=7
+[2026-12-09T00:47:38Z] B09 vuln tiff.Decode rc=0 sec=63
+[2026-12-09T00:48:57Z] B09 fixed tiff.Decode rc=0 sec=62
+[2026-12-09T00:49:17Z] B10 vuln xz.NewReader rc=0 sec=3
+[2026-12-09T00:49:35Z] B10 fixed xz.NewReader rc=0 sec=1
+[2026-12-09T00:49:52Z] B11 vuln gjson.Get rc=2 sec=0
+[2026-12-09T00:50:09Z] B11 fixed gjson.Get rc=2 sec=0
+[2026-12-09T00:51:30Z] B19 vuln xpath.Compile rc=0 sec=64
+[2026-12-09T00:52:51Z] B19 fixed xpath.Compile rc=0 sec=64
+[2026-12-09T00:52:51Z] DONE

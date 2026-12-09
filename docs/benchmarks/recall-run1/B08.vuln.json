@@ -1,0 +1,14 @@
+{
+  "module": "golang.org/x/net",
+  "fuzzed": 1,
+  "findings": [
+    {
+      "target": "html.Parse",
+      "class": "superlinear-cost",
+      "rating": "POSSIBLE VULNERABILITY",
+      "file": "parse.go",
+      "line": 2321,
+      "signature": "superlinear-cost:no-frames:html.Parse"
+    }
+  ]
+}

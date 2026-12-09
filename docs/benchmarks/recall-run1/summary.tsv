@@ -1,0 +1,14 @@
+B04	vuln	ssh.ParsePublicKey	rc=2	sec=0
+B04	fixed	ssh.ParsePublicKey	rc=2	sec=0
+B07	vuln	language.ParseAcceptLanguage	rc=0	sec=11
+B07	fixed	language.ParseAcceptLanguage	rc=0	sec=71
+B08	vuln	html.Parse	rc=1	sec=13
+B08	fixed	html.Parse	rc=1	sec=7
+B09	vuln	tiff.Decode	rc=0	sec=63
+B09	fixed	tiff.Decode	rc=0	sec=62
+B10	vuln	xz.NewReader	rc=0	sec=3
+B10	fixed	xz.NewReader	rc=0	sec=1
+B11	vuln	gjson.Get	rc=2	sec=0
+B11	fixed	gjson.Get	rc=2	sec=0
+B19	vuln	xpath.Compile	rc=0	sec=64
+B19	fixed	xpath.Compile	rc=0	sec=64
