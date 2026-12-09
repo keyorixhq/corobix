@@ -8,7 +8,7 @@ rules, not the code. Not checked here: whether fuzzaudit's tests pass today.
 
 | fuzzaudit piece | Corobix equivalent today | Proposal |
 |---|---|---|
-| Rule: every `Fuzz*` has a paired `TestPositiveControl_<Name>` or `Test<Name>_PoC_*` (AST check, `internal/lint/astcheck.go`, one flat package) | Generated harnesses: planted-defect self-check is specified (`module-spec-v1.1-addendum.md` section 2); `selftest` exists for the engine | Port the pairing check as `crbx-fz check DIR` for hand-written harnesses (the cgo kit, user-supplied oracles). The source is 149 lines plus its test; AST, not regex. Needs the license decision first (own code, so only a statement). |
+| Rule: every `Fuzz*` has a paired `TestPositiveControl_<Name>` or `Test<Name>_PoC_*` (AST check, `internal/lint/astcheck.go`, one flat package) | Generated harnesses: planted-defect self-check is specified (`module-spec-v1.1-addendum.md` section 2); `selftest` exists for the engine | Done: the pairing check is `crbx-fz check DIR` (engine PR) for hand-written harnesses (the cgo kit, user-supplied oracles). The source is 149 lines plus its test; AST, not regex. Needs the license decision first (own code, so only a statement). |
 | `init`: scaffold a harness wired to a shared safety-oracle package, `--dir` mandatory, never guesses where to write | `harness` command generates into a directory | Nothing to take; keep "never guess where to write" as a rule. |
 | `run`: refuses to run when `check` fails unless `--skip-check`, which is loudly logged | `quick` runs generated harnesses directly | For hand-written harnesses only: same refusal, same loud skip flag. |
 | Oracles `FuzzGuard` (timeout) and `FuzzAssertBoundedAllocation` (allocation) | Engine guard (`harness/guard.go.txt`): timeout, measured cost, `confirm` | Already covered: `guard.go.txt` bounds heap, allocation per call and cost growth under repetition (read from its header, not re-tested here). No port. |
@@ -16,6 +16,5 @@ rules, not the code. Not checked here: whether fuzzaudit's tests pass today.
 | Disclosure lifecycle (`disclose`, `followup`, `escalate`, `patch`): drafts only, no send path, self-hosted, reminders by the user's own timer | `fz.py disclosure-draft` and registry rules 7 and 8 in the private corpus repo (drafting aid, never auto-send) | Same two constraints already hold. Missing pieces are follow-up tracking (deadline, state) and escalate/patch steps; those are registry fields and a `fz.py` report, not a new tool. Not proposed for the engine. |
 | Deferred in fuzzaudit: hardcoded-failing-seed lint, exact-version resolution from go.mod, `--control poc` variant, companion Skill | `--newer`, `--latest` and `--against` cover versions | The failing-seed lint is worth keeping on the list: a seed that already crashes the unmodified target makes every run red for the wrong reason (catch pattern 11). |
 
-Decision needed (for Andrei): whether `crbx-fz check` for hand-written harnesses is wanted at all, since the product
-direction is generated harnesses. If not wanted, fuzzaudit stays an archive and only its rule (positive control per
-target) is kept in the spec.
+The product direction is generated harnesses, so `check` is small and optional: it serves the cgo kit and user-written
+oracles. If it is not wanted, remove the `check` package; nothing else depends on it.

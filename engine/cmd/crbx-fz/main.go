@@ -64,6 +64,9 @@ usage:
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
+  crbx-fz finding review --by NAME --reach R --oracle O [--reach-note S] [--contract-checked --contract-note S] FILE
+                    a person's pre-report checks: who reaches the code by default, documented options consulted,
+                    oracle fired for the intended reason; optional, the gate does not depend on it
                     a person confirms the verdict (library_defect, harness_defect, expected_rejection, known_class)
   crbx-fz finding gate FILE...
                     exit 0 only if every record is a library_defect confirmed by a person (the step before any report)

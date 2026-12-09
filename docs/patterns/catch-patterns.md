@@ -1,6 +1,8 @@
 # Catch patterns: what worked in practice, as engine and module checks
 
-Status: draft, private (corobix-private). Source: `fuzzing-catches-ledger.md` (the private ledger of the fuzzing
+Status: private (corobix-private). Rows marked "built" exist in the engine PR that accompanies this one; the gate `finding gate` does not depend on the review fields.
+
+Status of the rest: draft. Source: `fuzzing-catches-ledger.md` (the private ledger of the fuzzing
 program, 2026-09, 13 numbered patterns). Only the generalised patterns are copied. Individual findings, product names,
 internal paths, versions and reproducers are NOT copied; they stay in the ledger and the findings registry.
 
@@ -11,17 +13,17 @@ documentation). "Proposed" means nobody has built it. Nothing below is implement
 |---|---|---|---|
 | 1 | In-wall bypass invariant | oracle template for signed/verified inputs | proposed |
 | 2 | Writing the harness finds bugs before the first run | "state the invariant" step in the module flow | proposed |
-| 3 | Verify the root cause with a minimal repro before reporting | `confirm`, pair rule exist; add "disprove" line to the disclosure checklist | partly done |
-| 4 | Falsify the impact claim (call graph, default config) | report field `blast_radius` + checklist line | proposed |
+| 3 | Verify the root cause with a minimal repro before reporting | `confirm`, pair rule exist; "disprove" line for the disclosure checklist still to add | partly done |
+| 4 | Falsify the impact claim (call graph, default config) | `finding review --reach` (record field `review.reach`) | built, engine PR |
 | 5 | Crash-consistency fuzzing at every step of a durable operation | oracle `crash-points` (needs a seam in the target) | proposed |
 | 6 | Encoding-parity oracle for normalise-then-decide guards | oracle `parity` | proposed |
-| 7 | Check documented options before calling it a bug | triage rule + report field `contract_checked` | proposed |
+| 7 | Check documented options before calling it a bug | `finding review --contract-checked` (field `review.contract_checked`) | built, engine PR |
 | 8 | A finding on a public branch is a disclosure | publish gate (`ops/publish/deny.patterns`) | done in part |
 | 9 | Model the step that fails after it succeeded | fault kind `effect-then-error` | proposed |
 | 10 | Concurrency needs a linearizability oracle, not `-race` | oracle `linearizable` (history + sequential model) | proposed |
-| 11 | Check the oracle fired for the reason it claims | triage step + finding field | proposed |
-| 12 | Prove the fuzzer is fuzzing: execs/sec alone lies | runner self-check in `selftest` | proposed |
-| 13 | Red-proof the test, not just the code | rule for engine tests: a mutant per assertion | rule |
+| 11 | Check the oracle fired for the reason it claims | `finding review --oracle` (field `review.oracle_fired_for_intended_reason`) | built, engine PR |
+| 12 | Prove the fuzzer is fuzzing: execs/sec alone lies | check in `selftest` (4 s run, needs new interesting inputs) | built, engine PR |
+| 13 | Red-proof the test, not just the code | rule for engine tests: a mutant per assertion (done for `check`) | rule |
 
 ## 1. In-wall bypass invariant
 
@@ -110,8 +112,15 @@ Every new guard or assertion gets a mutant it must go red against before it is t
 failure semantics first (a runner that fails a test only on the last command's status swallows earlier assertions;
 `t.Error` vs `t.Fatal` in helpers). Rule for engine tests in this repo.
 
-## What to build first (suggestion, not a decision)
+## What was built from this list
 
-Cheapest with the most value: 12 (runner self-check in `selftest`), 3/4/7 (fields and checklist lines in the registry
-and report template), 11 (triage step). Oracles 1, 6, 9, 10 need user-supplied pieces and belong to the oracle
-catalogue work in `docs/spec/module-spec-v1.1-addendum.md` section 3.
+- `crbx-fz selftest` now also checks that fuzzing gets coverage feedback (pattern 12): 4 seconds on a branchy function,
+  must show new interesting inputs. The unit test covers the blind-run signature (many executions, none new).
+- `crbx-fz finding review` stores a person's review in the record (patterns 4, 7, 11): `reach`
+  (`default_path`, `non_default_path`, `not_reachable`, `unknown`), `contract_checked`, and whether the oracle fired for the
+  intended reason. Optional and additive to `crbx-fz.finding/v1`; only a person sets it; it does not change the gate.
+- `crbx-fz check` (the positive-control rule, see `docs/spec/fuzzaudit-mapping.md`).
+
+Still open: the oracles 1, 6, 9, 10 (they need user-supplied pieces and belong to the oracle catalogue in
+`docs/spec/module-spec-v1.1-addendum.md` section 3), the "disprove" line in the disclosure checklist of the private
+corpus repo (rules 7 and 8 live there), and a sample-based failing-seed lint.
