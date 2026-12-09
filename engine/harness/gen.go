@@ -33,6 +33,15 @@ var guardCPUUnix string
 //go:embed guard_x509.go.txt
 var guardX509 string
 
+//go:embed confirm.go.txt
+var confirmSource string
+
+// ConfirmName is the name of the generated test that measures a kept input of
+// t again outside fuzzing (see confirm.go.txt and package confirm).
+func ConfirmName(t target.Target) string {
+	return "TestCrbxConfirm_" + strings.TrimPrefix(t.FuzzFunc, "FuzzCrbx_")
+}
+
 //go:embed guard_cpu_other.go.txt
 var guardCPUOther string
 
@@ -97,6 +106,9 @@ func Generate(root string, targets []target.Target, opt Options) error {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_guard_test.go"), []byte(guardSource), 0o644); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "crbxfz_confirm_test.go"), []byte(confirmSource), 0o644); err != nil {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_test.go"), []byte(guardCPUUnix), 0o644); err != nil {
@@ -170,6 +182,12 @@ func Render(t target.Target) (string, error) {
 		b.WriteString("\t\t\t" + l + "\n")
 	}
 	b.WriteString("\t\t})\n\t})\n}\n")
+	// The same body once more, for the measured confirmation of a kept input.
+	fmt.Fprintf(&b, "\nfunc %s(t *testing.T) {\n\tcrbxfzConfirm(t, %q, %q, func(data []byte) {\n", ConfirmName(t), t.ID, t.FuzzFunc)
+	for _, l := range strings.Split(strings.TrimRight(body, "\n"), "\n") {
+		b.WriteString("\t\t" + l + "\n")
+	}
+	b.WriteString("\t})\n}\n")
 	return b.String(), nil
 }
 

@@ -12,7 +12,10 @@
 //	crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
 //	    discover, harness, fuzz each target briefly and report what failed, one
 //	    entry per root cause; --sarif writes SARIF 2.1.0 for GitHub code scanning;
-//	    exit 1 when something was found
+//	    exit 1 when something was found. A superlinear-cost finding is measured
+//	    again outside fuzzing (package confirm); --against DIR repeats the check
+//	    on another tree, --newer on the newest module version in the local cache,
+//	    --known looks the finding up in OSV (network, module path only)
 //	crbx-fz harness [--max N] [--seeds N] [--seed-dir DIR] [--no-validate] [--json] [DIR]
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
@@ -50,6 +53,11 @@ usage:
                     write fuzz harnesses under DIR/.crbx-fz/harness and check them
   crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
                     discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
+                    cost findings are measured again in a quiet process; add [--against OTHER_DIR]
+                    (same input on another tree), [--newer] (newest version in the local module
+                    cache, no network), [--known] (OSV lookup, USES THE NETWORK, sends the module path only)
+  crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer] [--known] [--json] [DIR]
+                    measure kept inputs again without fuzzing (same checks as quick)
   crbx-fz version
 `
 
@@ -69,6 +77,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdHarness(args[1:], stdout, stderr)
 	case "quick":
 		return cmdQuick(args[1:], stdout, stderr)
+	case "confirm":
+		return cmdConfirm(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
