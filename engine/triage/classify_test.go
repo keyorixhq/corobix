@@ -72,6 +72,7 @@ func TestClassify(t *testing.T) {
 		"/src/lib/x.c:57:12: runtime error: signed integer overflow: 2147483647 + 1 cannot be held": ClassCSanitizer,
 		"WARNING: ThreadSanitizer: data race (pid=7)":                                               ClassCSanitizer,
 		cFaultOut: ClassCFault,
+		"panic: crbx-fz: ORACLE-MISMATCH: sibling: p.Sibling(A,B): A returned error=<nil> but B returned error=x": ClassSibling,
 		// A Go nil dereference prints SIGSEGV too, but with a panic line: it stays a Go panic.
 		goNilWithSignal: ClassPanicNil,
 		// Go's own runtime error text is not a UBSan report.

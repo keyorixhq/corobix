@@ -70,6 +70,21 @@ func TestReplayArgsUseTheSameBuild(t *testing.T) {
 	}
 }
 
+func TestOverlayReachesFuzzAndReplay(t *testing.T) {
+	o := Options{Overlay: "/tmp/ov.json"}
+	for name, args := range map[string][]string{
+		"fuzz":   fuzzArgs(cgoTarget(), time.Second, o),
+		"replay": replayArgs(cgoTarget(), "FuzzCrbx_F/x", o),
+	} {
+		if !strings.Contains(strings.Join(args, " "), "-overlay=/tmp/ov.json") {
+			t.Errorf("%s: no overlay in %v", name, args)
+		}
+	}
+	if strings.Contains(strings.Join(fuzzArgs(cgoTarget(), time.Second, Options{}), " "), "-overlay") {
+		t.Error("overlay without the option")
+	}
+}
+
 func TestGoEnvAsan(t *testing.T) {
 	t.Setenv("ASAN_OPTIONS", "")
 	env := strings.Join(goEnv(cgoTarget(), Options{ASan: true}), "\n")

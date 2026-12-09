@@ -25,6 +25,7 @@ const (
 	ClassTimeout     = "timeout"
 	ClassSuperlinear = "superlinear-cost"
 	ClassMismatch    = "oracle-mismatch"
+	ClassSibling     = "sibling-mismatch"
 	ClassUnknown     = "unclassified"
 	// Failures on the C side of a cgo package. Go's own fuzzer cannot see them
 	// unless the build uses a sanitizer (quick --asan); a crash in C kills the
@@ -57,6 +58,8 @@ func Classify(out string) string {
 		return ClassTimeout
 	case strings.Contains(out, "crbx-fz: out-of-memory guard"), strings.Contains(out, "fatal error: runtime: out of memory"):
 		return ClassOOM
+	case strings.Contains(out, "crbx-fz: ORACLE-MISMATCH: sibling"):
+		return ClassSibling
 	case strings.Contains(out, "crbx-fz: ORACLE-MISMATCH"):
 		return ClassMismatch
 	case sanitizerRe.MatchString(out):
@@ -193,6 +196,8 @@ func Rubric(class, fn, msg string, own []Frame) Rating {
 		return Rating{"NEEDS HUMAN", "The function panicked with its own message. It is a defect if the input can come from outside the program and a deliberate guard if not.", "low"}
 	case ClassStack, ClassOOM, ClassAlloc, ClassTimeout, ClassSuperlinear:
 		return Rating{"POSSIBLE VULNERABILITY", "A small input makes the program use far more memory, time or stack than it should. This is a denial of service when the input is untrusted; if only trusted callers pass input it is a robustness bug.", "medium"}
+	case ClassSibling:
+		return Rating{"NEEDS HUMAN", "Two forms of one entry point (for example Parse and ParseString) gave different answers for the same input. One of them is wrong unless the difference is documented; a person has to read both and say which.", "medium"}
 	case ClassCSanitizer:
 		return Rating{"POSSIBLE VULNERABILITY", "A sanitizer reported a memory error in C code reached through the Go API (the report names the kind). Memory errors in C can be exploitable when the input is untrusted; check that the input can come from outside the program.", "high"}
 	case ClassCFault:
@@ -215,6 +220,7 @@ func Describe(class string) string {
 		ClassTimeout:     "does not finish (hang or very slow)",
 		ClassSuperlinear: "gets disproportionately slower as the input grows",
 		ClassMismatch:    "does not give the same value back after an encode and decode",
+		ClassSibling:     "gives different answers through two forms of the same entry point",
 		ClassCSanitizer:  "triggers a memory error in C code (reported by a sanitizer)",
 		ClassCFault:      "crashes inside C code with a fatal signal",
 		ClassUnknown:     "fails",

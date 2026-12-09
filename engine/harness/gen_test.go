@@ -57,6 +57,45 @@ func TestRenderRoundTripUsesOracleHelper(t *testing.T) {
 	}
 }
 
+func TestRenderSiblingComparesBothForms(t *testing.T) {
+	src := render(t, target.Target{ID: "p.Sibling(Parse,ParseString)", PkgPath: "m/p", Name: "Sibling_ParseString", Class: "sibling",
+		Pair: &target.Pair{Enc: "Parse", Dec: "ParseString", Shape: "sibling", DataKind: "bytes", DataKindB: "string", Results: 1, ErrLast: true}})
+	for _, want := range []string{
+		"a0, aerr := target.Parse(data)",
+		"b0, berr := target.ParseString(string(data))",
+		"(aerr == nil) != (berr == nil)",
+		"crbxfzEqual(a0, b0)",
+		"crbxfzSiblingFail(",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("missing %q in\n%s", want, src)
+		}
+	}
+	// An error-only pair has no value to compare, and a plain one has no error to test.
+	src = render(t, target.Target{ID: "p.Sibling(Check,CheckString)", PkgPath: "m/p", Name: "Sibling_CheckString", Class: "sibling",
+		Pair: &target.Pair{Enc: "Check", Dec: "CheckString", Shape: "sibling", DataKind: "bytes", DataKindB: "string", Results: 0, ErrLast: true}})
+	if strings.Contains(src, "crbxfzEqual") || !strings.Contains(src, "aerr, berr") && !strings.Contains(src, "aerr := ") {
+		t.Errorf("error-only pair rendered wrongly:\n%s", src)
+	}
+	src = render(t, target.Target{ID: "p.Sibling(CountBytes,CountString)", PkgPath: "m/p", Name: "Sibling_CountString", Class: "sibling",
+		Pair: &target.Pair{Enc: "CountBytes", Dec: "CountString", Shape: "sibling", DataKind: "bytes", DataKindB: "string", Results: 1}})
+	if strings.Contains(src, "aerr") || !strings.Contains(src, "crbxfzEqual(a0, b0)") {
+		t.Errorf("plain pair rendered wrongly:\n%s", src)
+	}
+}
+
+func TestSiblingHelperFileOnlyForSiblingTargets(t *testing.T) {
+	plain := target.Target{ID: "p.F", Name: "F"}
+	sib := target.Target{ID: "p.S", Pair: &target.Pair{Shape: "sibling"}}
+	rt := target.Target{ID: "p.R", Pair: &target.Pair{Shape: "typed"}}
+	if needsSiblingHelper([]target.Target{plain, rt}, []int{0, 1}) {
+		t.Error("helper written for a directory without sibling targets")
+	}
+	if !needsSiblingHelper([]target.Target{plain, sib}, []int{0, 1}) {
+		t.Error("helper missing for a directory with a sibling target")
+	}
+}
+
 func TestRenderRefusesUnknownKind(t *testing.T) {
 	_, err := Render(target.Target{ID: "x", Name: "F", Params: []target.Param{{Kind: "chan"}}})
 	if err == nil {

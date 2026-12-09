@@ -72,6 +72,13 @@ type Pair struct {
 	// Typed shape details.
 	DataKind string `json:"data_kind,omitempty"` // "bytes" or "string"
 	EncErr   bool   `json:"enc_err,omitempty"`
+	// Shape "sibling": two functions of one package that take the same data in different
+	// forms (Parse([]byte) and ParseString(string)) and must give the same answer. Enc is the
+	// first, Dec the second; DataKind and DataKindB are what each takes. Results counts the
+	// results that are not an error; ErrLast says the last result of both is an error.
+	DataKindB string `json:"data_kind_b,omitempty"`
+	Results   int    `json:"results,omitempty"`
+	ErrLast   bool   `json:"err_last,omitempty"`
 }
 
 // Target is one function (or round-trip pair) crbx-fz decided to fuzz.
@@ -137,6 +144,9 @@ func (t Target) DisplayName() string {
 		n += t.Recv + "."
 	}
 	if t.Pair != nil {
+		if t.Pair.Shape == "sibling" {
+			return n + t.Pair.Enc + "/" + t.Pair.Dec + " (sibling)"
+		}
 		return n + t.Pair.Enc + "/" + t.Pair.Dec + " (round-trip)"
 	}
 	return n + t.Name

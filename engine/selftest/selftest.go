@@ -37,6 +37,7 @@ var Expected = []struct{ Target, Class string }{
 	{"planted.Join", triage.ClassSuperlinear},
 	{"planted.Pairs", triage.ClassSuperlinear},
 	{"planted.RoundTrip(Decode,Encode)", triage.ClassMismatch},
+	{"planted.Sibling(Scan,ScanString)", triage.ClassSibling},
 }
 
 // Check is one line of the report.

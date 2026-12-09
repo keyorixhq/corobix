@@ -118,7 +118,7 @@ var classes = map[string]bool{
 	triage.ClassPanicIndex: true, triage.ClassPanicNil: true, triage.ClassPanicOther: true,
 	triage.ClassStack: true, triage.ClassOOM: true, triage.ClassAlloc: true, triage.ClassTimeout: true,
 	triage.ClassSuperlinear: true, triage.ClassMismatch: true, triage.ClassUnknown: true,
-	triage.ClassCSanitizer: true, triage.ClassCFault: true,
+	triage.ClassCSanitizer: true, triage.ClassCFault: true, triage.ClassSibling: true,
 }
 
 // MaxEvidence is the longest evidence text a record may carry.

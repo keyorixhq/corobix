@@ -77,6 +77,22 @@ type Options struct {
 	// process unseen. It applies only to targets of a package that uses cgo; use
 	// ASanSupported first, the build fails on a platform without it.
 	ASan bool
+	// Overlay is the path of a go build overlay file (go test -overlay): the run sees
+	// the files it replaces instead of the ones on disk. Package health uses it to run a
+	// harness against a changed copy of the function it guards.
+	Overlay string
+}
+
+// buildFlags are the go test flags that decide how the code is built.
+func (o Options) buildFlags(t target.Target) []string {
+	var f []string
+	if o.UsesASan(t) {
+		f = append(f, "-asan")
+	}
+	if o.Overlay != "" {
+		f = append(f, "-overlay="+o.Overlay)
+	}
+	return f
 }
 
 // ASanSupported says whether go test -asan exists on this platform. The Go
@@ -94,10 +110,7 @@ func (o Options) UsesASan(t target.Target) bool { return o.ASan && t.Cgo }
 
 // fuzzArgs is the go test command line that fuzzes the target.
 func fuzzArgs(t target.Target, d time.Duration, o Options) []string {
-	args := []string{"test", "-run", "^$"}
-	if o.UsesASan(t) {
-		args = append(args, "-asan")
-	}
+	args := append([]string{"test", "-run", "^$"}, o.buildFlags(t)...)
 	return append(args, "-fuzz", "^"+t.FuzzFunc+"$", "-fuzztime", d.Round(time.Second).String(),
 		"-fuzzminimizetime", "10s", "-parallel", strconv.Itoa(2), "./"+filepath.ToSlash(t.HarnessDir))
 }
@@ -180,10 +193,7 @@ func fuzzOnce(root string, t target.Target, d time.Duration, opt Options) Outcom
 // replayArgs is the go test command line that replays one saved input. It is built
 // like the fuzz run (same sanitizer) so a memory error shows up again.
 func replayArgs(t target.Target, runExpr string, o Options) []string {
-	args := []string{"test", "-count=1"}
-	if o.UsesASan(t) {
-		args = append(args, "-asan")
-	}
+	args := append([]string{"test", "-count=1"}, o.buildFlags(t)...)
 	return append(args, "-run", "^"+runExpr+"$", "./"+filepath.ToSlash(t.HarnessDir))
 }
 

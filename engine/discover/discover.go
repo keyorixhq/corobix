@@ -325,6 +325,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 		}
 	}
 	targets = append(targets, findPairs(pkg, root, cgo)...)
+	targets = append(targets, findSiblings(pkg, root, cgo)...)
 	return targets, near, funcs, inv
 }
 

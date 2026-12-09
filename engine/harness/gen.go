@@ -34,6 +34,9 @@ var guardCPUUnix string
 //go:embed guard_x509.go.txt
 var guardX509 string
 
+//go:embed guard_sibling.go.txt
+var guardSibling string
+
 //go:embed confirm.go.txt
 var confirmSource string
 
@@ -117,6 +120,11 @@ func Generate(root string, targets []target.Target, opt Options) error {
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_other_test.go"), []byte(guardCPUOther), 0o644); err != nil {
 			return err
+		}
+		if needsSiblingHelper(targets, idxs) {
+			if err := os.WriteFile(filepath.Join(dir, "crbxfz_sibling_test.go"), []byte(guardSibling), 0o644); err != nil {
+				return err
+			}
 		}
 		if needsX509Helpers(targets, idxs) {
 			if err := os.WriteFile(filepath.Join(dir, "crbxfz_x509_test.go"), []byte(guardX509), 0o644); err != nil {
@@ -339,6 +347,17 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 	return b.String(), nil
 }
 
+// needsSiblingHelper reports whether any target of the directory is a sibling pair,
+// whose failure helper lives in its own file so other harnesses are unchanged.
+func needsSiblingHelper(targets []target.Target, idxs []int) bool {
+	for _, i := range idxs {
+		if p := targets[i].Pair; p != nil && p.Shape == "sibling" {
+			return true
+		}
+	}
+	return false
+}
+
 // needsX509Helpers reports whether any target of the directory has a parameter
 // whose generator lives in the x509 helper file.
 func needsX509Helpers(targets []target.Target, idxs []int) bool {
@@ -529,6 +548,9 @@ func argExpr(p target.Param, imp map[string]bool) (string, error) {
 // all" is.
 func renderPair(t target.Target) (string, error) {
 	p := t.Pair
+	if p.Shape == "sibling" {
+		return renderSibling(t), nil
+	}
 	in := "data"
 	if p.DataKind == "string" {
 		in = "string(data)"
@@ -558,6 +580,40 @@ func renderPair(t target.Target) (string, error) {
 	// message instead; the triage step classifies it as an oracle mismatch.
 	out := strings.ReplaceAll(b.String(), "t_fail(", "crbxfzRoundTripFail("+strconv.Quote(t.ID)+", ")
 	return out, nil
+}
+
+// renderSibling emits the sibling oracle: two forms of one entry point get the same
+// data and must agree. Both accept or both reject (the error text is not compared),
+// and when both accept the values must be equal.
+func renderSibling(t target.Target) string {
+	p := t.Pair
+	conv := func(kind string) string {
+		if kind == "string" {
+			return "string(data)"
+		}
+		return "data"
+	}
+	vars := func(prefix string) string {
+		var v []string
+		for i := 0; i < p.Results; i++ {
+			v = append(v, fmt.Sprintf("%s%d", prefix, i))
+		}
+		if p.ErrLast {
+			v = append(v, prefix+"err")
+		}
+		return strings.Join(v, ", ")
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s := target.%s(%s)\n", vars("a"), p.Enc, conv(p.DataKind))
+	fmt.Fprintf(&b, "%s := target.%s(%s)\n", vars("b"), p.Dec, conv(p.DataKindB))
+	if p.ErrLast {
+		fmt.Fprintf(&b, "if (aerr == nil) != (berr == nil) {\n\tcrbxfzSiblingFail(%q, \"%s returned error=%%v but %s returned error=%%v\", aerr, berr)\n}\n", t.ID, p.Enc, p.Dec)
+		b.WriteString("if aerr != nil {\n\treturn\n}\n")
+	}
+	for i := 0; i < p.Results; i++ {
+		fmt.Fprintf(&b, "if !crbxfzEqual(a%d, b%d) {\n\tcrbxfzSiblingFail(%q, \"%s and %s returned different values (result %d)\")\n}\n", i, i, t.ID, p.Enc, p.Dec, i)
+	}
+	return b.String()
 }
 
 // ---- seeds ------------------------------------------------------------------

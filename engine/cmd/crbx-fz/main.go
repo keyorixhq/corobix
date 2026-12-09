@@ -58,7 +58,8 @@ usage:
                     discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
                     cost findings are measured again in a quiet process; add [--against OTHER_DIR]
                     (same input on another tree), [--newer [--latest]] (newest version in the local module
-                    cache, no network), [--known] (OSV lookup, USES THE NETWORK, sends the module path only)
+                    cache, no network), [--known] (OSV lookup, USES THE NETWORK, sends the module path only);
+                    [--asan] builds targets of cgo packages with AddressSanitizer (Linux only)
   crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer [--latest]] [--known] [--json] [DIR]
                     measure kept inputs again without fuzzing (same checks as quick)
   crbx-fz finding check FILE...
@@ -75,6 +76,10 @@ usage:
                     its package (proof the oracle catches a planted or known bug); exit 1 if one is missing;
                     --seeds also runs each target's starting inputs once and reports those that already fail,
                     saying whether the harness or the code under test is at fault
+  crbx-fz health --target ID [--time 5s] [--max 20] [--json] [DIR]
+                    does the harness of one target notice a bug in it? changes the function a little (a comparison
+                    shifted, a condition negated), copy by copy, and counts the copies the harness catches;
+                    survivors are listed for a person to read
   crbx-fz version
 `
 
@@ -100,6 +105,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":
 		return cmdCheck(args[1:], stdout, stderr)
+	case "health":
+		return cmdHealth(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
