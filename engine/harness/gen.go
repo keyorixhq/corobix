@@ -14,6 +14,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"hash/fnv"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -173,6 +174,10 @@ func Render(t target.Target) (string, error) {
 	}
 	sort.Strings(names)
 	for _, n := range names {
+		if alias, path, ok := strings.Cut(n, " "); ok {
+			fmt.Fprintf(&b, "\t%s %q\n", alias, path)
+			continue
+		}
 		fmt.Fprintf(&b, "\t%q\n", n)
 	}
 	fmt.Fprintf(&b, "\ttarget %q\n)\n\n", t.PkgPath)
@@ -202,10 +207,30 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		switch {
 		case t.Producer != "":
 			// the receiver is built later, from part of the input (see below)
-		case t.Ctor != "" && t.CtorErr:
-			fmt.Fprintf(&b, "recv, err := target.%s()\nif err != nil {\n\treturn\n}\n", t.Ctor)
 		case t.Ctor != "":
-			fmt.Fprintf(&b, "recv := target.%s()\n", t.Ctor)
+			var args []string
+			for _, a := range t.CtorArgs {
+				e, err := argExpr(a, imp)
+				if err != nil {
+					return "", err
+				}
+				args = append(args, e)
+			}
+			if t.CtorErr {
+				fmt.Fprintf(&b, "recv, err := target.%s(%s)\nif err != nil {\n\treturn\n}\n", t.Ctor, strings.Join(args, ", "))
+			} else {
+				fmt.Fprintf(&b, "recv := target.%s(%s)\n", t.Ctor, strings.Join(args, ", "))
+			}
+		case len(t.RecvFields) > 0:
+			var fs []string
+			for _, f := range t.RecvFields {
+				e, err := argExpr(f, imp)
+				if err != nil {
+					return "", err
+				}
+				fs = append(fs, f.Name+": "+e)
+			}
+			fmt.Fprintf(&b, "recv := target.%s{%s}\n", t.Recv, strings.Join(fs, ", "))
 		default:
 			fmt.Fprintf(&b, "var recv target.%s\n", t.Recv)
 		}
@@ -285,6 +310,19 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 			args[i] += "..."
 		}
 	}
+	if c := t.Chain; c != nil {
+		in := map[string]string{"bytes": "r.Rest()", "string": "r.RestString()"}[c.FinalKind]
+		path := ""
+		for _, s := range c.Steps {
+			path += "." + s + "()"
+		}
+		lhs = ""
+		if c.FinalResults > 0 {
+			lhs = strings.TrimSuffix(strings.Repeat("_, ", c.FinalResults), ", ") + " = "
+		}
+		fmt.Fprintf(&b, "%s%s(%s)%s.%s(%s)\n", lhs, call, strings.Join(args, ", "), path, c.Final, in)
+		return b.String(), nil
+	}
 	fmt.Fprintf(&b, "%s%s(%s)\n", lhs, call, strings.Join(args, ", "))
 	return b.String(), nil
 }
@@ -320,8 +358,70 @@ func conv(typ, base, expr string) string {
 	return typ + "(" + expr + ")"
 }
 
+// qual returns the Go name of a type declared in package pkg ("" is the
+// target package). A foreign package is imported under an alias that carries a
+// short hash of its path, so two packages with the same name cannot clash.
+func qual(pkg, pkgName, name string, imp map[string]bool) string {
+	if pkg == "" {
+		return "target." + name
+	}
+	h := fnv.New32a()
+	h.Write([]byte(pkg))
+	alias := fmt.Sprintf("p_%s_%04x", pkgName, h.Sum32()&0xffff)
+	imp[alias+" "+pkg] = true
+	return alias + "." + name
+}
+
 func argExpr(p target.Param, imp map[string]bool) (string, error) {
 	switch p.Kind {
+	case "anystr":
+		return "interface{}(r.String())", nil
+	case "flags":
+		return qual(p.Pkg, p.PkgName, p.Type, imp) + "(r.Flags())", nil
+	case "func":
+		return funcLit(p.Type, imp), nil
+	case "nil":
+		t := qual(p.Pkg, p.PkgName, p.Type, imp)
+		if p.TypePtr {
+			return "(*" + t + ")(nil)", nil
+		}
+		return t + "(nil)", nil
+	case "impl":
+		if len(p.Impls) == 0 {
+			return "", fmt.Errorf("interface parameter %q has no implementation", p.Type)
+		}
+		var cs []string
+		for i, im := range p.Impls {
+			amp := ""
+			if im.Ptr {
+				amp = "&"
+			}
+			cs = append(cs, fmt.Sprintf("case %d:\n\t\treturn %s%s{}", i, amp, qual(im.Pkg, im.PkgName, im.Name, imp)))
+		}
+		return fmt.Sprintf("func() %s {\n\tswitch r.Flags() %% %d {\n\t%s\n\t}\n\treturn nil\n}()",
+			qual(p.Pkg, p.PkgName, p.Type, imp), len(p.Impls), strings.Join(cs, "\n\t")), nil
+	case "ctor":
+		var args []string
+		for _, a := range p.CtorArgs {
+			e, err := argExpr(a, imp)
+			if err != nil {
+				return "", err
+			}
+			args = append(args, e)
+		}
+		fn := strings.TrimPrefix(qual(p.Pkg, p.PkgName, "X", imp), "") // alias.X
+		fn = strings.TrimSuffix(fn, "X") + p.Ctor
+		typ := qual(p.Pkg, p.PkgName, p.Type, imp)
+		call := fn + "(" + strings.Join(args, ", ") + ")"
+		switch {
+		case p.TypePtr && p.CtorPtr:
+			return call, nil
+		case p.TypePtr && !p.CtorPtr:
+			return fmt.Sprintf("func() *%s { v := %s; return &v }()", typ, call), nil
+		case !p.TypePtr && p.CtorPtr:
+			return fmt.Sprintf("func() %s { var z %s; v := %s; if v == nil { return z }; return *v }()", typ, typ, call), nil
+		}
+		return call, nil
 	case "bytes":
 		if p.Payload {
 			return conv(p.Type, "[]byte", "r.Rest()"), nil
@@ -599,3 +699,22 @@ const DefaultSeeds = 32
 // hidden directory inside the module because generated harnesses must live in
 // the module to reach its internal packages; run it on a throwaway checkout.
 func WorkDir(root string) string { return filepath.Join(root, ".crbx-fz") }
+
+var funcMarker = regexp.MustCompile("«([^|»]*)\\|([^»]*)»")
+
+// funcLit writes a callback that does nothing: the signature comes from
+// discovery with foreign packages marked, the body returns the zero values.
+func funcLit(sig string, imp map[string]bool) string {
+	out := funcMarker.ReplaceAllStringFunc(sig, func(m string) string {
+		g := funcMarker.FindStringSubmatch(m)
+		if g[1] == "" {
+			return "target"
+		}
+		h := fnv.New32a()
+		h.Write([]byte(g[1]))
+		alias := fmt.Sprintf("p_%s_%04x", g[2], h.Sum32()&0xffff)
+		imp[alias+" "+g[1]] = true
+		return alias
+	})
+	return out + " { return }"
+}

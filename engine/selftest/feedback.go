@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/keyorixhq/corobix/engine/harness"
@@ -106,7 +107,11 @@ func CheckFeedback(d time.Duration) Check {
 		return Check{Name: feedbackName, Want: "executions and new interesting inputs", Got: err.Error()}
 	}
 	defer os.RemoveAll(dir)
-	for name, body := range map[string]string{"go.mod": feedbackMod, "f.go": feedbackSrc, "f_test.go": feedbackTest} {
+	// The toolchain keeps a fuzz corpus per package path in its cache: a path
+	// seen before starts from inputs that already found everything, and the run
+	// reports no new interesting input. Every run gets a path of its own.
+	mod := strings.Replace(feedbackMod, "module feedback", "module feedback"+filepath.Base(dir), 1)
+	for name, body := range map[string]string{"go.mod": mod, "f.go": feedbackSrc, "f_test.go": feedbackTest} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
 			return Check{Name: feedbackName, Want: "executions and new interesting inputs", Got: err.Error()}
 		}

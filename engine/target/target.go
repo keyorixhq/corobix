@@ -8,13 +8,51 @@ package target
 // generator can render without needing go/types again.
 type Param struct {
 	Name    string  `json:"name"`
-	Kind    string  `json:"kind"`             // bytes string strings reader int uint bool float ctx anyptr struct ptrstruct oid cert certs certpool stdint
+	Kind    string  `json:"kind"`             // bytes string strings reader int uint bool float ctx anyptr anystr struct ptrstruct oid cert certs certpool stdint flags nil ctor impl
 	Type    string  `json:"type,omitempty"`   // Go type text, target package qualified as "target."
 	Fields  []Param `json:"fields,omitempty"` // for struct kinds: exported fields we can fill
 	Payload bool    `json:"payload,omitempty"`
 	// Variadic marks the last parameter of a variadic function: the harness
 	// passes the slice with "...". Kind "strings" with a slice Type.
 	Variadic bool `json:"variadic,omitempty"`
+
+	// Foreign types: Pkg is the import path of a type declared outside the
+	// target package ("" means the target package), PkgName its package name.
+	// Type then holds the bare type name.
+	Pkg     string `json:"pkg,omitempty"`
+	PkgName string `json:"pkg_name,omitempty"`
+	// Kind "ctor": a pointer (or value) of a foreign struct built by an exported
+	// constructor whose arguments are plain numbers, flags or bools.
+	Ctor     string  `json:"ctor,omitempty"`
+	CtorPtr  bool    `json:"ctor_ptr,omitempty"` // the constructor returns a pointer
+	CtorErr  bool    `json:"ctor_err,omitempty"`
+	CtorArgs []Param `json:"ctor_args,omitempty"`
+	TypePtr  bool    `json:"type_ptr,omitempty"` // the parameter itself is a pointer
+	// Kind "func": a callback; Type is the signature with foreign packages
+	// written as «path|name».Type, and the harness passes a function that
+	// does nothing and returns zero values.
+	// Kind "impl": an interface satisfied by one of these concrete types.
+	Impls []Impl `json:"impls,omitempty"`
+}
+
+// Impl is a concrete type the harness can use for an interface parameter. Its
+// zero value is used: types with unexported pointer, map or function fields
+// are never offered.
+type Impl struct {
+	Pkg     string `json:"pkg,omitempty"` // "" = target package
+	PkgName string `json:"pkg_name,omitempty"`
+	Name    string `json:"name"`
+	Ptr     bool   `json:"ptr,omitempty"` // the pointer type satisfies the interface
+}
+
+// Chain is a builder path for a function whose own parameters are all plain
+// numbers or flags (unicode.UTF16(endian, bom)): the input reaches code
+// through the method calls on what it returns, F(args).Step().Final(input).
+type Chain struct {
+	Steps        []string `json:"steps,omitempty"` // zero-argument methods, in order
+	Final        string   `json:"final"`           // the method that takes the input
+	FinalKind    string   `json:"final_kind"`      // bytes or string
+	FinalResults int      `json:"final_results,omitempty"`
 }
 
 // Pair is a detected encode/decode pair used for the round-trip oracle.
@@ -43,9 +81,18 @@ type Target struct {
 	Ctor    string `json:"ctor,omitempty"`
 	CtorPtr bool   `json:"ctor_ptr,omitempty"`
 	CtorErr bool   `json:"ctor_err,omitempty"`
+	// CtorArgs are the arguments of a constructor that takes plain numbers or
+	// flags (parser.NewWithExtensions(ext)): the harness fills them from the input.
+	CtorArgs []Param `json:"ctor_args,omitempty"`
+	// RecvFields are the exported number and bool fields of a zero-value
+	// receiver struct (an options type); the harness fills them from the input.
+	RecvFields []Param `json:"recv_fields,omitempty"`
 	// Producer is the exported function that builds the receiver from input
 	// (Parse, Decode, ...). A chained target runs Producer on part of the fuzz
 	// input and then calls the method on what it returned.
+	// Chain: see the type; set only on functions with scalar-only parameters.
+	Chain *Chain `json:"chain,omitempty"`
+
 	Producer     string   `json:"producer,omitempty"`
 	ProducerKind string   `json:"producer_kind,omitempty"` // bytes, string or reader: what Producer takes
 	ProducerPtr  bool     `json:"producer_ptr,omitempty"`
