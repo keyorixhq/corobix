@@ -499,6 +499,20 @@ func argExpr(p target.Param, imp map[string]bool) (string, error) {
 		return "context.Background()", nil
 	case "anyptr":
 		return "new(interface{})", nil
+	case "httpresp":
+		imp["net/http"], imp["bytes"], imp["io"] = true, true, true
+		body := "r.Bytes()"
+		if p.Payload {
+			body = "r.Rest()"
+		}
+		return "func() *http.Response { sc := 100 + int(r.Flags())%500; ct := []string{\"application/json\", \"application/xml\", \"text/plain\"}[int(r.Flags())%3]; b := " + body + "; return &http.Response{Status: http.StatusText(sc), StatusCode: sc, Header: http.Header{\"Content-Type\": {ct}}, Body: io.NopCloser(bytes.NewReader(b)), ContentLength: int64(len(b)), Request: &http.Request{Method: \"GET\"}} }()", nil
+	case "anyjson":
+		imp["encoding/json"] = true
+		in := "r.String()"
+		if p.Payload {
+			in = "r.RestString()"
+		}
+		return "func() interface{} { var v interface{}; if json.Unmarshal([]byte(" + in + "), &v) != nil { return nil }; return v }()", nil
 	case "strings":
 		elem := strings.TrimPrefix(p.Type, "[]")
 		if elem == "string" {

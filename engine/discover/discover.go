@@ -233,6 +233,12 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				t.Params = append(t.Params, p)
 				kinds = append(kinds, p.Kind)
 			}
+			if okAll {
+				anyToInput(t.Name, t.Params)
+				for i, p := range t.Params {
+					kinds[i] = p.Kind
+				}
+			}
 			if !okAll {
 				account(fd, StatusNotFuzzable, why, "")
 				if looksInteresting(t.Name) {
@@ -349,7 +355,7 @@ func looksInteresting(name string) bool {
 func hasInput(ps []target.Param) bool {
 	for _, p := range ps {
 		switch p.Kind {
-		case "bytes", "string", "reader", "anystr":
+		case "bytes", "string", "reader", "anystr", "anyjson", "httpresp":
 			return true
 		case "strings":
 			// a list of strings alone is a helper (Join, Concat); next to an object
@@ -374,7 +380,7 @@ func hasInput(ps []target.Param) bool {
 func markPayload(ps []target.Param) {
 	for i := len(ps) - 1; i >= 0; i-- {
 		switch ps[i].Kind {
-		case "bytes", "string", "reader":
+		case "bytes", "string", "reader", "anyjson", "httpresp":
 			ps[i].Payload = true
 			return
 		}
@@ -386,9 +392,15 @@ func classOf(ps []target.Param) string {
 	for _, p := range ps {
 		switch p.Kind {
 		case "ctx":
-		case "bytes", "string", "reader":
+		case "bytes", "string", "reader", "anyjson", "httpresp":
 			n++
 			kind = p.Kind
+			if kind == "anyjson" {
+				kind = "string"
+			}
+			if kind == "httpresp" {
+				kind = "bytes"
+			}
 		default:
 			return map[bool]string{true: "struct", false: "mixed"}[p.Kind == "struct" || p.Kind == "ptrstruct"]
 		}
@@ -466,6 +478,10 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 			return target.Param{Kind: "anyptr", Type: "interface{}"}, true, ""
 		}
 	case *types.Pointer:
+		if n, ok := tt.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "net/http" && n.Obj().Name() == "Response" {
+			// a reply the code under test reads: status, content type and body come from the input
+			return target.Param{Kind: "httpresp", Type: "*net/http.Response"}, true, ""
+		}
 		if n, ok := tt.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "crypto/x509" {
 			switch n.Obj().Name() {
 			case "Certificate":
@@ -731,6 +747,10 @@ func rank(t target.Target, fd *ast.FuncDecl, kinds []string, netish, dataish, cg
 			add(2, "takes raw bytes")
 		case "string":
 			add(1, "takes a string")
+		case "httpresp":
+			add(3, "reads an HTTP reply (*http.Response) whose status, headers and body come from outside")
+		case "anyjson":
+			add(1, "takes a decoded value (interface{}) that the harness builds from JSON input")
 		}
 		if len(why) > 0 {
 			break
@@ -869,4 +889,41 @@ func findProducers(pkg *packages.Package) map[string]producer {
 		}
 	}
 	return best
+}
+
+// valueConsumers are name prefixes of functions that take a decoded value and look it over
+// (Validate(v any), Check, Eval, Match), as opposed to a decode destination (Unmarshal(data, &v)).
+var valueConsumers = []string{"validate", "check", "eval", "match", "render", "convert", "normalize", "canonical", "verify", "diff", "compare", "walk", "visit", "lookup", "query", "select", "evaluate"}
+
+// anyToInput turns the one interface{} parameter of a function that consumes a value into an
+// input: the harness decodes the fuzz input as JSON into it (a nil value when it is not JSON).
+// Functions that already have a bytes, string or reader parameter keep the destination reading,
+// and so does every name that does not look like a consumer.
+func anyToInput(name string, ps []target.Param) {
+	l := strings.ToLower(name)
+	ok := false
+	for _, h := range valueConsumers {
+		if strings.HasPrefix(l, h) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return
+	}
+	n := -1
+	for i, p := range ps {
+		switch p.Kind {
+		case "bytes", "string", "reader", "anystr", "anyjson":
+			return
+		case "anyptr":
+			if n >= 0 {
+				return
+			}
+			n = i
+		}
+	}
+	if n >= 0 {
+		ps[n].Kind = "anyjson"
+	}
 }

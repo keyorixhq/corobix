@@ -236,7 +236,7 @@ func implsOf(n *types.Named, self *types.Package) []target.Impl {
 				continue
 			}
 			more = append(more, wp.Types)
-			if wp.PkgPath == n.Obj().Pkg().Path() {
+			if n.Obj().Pkg() != nil && wp.PkgPath == n.Obj().Pkg().Path() {
 				if tn, ok := wp.Types.Scope().Lookup(n.Obj().Name()).(*types.TypeName); ok {
 					iface2, _ = tn.Type().Underlying().(*types.Interface)
 				}
