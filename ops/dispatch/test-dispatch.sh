@@ -11,7 +11,7 @@ cat > $T/bin/gh <<'G'
 case "$1 $2" in
  "pr list") for n in ${=FAKE_PRS}; do echo $n; done ;;
  "pr view") n=$3; v=$(eval echo \$FAKE_VERDICT_$n)
-   printf '{"body":"module (github.com/keyorixhq/keyorix/internal/x)","comments":[{"body":"<!-- triage-bot:v1 -->\\nVERDICT: %s\\nevidence"}]}' "$v" ;;
+   printf '{"body":"%s","comments":[{"body":"<!-- triage-bot:v1 -->\\nVERDICT: %s\\nevidence"}]}' "${FAKE_BODY:-module (github.com/keyorixhq/keyorix/internal/x)}" "$v" ;;
 esac
 G
 chmod +x $T/bin/gh
@@ -24,4 +24,17 @@ out=$(run "1" "false-positive-oracle: x"); echo "$out" | grep -q "DRY would star
 grep -q "COULD NOT DECIDE" $T/brief; [ $? = 1 ]; ok $? "plain verdict has no needs-human note"
 rm -rf $T/h/watchdog/fz-intake-dispatch.state
 out=$(run "1" "flaky: x"); echo "$out" | grep -q "needs a human, not dispatched"; ok $? "flaky stays undispatched"
+# third-party library: dispatched for live-bug / needs-human as FZT-n with the disclosure-package brief, never for other verdicts
+TP='intake: toml quadratic (github.com/BurntSushi/toml v1.6.0, also master)'
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(FAKE_BODY=$TP run "1" "needs-human (leans live-bug in the third-party module)"); echo "$out" | grep -q "DRY would start FZT-1"; ok $? "third-party needs-human is dispatched as FZT"
+grep -q "NOTHING goes to upstream" $T/brief; ok $? "third-party brief says nothing goes to upstream"
+grep -q "fz.py reported" $T/brief; ok $? "third-party brief names the reported command"
+grep -q "a fix PR in keyorixhq" $T/brief; [ $? = 1 ]; ok $? "third-party brief has no first-party fix step"
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(FAKE_BODY=$TP run "1" "duplicate: of KFZ-1"); echo "$out" | grep -q "third-party verdict"; ok $? "third-party duplicate is left to a human"
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(FAKE_BODY='no module named here' run "1" "live-bug: x"); echo "$out" | grep -q "cannot tell which module"; ok $? "unknown module is left to a human"
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(FAKE_BODY='see github.com/keyorixhq/fuzz-corpus' run "1" "live-bug: x"); echo "$out" | grep -q "cannot tell which module"; ok $? "our own org is never third-party"
 [ $fail = 0 ] && echo "dispatch tests OK" || exit 1

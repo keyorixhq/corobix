@@ -28,6 +28,7 @@ python3 fz.py show KFZ-2026-004
 python3 fz.py disclosure-draft KFZ-2026-004 [--days 30] [--format text|json]   # rule-7 draft; edit before sending
 python3 fz.py new --module M --title T --class C   # new record, found = today; the id skips record files in OPEN PRs of the data repo (FZ_DATA_REPO, FZ_NO_OPEN_PRS=1 to disable)
 python3 fz.py set KFZ-2026-004 dates.acknowledged='"2026-11-12"' next.date='"2026-11-20"'
+python3 fz.py reported KFZ-2026-004 --channel "GitHub private advisory on owner/repo" --url https://... [--date YYYY-MM-DD]   # after YOU sent the report: dates.reported, channel, link, follow-up reminder; prints the disclosure deadline
 python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
 python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attach ID] [--apply] [--no-notify] [--triage]
@@ -135,7 +136,7 @@ Optional (intake / progress):
 - Index files (tool-maintained, committed): `index/crashers.json` (crasher dir -> record id), `index/signatures.json` (signature -> record id).
 
 ## When something happens
-- Filed a report: set `dates.reported`, `channel`, `advisory`, `next`.
+- Filed a report: `python3 fz.py reported ID --channel ... --url ...` (sets `dates.reported`, `channel`, a link and `next`; the 90-day clock starts for vulnerability records, defects have none). Add `advisory` by hand when the advisory has an id.
 - Maintainer replied: set `dates.acknowledged`.
 - Upstream fixed it: set `dates.fixed`; run the repro against the fixed version; make sure a regression test exists.
 - Published advisory / vulndb / CVE: add to `public_proof`, set `cve` / `go_id`.
