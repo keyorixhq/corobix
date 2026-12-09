@@ -20,7 +20,7 @@ import (
 type SeedFailure struct {
 	Target string `json:"target"`
 	Dir    string `json:"dir"`
-	Cause  string `json:"cause"`           // timeout, harness, target or unknown (harness.SeedCause)
+	Cause  string `json:"cause"`           // timeout, harness, target, oracle or unknown (harness.SeedCause)
 	Where  string `json:"where,omitempty"` // file.go:LINE of the first frame that is not the runtime
 	Text   string `json:"text"`
 }
@@ -30,6 +30,7 @@ func (s SeedFailure) String() string {
 		harness.CauseTimeout: "the call does not return",
 		harness.CauseHarness: "it breaks in the harness itself at " + s.Where,
 		harness.CauseTarget:  "it breaks inside the code under test at " + s.Where,
+		harness.CauseOracle:  "a check of the harness fired on it, a candidate finding",
 	}[s.Cause]
 	if why == "" {
 		why = "reason not recognised"

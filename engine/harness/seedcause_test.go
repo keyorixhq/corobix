@@ -1,6 +1,9 @@
 package harness
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const panicInTarget = `--- FAIL: FuzzCrbx_IsSafeURL (0.00s)
 panic: runtime error: slice bounds out of range [:1] with capacity 0 [recovered, repanicked]
@@ -35,11 +38,27 @@ func TestSeedCause(t *testing.T) {
 		{"panic in generated code", panicInHarness, CauseHarness, "FuzzCrbx_Walk_test.go:27"},
 		{"timeout", "panic: crbx-fz: timeout: html.Escape was still running after 5s\n", CauseTimeout, ""},
 		{"deadlock", "fatal error: all goroutines are asleep - deadlock!\n", CauseTimeout, ""},
+		{"oracle fired", "panic: crbx-fz: ORACLE-MISMATCH: round-trip: x [recovered, repanicked]\n\ngoroutine 5 [running]:\n", CauseOracle, ""},
 		{"no trace", "FAIL\n", CauseUnknown, ""},
 	} {
 		cause, where := SeedCause(c.out)
 		if cause != c.cause || where != c.where {
 			t.Errorf("%s: got (%s, %q), want (%s, %q)", c.name, cause, where, c.cause, c.where)
+		}
+	}
+}
+
+func TestCompileCause(t *testing.T) {
+	lib := "# example.com/m\nm.go:12:3: undefined: foo\n"
+	gen := "# example.com/m\n./.crbx-fz/harness/root/FuzzCrbx_X_test.go:20:9: cannot use x\n"
+	for _, c := range []struct{ name, out, want string }{
+		{"library", lib, "library itself does not compile"},
+		{"generated", gen, "tool defect"},
+		{"both", lib + gen, "tool defect"},
+		{"no position", "something odd\n", "harness package does not compile"},
+	} {
+		if got := compileCause(c.out); !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q lacks %q", c.name, got, c.want)
 		}
 	}
 }

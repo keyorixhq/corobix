@@ -118,7 +118,7 @@ func compileLoop(root, rel, dir string, ts []target.Target, idxs []int, logf fun
 		if len(bad) == 0 {
 			// Not attributable to one fuzz file: the whole package is unusable.
 			for _, i := range idxs {
-				ts[i].Status, ts[i].StatusNote = StatusRejected, "harness package does not compile: "+firstLines(out, 3)
+				ts[i].Status, ts[i].StatusNote = StatusRejected, compileCause(out)+firstLines(out, 3)
 			}
 			return
 		}
@@ -251,4 +251,27 @@ func firstLines(s string, n int) string {
 		ls = ls[:n]
 	}
 	return strings.Join(ls, " | ")
+}
+
+var errLine = regexp.MustCompile(`(?m)^(\S+\.go):\d+:\d+:`)
+
+// compileCause says whose code does not compile when the error is not tied to
+// one generated file: a file of the library (not a harness defect) or of the
+// generated harness package.
+func compileCause(out string) string {
+	lib, gen := false, false
+	for _, m := range errLine.FindAllStringSubmatch(out, -1) {
+		if strings.Contains(m[1], "/.crbx-fz/harness/") || strings.Contains(m[1], ".crbx-fz/harness/") {
+			gen = true
+		} else {
+			lib = true
+		}
+	}
+	switch {
+	case lib && !gen:
+		return "the library itself does not compile here (not a harness defect): "
+	case gen:
+		return "generated harness code does not compile (a tool defect): "
+	}
+	return "harness package does not compile: "
 }
