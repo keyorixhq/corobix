@@ -413,7 +413,7 @@ func cmdConfirm(args []string, stdout, stderr io.Writer) int {
 	}
 	f := fzrun.Analyze(t, o, res.Module)
 	file, line := f.Location(root)
-	q := quickFinder{Target: f.Target.ID, Class: f.Class, Rating: f.Rating.Label, File: file, Line: line, Signature: f.Signature, Confirmation: f.Confirm}
+	q := quickFinder{Target: f.Target.ID, Class: f.Class, Rating: f.Rating.Label, File: file, Line: line, Signature: f.Signature, Internal: f.Target.Internal, Confirmation: f.Confirm}
 	if *against != "" {
 		o, err := filepath.Abs(*against)
 		if err != nil {

@@ -72,6 +72,9 @@ type quickFinder struct {
 	File      string `json:"file"`
 	Line      int    `json:"line"`
 	Signature string `json:"signature"`
+	// Internal: the target is in an internal/ package; check that a public entry point reaches it
+	// before taking the finding as a defect.
+	Internal bool `json:"internal,omitempty"`
 	// Checks after the finding. Absent when not asked for or not applicable.
 	ReplayedAlone bool                `json:"replayed_alone,omitempty"` // the kept input fails again when replayed alone
 	Confirmation  *fzrun.Confirmation `json:"confirmation,omitempty"`   // cost findings: measured again in a quiet process
@@ -248,7 +251,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	}
 	for _, f := range found {
 		file, line := f.Location(root)
-		q := quickFinder{Target: f.Target.ID, Class: f.Class, Rating: f.Rating.Label, File: file, Line: line, Signature: f.Signature,
+		q := quickFinder{Target: f.Target.ID, Class: f.Class, Rating: f.Rating.Label, File: file, Line: line, Signature: f.Signature, Internal: f.Target.Internal,
 			ReplayedAlone: f.Replayed, Confirmation: f.Confirm}
 		if otherRoot != "" {
 			logf("checking %s on %s", f.Target.ID, otherRoot)
@@ -366,6 +369,9 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	for i, q := range out.Findings {
 		fmt.Fprintf(w, "%3d. [%s] %s  %s  %s:%d\n", i+1, q.Rating, q.Target, q.Class, q.File, q.Line)
 		fmt.Fprintf(w, "       %s\n", found[i].Rating.Rule)
+		if q.Internal {
+			fmt.Fprintf(w, "       internal package: check that a public entry point reaches it\n")
+		}
 		if c := q.Confirmation; c != nil {
 			fmt.Fprintf(w, "       measured again: %s: %s\n", c.Verdict, c.Reason)
 			if c.Error != "" {
