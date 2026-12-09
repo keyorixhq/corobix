@@ -108,7 +108,9 @@ type Target struct {
 	HarnessDir   string   `json:"harness_dir,omitempty"` // relative to module root
 	Status       string   `json:"status"`                // harness status (set by later stages)
 	StatusNote   string   `json:"status_note,omitempty"`
-	Skipped      string   `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
+	// SeedCause, on a seed-crash: timeout, harness or target (see harness.SeedCause).
+	SeedCause string `json:"seed_cause,omitempty"`
+	Skipped   string `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
 }
 
 // DisplayName is the human name of a target: pkg.Func, pkg.Type.Method or the pair.

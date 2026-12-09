@@ -139,7 +139,9 @@ func smoke(root, rel string, t *target.Target, logf func(string, ...interface{})
 		return
 	}
 	t.Status = StatusSeedCrash
-	t.StatusNote = "a starting input already fails: " + firstLines(failureText(out), 2)
+	cause, where := SeedCause(out)
+	t.SeedCause = cause
+	t.StatusNote = seedNote(cause, where, firstLines(failureText(out), 2))
 	logf("%s: seed already fails", t.ID)
 }
 
