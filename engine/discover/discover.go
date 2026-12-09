@@ -195,7 +195,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 			funcs++
 			pos := pkg.Fset.Position(fd.Pos())
 			t := target.Target{
-				PkgPath: pkg.PkgPath, PkgName: pkg.Name, PkgDir: pkgDir(pkg, root),
+				PkgPath: pkg.PkgPath, Internal: target.IsInternalPath(pkg.PkgPath), PkgName: pkg.Name, PkgDir: pkgDir(pkg, root),
 				File: pos.Filename, Line: pos.Line, Name: fd.Name.Name, Recv: recvName, RecvPtr: recvPtr,
 				Returns: sig.Results().Len(), Cgo: cgo,
 			}

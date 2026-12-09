@@ -4,6 +4,8 @@
 // results live in the corobix registry, and stage output is JSON on stdout.
 package target
 
+import "strings"
+
 // Param describes one parameter of a fuzzed function in a form the harness
 // generator can render without needing go/types again.
 type Param struct {
@@ -76,16 +78,20 @@ type Pair struct {
 type Target struct {
 	ID      string `json:"id"` // stable, human: pkg.Func or pkg.Type.Method
 	PkgPath string `json:"pkg_path"`
-	PkgName string `json:"pkg_name"`
-	PkgDir  string `json:"pkg_dir"` // absolute
-	File    string `json:"file"`    // absolute path of the declaration
-	Line    int    `json:"line"`
-	Name    string `json:"name"`
-	Recv    string `json:"recv,omitempty"`
-	RecvPtr bool   `json:"recv_ptr,omitempty"`
-	Ctor    string `json:"ctor,omitempty"`
-	CtorPtr bool   `json:"ctor_ptr,omitempty"`
-	CtorErr bool   `json:"ctor_err,omitempty"`
+	// Internal: the package is under an internal/ directory, so code outside the module cannot
+	// import it. A finding here may not be reachable from the public API; it needs that check.
+	// It is only a mark: such targets are still fuzzed.
+	Internal bool   `json:"internal,omitempty"`
+	PkgName  string `json:"pkg_name"`
+	PkgDir   string `json:"pkg_dir"` // absolute
+	File     string `json:"file"`    // absolute path of the declaration
+	Line     int    `json:"line"`
+	Name     string `json:"name"`
+	Recv     string `json:"recv,omitempty"`
+	RecvPtr  bool   `json:"recv_ptr,omitempty"`
+	Ctor     string `json:"ctor,omitempty"`
+	CtorPtr  bool   `json:"ctor_ptr,omitempty"`
+	CtorErr  bool   `json:"ctor_err,omitempty"`
 	// CtorArgs are the arguments of a constructor that takes plain numbers or
 	// flags (parser.NewWithExtensions(ext)): the harness fills them from the input.
 	CtorArgs []Param `json:"ctor_args,omitempty"`
@@ -131,4 +137,9 @@ func (t Target) DisplayName() string {
 		return n + t.Pair.Enc + "/" + t.Pair.Dec + " (round-trip)"
 	}
 	return n + t.Name
+}
+
+// IsInternalPath reports whether an import path has an internal element.
+func IsInternalPath(p string) bool {
+	return p == "internal" || strings.HasPrefix(p, "internal/") || strings.HasSuffix(p, "/internal") || strings.Contains(p, "/internal/")
 }
