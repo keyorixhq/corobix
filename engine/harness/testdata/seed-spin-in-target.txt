@@ -1,0 +1,55 @@
+panic: crbx-fz: timeout: jsonparser.Delete was still running after 5s
+
+goroutine 23 [running]:
+github.com/buger/jsonparser/.crbx-fz/harness/root.crbxfzWatchdog()
+	/src/mod/.crbx-fz/harness/root/crbxfz_guard_test.go:82 +0x2a0
+created by github.com/buger/jsonparser/.crbx-fz/harness/root.crbxfzCall.func1 in goroutine 22
+	/src/mod/.crbx-fz/harness/root/crbxfz_guard_test.go:113 +0x24
+
+goroutine 1 [chan receive]:
+testing.runFuzzTests({0x104f466b0, 0x104f949e0}, {0x104f67ff8, 0x11, 0x350c6c1a8318?}, {0x104f67e60?, 0x11?, 0x104f6e260?})
+	/usr/local/go/src/testing/fuzz.go:538 +0x74c
+testing.(*M).Run(0x350c6c1a6780)
+	/usr/local/go/src/testing/testing.go:2603 +0x5a0
+main.main()
+	_testmain.go:112 +0x80
+
+goroutine 21 [chan receive]:
+testing.(*F).Fuzz.func1({0x104f44998, 0x350c6c1fa008}, {{0x0, 0x0}, {0x350c6c1962c6, 0x6}, {0x0, 0x0, 0x0}, {0x350c6c182620, ...}, ...})
+	/usr/local/go/src/testing/fuzz.go:343 +0x4c8
+testing.(*F).Fuzz(0x350c6c1fa008, {0x104f05b08, 0x104f46a60})
+	/usr/local/go/src/testing/fuzz.go:408 +0x790
+github.com/buger/jsonparser/.crbx-fz/harness/root.FuzzCrbx_Delete(0x350c6c1fa008)
+	/src/mod/.crbx-fz/harness/root/FuzzCrbx_Delete_test.go:16 +0x990
+testing.fRunner(0x350c6c1fa008, 0x104f468b8)
+	/usr/local/go/src/testing/fuzz.go:738 +0xa0
+created by testing.runFuzzTests in goroutine 1
+	/usr/local/go/src/testing/fuzz.go:537 +0x73c
+
+goroutine 24 [runnable]:
+github.com/buger/jsonparser.blockEnd({0x350c6c1fc07d?, 0x19?, 0x19?}, 0x7b?, 0x7d?)
+	/src/mod/parser.go:182 +0x16c
+github.com/buger/jsonparser.findKeyStart({0x350c6c1fc07c, 0x1a, 0x1a}, {0x350c6c185380, 0x7b})
+	/src/mod/parser.go:103 +0x138
+github.com/buger/jsonparser.Delete({0x350c6c1fc07c, 0x1a, 0x1a}, {0x350c6c182bb0?, 0x1?, 0x1?})
+	/src/mod/parser.go:659 +0x19c
+github.com/buger/jsonparser/.crbx-fz/harness/root.FuzzCrbx_Delete.func1.1({0x350c6c1fc000?, 0x1336a4ae0?, 0x336a4ae06c1c0370?})
+	/src/mod/.crbx-fz/harness/root/FuzzCrbx_Delete_test.go:24 +0x68
+github.com/buger/jsonparser/.crbx-fz/harness/root.crbxfzCall.func2(0x104f6d790?, {0x350c6c1fc000?, 0x350c6c182ba0?, 0x0?})
+	/src/mod/.crbx-fz/harness/root/crbxfz_guard_test.go:121 +0x60
+github.com/buger/jsonparser/.crbx-fz/harness/root.crbxfzCall(0x350c6c1f2488, {0x104d3969d, 0x11}, {0x350c6c1fc000, 0x96, 0x96}, 0x104f46a68)
+	/src/mod/.crbx-fz/harness/root/crbxfz_guard_test.go:122 +0x118
+github.com/buger/jsonparser/.crbx-fz/harness/root.FuzzCrbx_Delete.func1(0x350c6c18c7a8?, {0x350c6c1fc000?, 0x0?, 0x0?})
+	/src/mod/.crbx-fz/harness/root/FuzzCrbx_Delete_test.go:17 +0x40
+reflect.Value.call({0x104f05b08?, 0x104f46a60?, 0x13?}, {0x104d35e6e, 0x4}, {0x350c6c1ab470, 0x2, 0x2?})
+	/usr/local/go/src/reflect/value.go:586 +0xa88
+reflect.Value.Call({0x104f05b08?, 0x104f46a60?, 0x104c5cc40?}, {0x350c6c1ab470?, 0x104f43228?, 0x104f327e0?})
+	/usr/local/go/src/reflect/value.go:369 +0x94
+testing.(*F).Fuzz.func1.1(0x350c6c1f2488?)
+	/usr/local/go/src/testing/fuzz.go:341 +0x254
+testing.tRunner(0x350c6c1f2488, 0x350c6c2021b0)
+	/usr/local/go/src/testing/testing.go:2195 +0xc4
+created by testing.(*F).Fuzz.func1 in goroutine 21
+	/usr/local/go/src/testing/fuzz.go:328 +0x4b8
+FAIL	github.com/buger/jsonparser/.crbx-fz/harness/root	5.222s
+FAIL

@@ -124,7 +124,10 @@ type Target struct {
 	// SeedCost, when a starting input shows more than linear cost: what the cost check said.
 	// The target is still fuzzed; starting inputs are not judged by the check while fuzzing.
 	SeedCost string `json:"seed_cost,omitempty"`
-	Skipped  string `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
+	// SeedHit: a starting input already failed inside the target (see harness.SeedCause); it was left
+	// out and the target is fuzzed. A candidate finding on documented input, not found by fuzzing.
+	SeedHit string `json:"seed_hit,omitempty"`
+	Skipped string `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
 }
 
 // DisplayName is the human name of a target: pkg.Func, pkg.Type.Method or the pair.

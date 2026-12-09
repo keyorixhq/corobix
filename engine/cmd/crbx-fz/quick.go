@@ -53,6 +53,11 @@ type quickOut struct {
 	Module string   `json:"module"`
 	Fuzzed int      `json:"fuzzed"`
 	NotRun []string `json:"not_run,omitempty"`
+	// SeedHits lists targets whose starting input already fails inside the target (a panic, a
+	// loop that does not end, a check that fired): candidate findings on documented input. They
+	// are not found by fuzzing. The failing input is left out and the target is fuzzed; when that
+	// was not possible (every input fails) the target is also in not_run.
+	SeedHits []string `json:"seed_hits,omitempty"`
 	// NoTime lists targets that were never fuzzed because the --total budget ran out.
 	// "0 findings" next to a non-empty list means "not all checked", not "all clear".
 	NoTime []string `json:"no_time,omitempty"`
@@ -208,6 +213,9 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		if t.SeedCost != "" {
 			out.SeedCost = append(out.SeedCost, t.DisplayName()+": "+t.SeedCost)
 		}
+		if t.SeedHit != "" {
+			out.SeedHits = append(out.SeedHits, t.DisplayName()+": "+t.SeedHit)
+		}
 	}
 	var found []fzrun.Finding
 	left := 0
@@ -219,6 +227,9 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	for _, t := range targets {
 		if t.Status != harness.StatusValidated && t.Status != harness.StatusUnchecked {
 			out.NotRun = append(out.NotRun, t.DisplayName()+": "+t.Status+" "+t.StatusNote)
+			if t.Status == harness.StatusSeedCrash && (t.SeedCause == harness.CauseTarget || t.SeedCause == harness.CauseTargetSpin || t.SeedCause == harness.CauseOracle) {
+				out.SeedHits = append(out.SeedHits, t.DisplayName()+": "+t.StatusNote)
+			}
 			continue
 		}
 		d, ok := share(*total, time.Since(started), left, budget)
@@ -360,6 +371,9 @@ func writeSarif(path string, stdout io.Writer, l sarif.Log) error {
 func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	fmt.Fprintf(w, "%s: fuzzed %d target(s), %d finding(s)\n", out.Module, out.Fuzzed, len(found))
 	fmt.Fprintf(w, "harness shape %d\n", out.HarnessShape)
+	for _, s := range out.SeedHits {
+		fmt.Fprintf(w, "SEED HIT (a starting input fails inside the target; not found by fuzzing): %s\n", s)
+	}
 	for _, s := range out.SeedCost {
 		fmt.Fprintf(w, "starting input costs more than linear (target still fuzzed): %s\n", s)
 	}

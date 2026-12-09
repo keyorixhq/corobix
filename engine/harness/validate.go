@@ -134,6 +134,18 @@ func compileLoop(root, rel, dir string, ts []target.Target, idxs []int, logf fun
 
 func smoke(root, rel string, t *target.Target, logf func(string, ...interface{})) {
 	out, err := RunGo(root, 3*time.Minute, GoEnv(), "test", "-count=1", "-timeout=120s", "-run", "^"+t.FuzzFunc+"$", rel)
+	if err != nil {
+		// A starting input that fails inside the target (a panic, a loop that does not end, a check
+		// that fired) is a candidate finding on documented input. It must not stop the fuzzing of
+		// the target: the failing input is left out of the starting inputs and kept as the seed hit.
+		cause, where := SeedCause(out)
+		if cause == CauseTarget || cause == CauseTargetSpin || cause == CauseOracle {
+			if hit, ok := pruneSeeds(root, rel, t, seedNote(cause, where, firstLines(failureText(out), 2)), logf); ok {
+				t.SeedHit = hit
+				out, err = "", nil
+			}
+		}
+	}
 	if err == nil {
 		t.Status = StatusUnchecked // upgraded by plant()
 		// Once more with the cost check on the starting inputs, only to say what they show.
@@ -280,4 +292,53 @@ func compileCause(out string) string {
 		return "generated harness code does not compile (a tool defect): "
 	}
 	return "harness package does not compile: "
+}
+
+// pruneSeeds runs every starting input of the harness package alone against the target. When some
+// fail and some pass, the failing ones are removed from the seeds file and the target is checked
+// again; true when it then passes. The seeds file is shared by every target of the package, so the
+// removal holds for all of them (a seed that hangs one target is not a useful start for the others
+// either). On failure the file is put back as it was.
+func pruneSeeds(root, rel string, t *target.Target, note string, logf func(string, ...interface{})) (string, bool) {
+	path := filepath.Join(root, strings.TrimPrefix(rel, "./"), "crbxfz_seeds_test.go")
+	orig, err := os.ReadFile(path)
+	if err != nil {
+		return "", false
+	}
+	lines := strings.Split(string(orig), "\n")
+	var items []int // line numbers of the starting inputs, in order
+	for i, l := range lines {
+		if strings.HasPrefix(l, "\t\t[]byte(") {
+			items = append(items, i)
+		}
+	}
+	var bad []int
+	for n := range items {
+		_, err := RunGo(root, 90*time.Second, GoEnv(), "test", "-count=1", "-timeout=60s", "-run", fmt.Sprintf("^%s$/^seed#%d$", t.FuzzFunc, n), rel)
+		if err != nil {
+			bad = append(bad, n)
+		}
+	}
+	if len(bad) == 0 || len(bad) == len(items) {
+		return "", false
+	}
+	drop := map[int]bool{}
+	for _, n := range bad {
+		drop[items[n]] = true
+	}
+	var kept []string
+	for i, l := range lines {
+		if !drop[i] {
+			kept = append(kept, l)
+		}
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(kept, "\n")), 0o644); err != nil {
+		return "", false
+	}
+	if _, err := RunGo(root, 3*time.Minute, GoEnv(), "test", "-count=1", "-timeout=120s", "-run", "^"+t.FuzzFunc+"$", rel); err != nil {
+		_ = os.WriteFile(path, orig, 0o644)
+		return "", false
+	}
+	logf("%s: %d of %d starting inputs fail inside the target and were left out: %s", t.ID, len(bad), len(items), note)
+	return fmt.Sprintf("%d of %d starting inputs fail on their own and were left out of the fuzzing: %s", len(bad), len(items), note), true
 }

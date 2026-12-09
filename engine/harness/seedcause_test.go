@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -60,5 +61,34 @@ func TestCompileCause(t *testing.T) {
 		if got := compileCause(c.out); !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q lacks %q", c.name, got, c.want)
 		}
+	}
+}
+
+// A real watchdog report (jsonparser.Delete, B13 vulnerable tree): the call runs in the
+// target and does not end.
+func TestSeedCauseTimeoutSpinningInTarget(t *testing.T) {
+	b, err := os.ReadFile("testdata/seed-spin-in-target.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cause, where := SeedCause(string(b))
+	if cause != CauseTargetSpin || where != "parser.go:182" {
+		t.Fatalf("got %q at %q, want %q at parser.go:182", cause, where, CauseTargetSpin)
+	}
+	if !strings.Contains(seedNote(cause, where, "x"), "infinite loop") {
+		t.Fatal("the note does not say what it is")
+	}
+}
+
+// A call that is blocked (a channel, a pipe) is still a plain timeout: the harness
+// argument may be what blocks.
+func TestSeedCauseTimeoutBlockedStaysTimeout(t *testing.T) {
+	b, err := os.ReadFile("testdata/seed-spin-in-target.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocked := strings.Replace(string(b), "goroutine 24 [runnable]:", "goroutine 24 [chan receive]:", 1)
+	if cause, _ := SeedCause(blocked); cause != CauseTimeout {
+		t.Fatalf("a blocked goroutine gave %q, want %q", cause, CauseTimeout)
 	}
 }
