@@ -28,6 +28,11 @@ type Param struct {
 	CtorErr  bool    `json:"ctor_err,omitempty"`
 	CtorArgs []Param `json:"ctor_args,omitempty"`
 	TypePtr  bool    `json:"type_ptr,omitempty"` // the parameter itself is a pointer
+	// Kind "factory": an interface built by an exported function of its own
+	// package that returns it (Ctor, CtorArgs; Pkg/Type name the interface).
+	// Kind "presets": a slice of Type filled with these exported variables or
+	// constants of the type's package (Presets), for such a function's argument.
+	Presets []string `json:"presets,omitempty"`
 	// Kind "func": a callback; Type is the signature with foreign packages
 	// written as «path|name».Type, and the harness passes a function that
 	// does nothing and returns zero values.

@@ -400,6 +400,23 @@ func argExpr(p target.Param, imp map[string]bool) (string, error) {
 		}
 		return fmt.Sprintf("func() %s {\n\tswitch r.Flags() %% %d {\n\t%s\n\t}\n\treturn nil\n}()",
 			qual(p.Pkg, p.PkgName, p.Type, imp), len(p.Impls), strings.Join(cs, "\n\t")), nil
+	case "presets":
+		var names []string
+		for _, nm := range p.Presets {
+			names = append(names, qual(p.Pkg, p.PkgName, nm, imp))
+		}
+		return "[]" + qual(p.Pkg, p.PkgName, p.Type, imp) + "{" + strings.Join(names, ", ") + "}", nil
+	case "factory":
+		var args []string
+		for _, a := range p.CtorArgs {
+			e, err := argExpr(a, imp)
+			if err != nil {
+				return "", err
+			}
+			args = append(args, e)
+		}
+		fn := strings.TrimSuffix(qual(p.Pkg, p.PkgName, "X", imp), "X") + p.Ctor
+		return fn + "(" + strings.Join(args, ", ") + ")", nil
 	case "ctor":
 		var args []string
 		for _, a := range p.CtorArgs {
