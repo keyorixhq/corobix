@@ -381,6 +381,9 @@ func rescue(t types.Type, name string, fd *ast.FuncDecl, self *types.Package) (t
 				p.Kind, p.Impls = "impl", impls
 				return p, true
 			}
+			if p, ok := factoryOf(tt, self); ok {
+				return p, true
+			}
 			if nilChecked(fd, name) {
 				p := typeOf(tt)
 				p.Kind = "nil"
@@ -457,4 +460,112 @@ func builderChain(sig *types.Signature) *target.Chain {
 		return nil
 	}
 	return find(sig.Results().At(0).Type(), nil)
+}
+
+// maxPresets bounds how many ready-made values fill a slice argument.
+const maxPresets = 4
+
+// presetsOf lists exported variables and constants of exactly type n declared
+// in its package, spread evenly over the sorted names so that a long list
+// (language.Tag has hundreds) contributes different members. A slice built
+// from them is a configuration the library authors themselves wrote down.
+func presetsOf(n *types.Named) []string {
+	pp := n.Obj().Pkg()
+	if pp == nil || n.TypeParams().Len() > 0 {
+		return nil
+	}
+	var all []string
+	scope := pp.Scope()
+	for _, nm := range scope.Names() {
+		o := scope.Lookup(nm)
+		if !o.Exported() {
+			continue
+		}
+		switch o.(type) {
+		case *types.Var, *types.Const:
+			if types.Identical(o.Type(), n) {
+				all = append(all, nm)
+			}
+		}
+	}
+	if len(all) <= maxPresets {
+		return all
+	}
+	var out []string
+	for i := 0; i < maxPresets; i++ {
+		out = append(out, all[i*len(all)/maxPresets])
+	}
+	return out
+}
+
+// factoryArgs classifies the arguments of a function that builds an interface:
+// numbers and flags as usual, a slice of a named type from the type's presets.
+// A variadic tail (options) is left out.
+func factoryArgs(sig *types.Signature, self *types.Package) ([]target.Param, bool) {
+	var args []target.Param
+	for i := 0; i < sig.Params().Len(); i++ {
+		if sig.Variadic() && i == sig.Params().Len()-1 {
+			continue
+		}
+		t := types.Unalias(sig.Params().At(i).Type())
+		var a target.Param
+		ok := false
+		if sl, isSlice := t.(*types.Slice); isSlice {
+			if en, isNamed := types.Unalias(sl.Elem()).(*types.Named); isNamed {
+				if pr := presetsOf(en); len(pr) > 0 {
+					a = target.Param{Kind: "presets", Type: en.Obj().Name(), Presets: pr}
+					a.Pkg, a.PkgName = en.Obj().Pkg().Path(), en.Obj().Pkg().Name()
+					ok = true
+				}
+			}
+		} else {
+			a, ok = scalarArg(t, self)
+		}
+		if !ok {
+			return nil, false
+		}
+		a.Name = sig.Params().At(i).Name()
+		args = append(args, a)
+	}
+	return args, true
+}
+
+// factoryOf builds an interface parameter that has no implementation to
+// instantiate (the real ones come out of a constructor, as language.Matcher
+// does from NewMatcher): an exported function of the interface's package whose
+// only result is the interface. Among several the one with most arguments wins.
+func factoryOf(n *types.Named, self *types.Package) (target.Param, bool) {
+	o := n.Obj()
+	if o.Pkg() == nil || !ast.IsExported(o.Name()) || n.TypeParams().Len() > 0 {
+		return target.Param{}, false
+	}
+	scope := o.Pkg().Scope()
+	var best *target.Param
+	for _, nm := range scope.Names() {
+		fn, ok := scope.Lookup(nm).(*types.Func)
+		if !ok || !fn.Exported() {
+			continue
+		}
+		sig := fn.Type().(*types.Signature)
+		if sig.TypeParams().Len() > 0 || sig.Recv() != nil || sig.Results().Len() != 1 ||
+			!types.Identical(types.Unalias(sig.Results().At(0).Type()), n) {
+			continue
+		}
+		args, ok := factoryArgs(sig, self)
+		if !ok {
+			continue
+		}
+		cand := target.Param{Kind: "factory", Type: o.Name(), Ctor: nm, CtorArgs: args}
+		if o.Pkg() != self {
+			cand.Pkg, cand.PkgName = o.Pkg().Path(), o.Pkg().Name()
+		}
+		if best == nil || len(cand.CtorArgs) > len(best.CtorArgs) {
+			c := cand
+			best = &c
+		}
+	}
+	if best == nil {
+		return target.Param{}, false
+	}
+	return *best, true
 }

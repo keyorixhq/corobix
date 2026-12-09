@@ -350,6 +350,14 @@ func hasInput(ps []target.Param) bool {
 		switch p.Kind {
 		case "bytes", "string", "reader", "anystr":
 			return true
+		case "strings":
+			// a list of strings alone is a helper (Join, Concat); next to an object
+			// the harness built (a matcher, a decoder) the strings are what it works on
+			for _, q := range ps {
+				if q.Kind == "factory" || q.Kind == "impl" || q.Kind == "ctor" {
+					return true
+				}
+			}
 		case "struct", "ptrstruct":
 			if hasInput(p.Fields) {
 				return true

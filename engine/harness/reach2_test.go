@@ -38,7 +38,36 @@ func NewConfig(f Flags) *Config { return &Config{depth: int(f) & 3} }
 
 type Renderer struct{ v int }
 `,
+	"lang/lang.go": `package lang
+
+// Tag has no constructor with a number: it comes from ready-made values.
+type Tag struct{ id int }
+
+var (
+	English = Tag{1}
+	German  = Tag{2}
+	Spanish = Tag{3}
+)
+
+// Matcher is only ever built by NewMatcher; its implementation is unexported.
+type Matcher interface{ Match(want ...string) int }
+
+type matcher struct{ have []Tag }
+
+func (m *matcher) Match(want ...string) int { return len(m.have) + len(want) }
+
+type Option func(*matcher)
+
+func NewMatcher(t []Tag, opts ...Option) Matcher { return &matcher{have: t} }
+`,
 	"lib.go": `package lib
+
+import "example.com/lib/lang"
+
+// Pick takes a matcher of another package that only its constructor can make.
+func Pick(m lang.Matcher, in ...string) int { return m.Match(in...) }
+`,
+	"lib2.go": `package lib
 
 import (
 	"io"
@@ -128,6 +157,7 @@ func TestReachForeignShapes(t *testing.T) {
 		"Walk":   {"impl", "bytes"},
 		"Build":  {"ctor", "bytes"},
 		"Render": {"bytes", "nil"},
+		"Pick":   {"factory", "strings"},
 	}
 	for name, ks := range want {
 		got := kinds[name]
@@ -152,6 +182,14 @@ func TestReachForeignShapes(t *testing.T) {
 	for _, tg := range res.Targets {
 		if tg.Name == "Emit" && len(tg.Params[0].Impls) == 1 && tg.Params[0].Impls[0].Name != "Buffer" {
 			t.Errorf("Emit: writer implementation %s, want bytes.Buffer", tg.Params[0].Impls[0].Name)
+		}
+	}
+	for _, tg := range res.Targets {
+		if tg.Name == "Pick" {
+			f := tg.Params[0]
+			if f.Ctor != "NewMatcher" || len(f.CtorArgs) != 1 || f.CtorArgs[0].Kind != "presets" || len(f.CtorArgs[0].Presets) != 3 {
+				t.Errorf("Pick: factory %+v, want NewMatcher with three presets", f)
+			}
 		}
 	}
 	if got := kinds["Each"]; len(got) != 2 || got[1] != "func" {
