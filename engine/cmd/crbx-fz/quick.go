@@ -16,6 +16,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/finding"
 	"github.com/keyorixhq/corobix/engine/fuzzconf"
 	"github.com/keyorixhq/corobix/engine/harness"
+	"github.com/keyorixhq/corobix/engine/known"
 	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/sarif"
 )
@@ -36,6 +37,12 @@ type quickFinder struct {
 	File      string `json:"file"`
 	Line      int    `json:"line"`
 	Signature string `json:"signature"`
+	// Checks after the finding. Absent when not asked for or not applicable.
+	ReplayedAlone bool                `json:"replayed_alone,omitempty"` // the kept input fails again when replayed alone
+	Confirmation  *fzrun.Confirmation `json:"confirmation,omitempty"`   // cost findings: measured again in a quiet process
+	Against       *againstOut         `json:"against,omitempty"`        // --against: the same input on another tree
+	Newer         *newerOut           `json:"newer,omitempty"`          // --newer: the same input on the newest version in the module cache
+	Known         *knownOut           `json:"known,omitempty"`          // --known: advisories that name this package
 }
 
 // cmdQuick is the one-command path for a project that has nothing set up:
@@ -54,6 +61,10 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	findingsDir := fs.String("findings", "", "write one registry record (finding.json, schema "+finding.Schema+") per finding into this directory")
 	asJSON := fs.Bool("json", false, "machine-readable summary on stdout")
 	keep := fs.Bool("keep", false, "keep DIR/.crbx-fz when nothing was found (it is kept when something was)")
+	against := fs.String("against", "", "check each finding's kept input on this other tree of the same module (for example the fixed version): same problem there = not tied to the difference between the trees")
+	newer := fs.Bool("newer", false, "check each finding's kept input on the newest version of the module in the local module cache (no network)")
+	knownFlag := fs.Bool("known", false, "look each finding up in the OSV advisory database; USES THE NETWORK and sends the module path only")
+	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -167,9 +178,38 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	found = fzrun.Dedupe(found)
+	otherRoot := ""
+	if *against != "" {
+		o, err := filepath.Abs(*against)
+		if err != nil {
+			fmt.Fprintln(stderr, "crbx-fz quick:", err)
+			return 2
+		}
+		if r, err := filepath.EvalSymlinks(o); err == nil {
+			o = r
+		}
+		otherRoot = o
+	}
 	for _, f := range found {
 		file, line := f.Location(root)
-		out.Findings = append(out.Findings, quickFinder{f.Target.ID, f.Class, f.Rating.Label, file, line, f.Signature})
+		q := quickFinder{Target: f.Target.ID, Class: f.Class, Rating: f.Rating.Label, File: file, Line: line, Signature: f.Signature,
+			ReplayedAlone: f.Replayed, Confirmation: f.Confirm}
+		if otherRoot != "" {
+			logf("checking %s on %s", f.Target.ID, otherRoot)
+			a := compare(f, otherRoot)
+			q.Against = &a
+		}
+		if *newer {
+			logf("checking %s on the newest %s in the module cache", f.Target.ID, res.Module)
+			n := checkNewer(root, res.Module, f)
+			q.Newer = &n
+		}
+		if *knownFlag {
+			logf("looking up %s in %s", f.Target.ID, *osvURL)
+			k := lookupKnown(*osvURL, res.Module, f)
+			q.Known = &k
+		}
+		out.Findings = append(out.Findings, q)
 	}
 
 	if *sarifPath != "" {
@@ -263,6 +303,40 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	for i, q := range out.Findings {
 		fmt.Fprintf(w, "%3d. [%s] %s  %s  %s:%d\n", i+1, q.Rating, q.Target, q.Class, q.File, q.Line)
 		fmt.Fprintf(w, "       %s\n", found[i].Rating.Rule)
+		if c := q.Confirmation; c != nil {
+			fmt.Fprintf(w, "       measured again: %s: %s\n", c.Verdict, c.Reason)
+			if c.Error != "" {
+				fmt.Fprintf(w, "       (measurement error: %s)\n", c.Error)
+			}
+		}
+		if a := q.Against; a != nil {
+			fmt.Fprintf(w, "       on %s: %s", a.Dir, a.Relation)
+			switch a.Relation {
+			case relBoth:
+				fmt.Fprint(w, " (the same input shows it there too: not tied to the difference between the trees)")
+			case relOnlyHere:
+				fmt.Fprint(w, " (not shown there: may be tied to the difference between the trees)")
+			}
+			if a.Note != "" {
+				fmt.Fprintf(w, " [%s]", a.Note)
+			}
+			fmt.Fprintln(w)
+		}
+		if n := q.Newer; n != nil {
+			if n.Version == "" || n.Verdict == "" {
+				fmt.Fprintf(w, "       newer version: not checked (%s)\n", n.Note)
+			} else {
+				fmt.Fprintf(w, "       newest in module cache %s: %s: %s\n", n.Version, n.Verdict, n.Reason)
+			}
+		}
+		if k := q.Known; k != nil {
+			if len(k.Advisories) == 0 {
+				fmt.Fprintf(w, "       known: %s\n", k.Note)
+			}
+			for _, a := range k.Advisories {
+				fmt.Fprintf(w, "       known: %s\n", a.Short())
+			}
+		}
 	}
 	for _, n := range out.NotRun {
 		fmt.Fprintf(w, "not fuzzed: %s\n", n)

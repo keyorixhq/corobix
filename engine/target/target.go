@@ -8,7 +8,7 @@ package target
 // generator can render without needing go/types again.
 type Param struct {
 	Name    string  `json:"name"`
-	Kind    string  `json:"kind"`             // bytes string reader int uint bool float ctx struct ptrstruct
+	Kind    string  `json:"kind"`             // bytes string reader int uint bool float ctx struct ptrstruct oid cert certs certpool stdint
 	Type    string  `json:"type,omitempty"`   // Go type text, target package qualified as "target."
 	Fields  []Param `json:"fields,omitempty"` // for struct kinds: exported fields we can fill
 	Payload bool    `json:"payload,omitempty"`

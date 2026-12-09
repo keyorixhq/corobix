@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/confirm"
 	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/target"
 	"github.com/keyorixhq/corobix/engine/triage"
@@ -21,14 +22,38 @@ import (
 
 // Outcome is what fuzzing one target produced.
 type Outcome struct {
-	Target string
-	Class  string // "" when nothing failed
-	Output string // output of the fuzz run
-	Text   string // text the class was read from: the replay of the failing input when there was one
+	Target   string
+	Class    string // "" when nothing failed
+	Output   string // output of the fuzz run
+	Text     string // text the class was read from: the replay of the failing input when there was one and it failed, else the fuzz output
+	Input    string // absolute path of the saved failing input, "" when none was saved
+	Replayed bool   // the saved input fails again when replayed alone
+	Confirm  *Confirmation
 	// Note is set instead of Class when the fuzz worker died or hung but nothing
 	// can be shown to fail: the saved input passes on replay, or none was saved.
 	// It is reported as "not reproduced" and is not a finding.
 	Note string
+}
+
+// Confirmation is the outcome of measuring a kept input again outside
+// fuzzing (package confirm). Error is set when the measurement did not run.
+type Confirmation struct {
+	Verdict  string           `json:"verdict"`
+	Doubling float64          `json:"doubling,omitempty"`
+	Reason   string           `json:"reason"`
+	Results  []confirm.Result `json:"results,omitempty"`
+	Error    string           `json:"error,omitempty"`
+}
+
+// Measure runs the measured confirmation of input through the harness of t
+// under root and sums it up. A failed run is reported, not hidden.
+func Measure(root string, t target.Target, input string) *Confirmation {
+	rs, _, err := confirm.Run(root, t, input)
+	if err != nil {
+		return &Confirmation{Verdict: confirm.Failed, Reason: "the measurement did not run", Error: err.Error()}
+	}
+	v, d, why := confirm.Overall(rs)
+	return &Confirmation{Verdict: v, Doubling: d, Reason: why, Results: rs}
 }
 
 const notReproducedNote = "the fuzz worker stopped (hang or hard exit) but the failing input does not fail on replay; most likely a call that ran past the time limit under load, not a defect"
@@ -71,8 +96,19 @@ func fuzzOnce(root string, t target.Target, d time.Duration) Outcome {
 	// replaying the saved failing input, so classify that.
 	text, replayed := o.Output, false
 	if m := failingRe.FindStringSubmatch(o.Output); m != nil {
+		o.Input = m[1]
+		if !filepath.IsAbs(o.Input) {
+			o.Input = filepath.Join(root, t.HarnessDir, o.Input)
+		}
 		if rp := replay(root, t, m[2]); rp != "" {
 			text, replayed = rp, true
+			o.Replayed = failedRe.MatchString(rp)
+			// A replay that passes carries no failure text: classifying from it
+			// gave "unclassified" for a cost finding whose input only fails in
+			// the noisy fuzz process. Then the fuzz output is the evidence.
+			if !o.Replayed && triage.Classify(o.Output) != triage.ClassUnknown {
+				text = o.Output
+			}
 		}
 	}
 	o.Text = text
@@ -83,6 +119,11 @@ func fuzzOnce(root string, t target.Target, d time.Duration) Outcome {
 	}
 	if o.Class == triage.ClassUnknown && !failedRe.MatchString(o.Output) {
 		o.Class = "" // go test errored for another reason (build, setup): not a finding
+	}
+	// A cost finding is measured again in a quiet process: the check inside the
+	// fuzzer can fire on noise and the input often passes a plain replay.
+	if o.Class == triage.ClassSuperlinear && o.Input != "" {
+		o.Confirm = Measure(root, t, o.Input)
 	}
 	return o
 }
@@ -107,6 +148,28 @@ type Finding struct {
 	Message   string
 	Rating    triage.Rating
 	Own       []triage.Frame // frames of the code under test, innermost first
+	Input     string         // path of the saved failing input on this machine ("" when none); never written to a report
+	Replayed  bool           // the saved input fails again when replayed alone
+	Confirm   *Confirmation  // measured confirmation of a cost finding, nil for other classes
+}
+
+// withConfirmation adjusts the rating by what the quiet measurement showed:
+// an unconfirmed cost finding is probably noise and says so, a confirmed one
+// carries the measured factor.
+func withConfirmation(r triage.Rating, c *Confirmation) triage.Rating {
+	if c == nil {
+		return r
+	}
+	switch c.Verdict {
+	case confirm.NotConfirmed:
+		return triage.Rating{Label: "NEEDS HUMAN", Rule: "The cost check fired while fuzzing, but measuring the kept input again in a quiet process did not show cost growing faster than linearly (" + c.Reason + "). It may be noise from the fuzzer's own threads, or it needs a larger or different input.", Confidence: "low"}
+	case confirm.Confirmed:
+		r.Rule += " Measured again outside fuzzing: " + c.Reason + "."
+		r.Confidence = "high"
+	case confirm.Inconclusive:
+		r.Rule += " Measured again outside fuzzing, not clear enough: " + c.Reason + "."
+	}
+	return r
 }
 
 // Analyze builds the finding for a failed outcome. module is the module path of
@@ -120,8 +183,11 @@ func Analyze(t target.Target, o Outcome, module string) Finding {
 		Class:     o.Class,
 		Signature: triage.Signature(o.Class, t.ID, own),
 		Message:   msg,
-		Rating:    triage.Rubric(o.Class, t.Name, msg, own),
+		Rating:    withConfirmation(triage.Rubric(o.Class, t.Name, msg, own), o.Confirm),
 		Own:       own,
+		Input:     o.Input,
+		Replayed:  o.Replayed,
+		Confirm:   o.Confirm,
 	}
 }
 

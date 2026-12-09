@@ -365,6 +365,11 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 				return target.Param{Kind: "reader", Type: "io.Reader"}, true, ""
 			case "context.Context":
 				return target.Param{Kind: "ctx", Type: "context.Context"}, true, ""
+			case "encoding/asn1.ObjectIdentifier":
+				return target.Param{Kind: "oid", Type: "encoding/asn1.ObjectIdentifier"}, true, ""
+			case "crypto/x509.SignatureAlgorithm", "crypto/x509.PublicKeyAlgorithm",
+				"crypto/x509.KeyUsage", "crypto/x509.ExtKeyUsage", "crypto.Hash":
+				return target.Param{Kind: "stdint", Type: o.Pkg().Path() + "." + o.Name()}, true, ""
 			}
 		}
 		if o.Pkg() != self && o.Pkg() != nil {
@@ -391,8 +396,19 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 		if isByte(tt.Elem()) {
 			return target.Param{Kind: "bytes", Type: "[]byte"}, true, ""
 		}
+		if isX509Cert(tt.Elem()) {
+			return target.Param{Kind: "certs", Type: "[]*crypto/x509.Certificate"}, true, ""
+		}
 		return target.Param{}, false, "slice of non-byte elements"
 	case *types.Pointer:
+		if n, ok := tt.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "crypto/x509" {
+			switch n.Obj().Name() {
+			case "Certificate":
+				return target.Param{Kind: "cert", Type: "*crypto/x509.Certificate"}, true, ""
+			case "CertPool":
+				return target.Param{Kind: "certpool", Type: "*crypto/x509.CertPool"}, true, ""
+			}
+		}
 		if n, ok := tt.Elem().(*types.Named); ok && n.Obj().Pkg() == self {
 			if st, ok := n.Underlying().(*types.Struct); ok {
 				return structParam(n, st, self, depth, true)
@@ -401,6 +417,16 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 		return target.Param{}, false, "pointer to unsupported type"
 	}
 	return target.Param{}, false, "unsupported type " + t.String()
+}
+
+// isX509Cert reports whether t is *crypto/x509.Certificate.
+func isX509Cert(t types.Type) bool {
+	p, ok := t.(*types.Pointer)
+	if !ok {
+		return false
+	}
+	n, ok := p.Elem().(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "crypto/x509" && n.Obj().Name() == "Certificate"
 }
 
 func basicParam(b *types.Basic, text string) (target.Param, bool, string) {

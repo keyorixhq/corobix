@@ -30,6 +30,18 @@ var guardSource string
 //go:embed guard_cpu_unix.go.txt
 var guardCPUUnix string
 
+//go:embed guard_x509.go.txt
+var guardX509 string
+
+//go:embed confirm.go.txt
+var confirmSource string
+
+// ConfirmName is the name of the generated test that measures a kept input of
+// t again outside fuzzing (see confirm.go.txt and package confirm).
+func ConfirmName(t target.Target) string {
+	return "TestCrbxConfirm_" + strings.TrimPrefix(t.FuzzFunc, "FuzzCrbx_")
+}
+
 //go:embed guard_cpu_other.go.txt
 var guardCPUOther string
 
@@ -96,11 +108,19 @@ func Generate(root string, targets []target.Target, opt Options) error {
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_guard_test.go"), []byte(guardSource), 0o644); err != nil {
 			return err
 		}
+		if err := os.WriteFile(filepath.Join(dir, "crbxfz_confirm_test.go"), []byte(confirmSource), 0o644); err != nil {
+			return err
+		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_test.go"), []byte(guardCPUUnix), 0o644); err != nil {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_other_test.go"), []byte(guardCPUOther), 0o644); err != nil {
 			return err
+		}
+		if needsX509Helpers(targets, idxs) {
+			if err := os.WriteFile(filepath.Join(dir, "crbxfz_x509_test.go"), []byte(guardX509), 0o644); err != nil {
+				return err
+			}
 		}
 		first := targets[idxs[0]]
 		seeds := CollectSeeds(first.PkgDir, opt.Seeds)
@@ -162,6 +182,12 @@ func Render(t target.Target) (string, error) {
 		b.WriteString("\t\t\t" + l + "\n")
 	}
 	b.WriteString("\t\t})\n\t})\n}\n")
+	// The same body once more, for the measured confirmation of a kept input.
+	fmt.Fprintf(&b, "\nfunc %s(t *testing.T) {\n\tcrbxfzConfirm(t, %q, %q, func(data []byte) {\n", ConfirmName(t), t.ID, t.FuzzFunc)
+	for _, l := range strings.Split(strings.TrimRight(body, "\n"), "\n") {
+		b.WriteString("\t\t" + l + "\n")
+	}
+	b.WriteString("\t})\n}\n")
 	return b.String(), nil
 }
 
@@ -205,6 +231,10 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 			hasPayload = true
 		}
 	}
+	// With any parameter of its own the method reads its parameters from the input too,
+	// so the producer takes a length-prefixed chunk at the front ([len16][DER][params...]):
+	// a seed is then the same shape for every chained target of a library.
+	chunked := hasPayload || len(t.Params) > 0
 	producerDone := t.Producer == ""
 	emitProducer := func() {
 		if producerDone {
@@ -217,7 +247,7 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		arg := map[bool]map[string]string{
 			true:  {"bytes": "r.Chunk()", "string": "r.ChunkString()"},
 			false: {"bytes": "r.Rest()", "string": "r.RestString()"},
-		}[hasPayload][t.ProducerKind]
+		}[chunked][t.ProducerKind]
 		if t.ProducerErr {
 			fmt.Fprintf(&b, "recv, err := target.%s(%s)\nif err != nil {\n\treturn\n}\n", t.Producer, arg)
 		} else {
@@ -226,6 +256,9 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		if t.ProducerPtr {
 			b.WriteString("if recv == nil {\n\treturn\n}\n")
 		}
+	}
+	if chunked {
+		emitProducer()
 	}
 	for _, i := range order {
 		if t.Params[i].Payload {
@@ -245,6 +278,30 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 	}
 	fmt.Fprintf(&b, "%s%s(%s)\n", lhs, call, strings.Join(vars, ", "))
 	return b.String(), nil
+}
+
+// needsX509Helpers reports whether any target of the directory has a parameter
+// whose generator lives in the x509 helper file.
+func needsX509Helpers(targets []target.Target, idxs []int) bool {
+	var has func(ps []target.Param) bool
+	has = func(ps []target.Param) bool {
+		for _, p := range ps {
+			switch p.Kind {
+			case "oid", "cert", "certs", "certpool":
+				return true
+			}
+			if has(p.Fields) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, i := range idxs {
+		if has(targets[i].Params) {
+			return true
+		}
+	}
+	return false
 }
 
 func conv(typ, base, expr string) string {
@@ -283,6 +340,23 @@ func argExpr(p target.Param, imp map[string]bool) (string, error) {
 	case "ctx":
 		imp["context"] = true
 		return "context.Background()", nil
+	case "oid":
+		return "r.OID()", nil
+	case "cert":
+		return "r.Cert()", nil
+	case "certs":
+		return "r.Certs()", nil
+	case "certpool":
+		return "r.CertPool()", nil
+	case "stdint":
+		// a named integer type of the standard library, e.g. crypto/x509.SignatureAlgorithm
+		i := strings.LastIndex(p.Type, ".")
+		if i < 0 {
+			return "", fmt.Errorf("stdint parameter %q has no package-qualified type", p.Type)
+		}
+		path, name := p.Type[:i], p.Type[i+1:]
+		imp[path] = true
+		return path[strings.LastIndex(path, "/")+1:] + "." + name + "(r.Int())", nil
 	case "struct", "ptrstruct":
 		var fs []string
 		for _, f := range p.Fields {
@@ -412,11 +486,14 @@ func CollectSeeds(pkgDir string, max int) [][]byte {
 	// Real fixtures first, smallest first: they are what lets a chained target
 	// (Parse, then a method) get past its parser.
 	sort.SliceStable(ders, func(i, j int) bool { return len(ders[i]) < len(ders[j]) })
+	// Each fixture twice: as is, and with the two-byte length a chained target reads
+	// before its producer chunk ([len16][DER]).
 	for _, d := range ders {
 		if len(out) >= max/2 {
 			break
 		}
 		add(d)
+		add(append([]byte{byte(len(d) >> 8), byte(len(d))}, d...))
 	}
 	// Prefer literals that look like structured input over identifiers and messages.
 	sort.SliceStable(lits, func(i, j int) bool { return structure(lits[i]) > structure(lits[j]) })
