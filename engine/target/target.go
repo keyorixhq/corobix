@@ -8,10 +8,13 @@ package target
 // generator can render without needing go/types again.
 type Param struct {
 	Name    string  `json:"name"`
-	Kind    string  `json:"kind"`             // bytes string reader int uint bool float ctx struct ptrstruct oid cert certs certpool stdint
+	Kind    string  `json:"kind"`             // bytes string strings reader int uint bool float ctx anyptr struct ptrstruct oid cert certs certpool stdint
 	Type    string  `json:"type,omitempty"`   // Go type text, target package qualified as "target."
 	Fields  []Param `json:"fields,omitempty"` // for struct kinds: exported fields we can fill
 	Payload bool    `json:"payload,omitempty"`
+	// Variadic marks the last parameter of a variadic function: the harness
+	// passes the slice with "...". Kind "strings" with a slice Type.
+	Variadic bool `json:"variadic,omitempty"`
 }
 
 // Pair is a detected encode/decode pair used for the round-trip oracle.
@@ -44,7 +47,7 @@ type Target struct {
 	// (Parse, Decode, ...). A chained target runs Producer on part of the fuzz
 	// input and then calls the method on what it returned.
 	Producer     string   `json:"producer,omitempty"`
-	ProducerKind string   `json:"producer_kind,omitempty"` // bytes or string: what Producer takes
+	ProducerKind string   `json:"producer_kind,omitempty"` // bytes, string or reader: what Producer takes
 	ProducerPtr  bool     `json:"producer_ptr,omitempty"`
 	ProducerErr  bool     `json:"producer_err,omitempty"`
 	Params       []Param  `json:"params,omitempty"`

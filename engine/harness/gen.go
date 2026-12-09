@@ -245,9 +245,12 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		// input and the producer takes a chunk with a two-byte length; otherwise the
 		// producer gets everything that is left.
 		arg := map[bool]map[string]string{
-			true:  {"bytes": "r.Chunk()", "string": "r.ChunkString()"},
-			false: {"bytes": "r.Rest()", "string": "r.RestString()"},
+			true:  {"bytes": "r.Chunk()", "string": "r.ChunkString()", "reader": "bytes.NewReader(r.Chunk())"},
+			false: {"bytes": "r.Rest()", "string": "r.RestString()", "reader": "bytes.NewReader(r.Rest())"},
 		}[chunked][t.ProducerKind]
+		if t.ProducerKind == "reader" {
+			imp["bytes"] = true
+		}
 		if t.ProducerErr {
 			fmt.Fprintf(&b, "recv, err := target.%s(%s)\nif err != nil {\n\treturn\n}\n", t.Producer, arg)
 		} else {
@@ -276,7 +279,13 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 	if t.Returns > 0 {
 		lhs = strings.TrimSuffix(strings.Repeat("_, ", t.Returns), ", ") + " = "
 	}
-	fmt.Fprintf(&b, "%s%s(%s)\n", lhs, call, strings.Join(vars, ", "))
+	args := append([]string(nil), vars...)
+	for i, p := range t.Params {
+		if p.Variadic {
+			args[i] += "..."
+		}
+	}
+	fmt.Fprintf(&b, "%s%s(%s)\n", lhs, call, strings.Join(args, ", "))
 	return b.String(), nil
 }
 
@@ -340,6 +349,14 @@ func argExpr(p target.Param, imp map[string]bool) (string, error) {
 	case "ctx":
 		imp["context"] = true
 		return "context.Background()", nil
+	case "anyptr":
+		return "new(interface{})", nil
+	case "strings":
+		elem := strings.TrimPrefix(p.Type, "[]")
+		if elem == "string" {
+			return "r.Strings()", nil
+		}
+		return "func() []" + elem + " { ss := r.Strings(); o := make([]" + elem + ", len(ss)); for i, s := range ss { o[i] = " + elem + "(s) }; return o }()", nil
 	case "oid":
 		return "r.OID()", nil
 	case "cert":
