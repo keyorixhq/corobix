@@ -163,5 +163,30 @@ func crbxfzConfirm(t *testing.T, id, fuzzFunc string, fn func([]byte)) {
 		}
 		b, _ := json.Marshal(line)
 		fmt.Printf("CRBXFZ-CONFIRM %s\n", b)
+		// The same input with its nesting run made deeper (see crbxfzStretch): repeating the
+		// text adds siblings, not depth, so a cost that grows with depth is measured here.
+		if _, ok := crbxfzStretch(data, 1); ok {
+			nl := crbxfzConfirmLine{Target: id, Input: filepath.Base(path) + "+nesting", Len: len(data), Clock: clock}
+			nestOne := func(k int) (int64, uint64, int) {
+				in, _ := crbxfzStretch(data, k)
+				c, a := crbxfzMeasure(fn, in, cpuOK)
+				return c, a, len(in)
+			}
+			nestOne(1)
+			for k := 1; k <= 1<<16; k *= 2 {
+				if in, _ := crbxfzStretch(data, k); len(in) > 4<<20 {
+					nl.Note = "stopped at 4 MiB of input"
+					break
+				}
+				c, a, n := nestOne(k)
+				nl.Points = append(nl.Points, crbxfzPoint{K: k, Bytes: n, CPU: c, Alloc: a})
+				if c > 300000000 {
+					nl.Note = "stopped: one call took over 300 ms"
+					break
+				}
+			}
+			nb, _ := json.Marshal(nl)
+			fmt.Printf("CRBXFZ-CONFIRM %s\n", nb)
+		}
 	}
 }

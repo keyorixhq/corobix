@@ -636,6 +636,12 @@ var genericSeeds = []string{
 	"", "0", "a", "null", "{}", "[]", "[1,2,3]", `{"a":1}`, `{"a":{"b":[1,2,{"c":null}]}}`, "key: value\n",
 	"a=b", "a=b;c=d", "a:1", "<a/>", "<a b=\"c\">d</a>", "1.5e3", "-1", "true", "\"x\"", "# comment\n", "[section]\nk = 1\n",
 	"/a/b/c", "https://example.com/a?b=c#d", "{a}", "a,b,c\n1,2,3\n", "\x00", "\xff\xfe", "0x10", "(a (b c))",
+	// Deep nesting, about 2 KB each: recursion depth and depth-dependent cost are reached only
+	// from a seed of this shape (a byte fuzzer does not build a thousand levels by itself).
+	strings.Repeat("[", 1000) + strings.Repeat("]", 1000),
+	strings.Repeat(`{"a":`, 400) + "1" + strings.Repeat("}", 400),
+	strings.Repeat("<a>", 500) + strings.Repeat("</a>", 500),
+	strings.Repeat("(", 1000) + strings.Repeat(")", 1000),
 }
 
 // CollectSeeds gathers starting inputs for a package: files in its testdata

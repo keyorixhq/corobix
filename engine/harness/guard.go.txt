@@ -136,7 +136,150 @@ func crbxfzCall(t *testing.T, label string, data []byte, fn func([]byte)) {
 			t.Fatalf("crbx-fz: bounded-allocation: %s allocated %d MiB for a %d-byte input (limit %d MiB)", label, used>>20, len(data), limit>>20)
 		}
 	}
+	// Amplification: a small input that makes the call allocate megabytes, far above what the
+	// same call allocates on an empty input (fixed buffers, windows and tables are in that
+	// baseline and are not judged). The limit above is generous for big inputs; this one is for
+	// small inputs, where "declared length 10 MB in a 17-byte reply" lives.
+	// Starting inputs are judged only by the reporting run, like the cost checks: a documented
+	// input that is costly is a note on the target, not a reason to reject it.
+	if used := b1 - b0; used > crbxfzAmpMin && used > uint64(len(data))*crbxfzAmpPerByte && (!crbxfzIsSeed(data) || crbxfzSeedCost) {
+		if used >= crbxfzBaseline(fn)*4+crbxfzAmpMin {
+			e0, _ := crbxfzExact()
+			atomic.StoreInt64(&crbxfzStart, time.Now().UnixNano())
+			fn(data)
+			atomic.StoreInt64(&crbxfzStart, 0)
+			e1, _ := crbxfzExact()
+			if used := e1 - e0; used > crbxfzAmpMin && used > uint64(len(data))*crbxfzAmpPerByte && used >= crbxfzBaseline(fn)*4+crbxfzAmpMin {
+				t.Fatalf("crbx-fz: bounded-allocation: %s allocated %d MiB for a %d-byte input (amplification: more than %d MiB and %d bytes per input byte, the same call on an empty input allocates %d KiB)", label, used>>20, len(data), crbxfzAmpMin>>20, crbxfzAmpPerByte, crbxfzBaseline(fn)>>10)
+			}
+		}
+	}
 	crbxfzCost(t, label, data, fn)
+	crbxfzNestCost(t, label, data, fn)
+}
+
+const (
+	crbxfzAmpMin     = uint64(8 << 20)
+	crbxfzAmpPerByte = uint64(20000)
+)
+
+var (
+	crbxfzBaseOnce sync.Once
+	crbxfzBaseVal  uint64
+)
+
+// crbxfzBaseline is what fn allocates on an empty input: the smallest of three runs, measured once.
+func crbxfzBaseline(fn func([]byte)) uint64 {
+	crbxfzBaseOnce.Do(func() {
+		best := ^uint64(0)
+		for i := 0; i < 3; i++ {
+			atomic.StoreInt64(&crbxfzStart, time.Now().UnixNano())
+			e0, _ := crbxfzExact()
+			func() {
+				defer func() { _ = recover() }()
+				fn([]byte{})
+			}()
+			e1, _ := crbxfzExact()
+			atomic.StoreInt64(&crbxfzStart, 0)
+			if e1-e0 < best {
+				best = e1 - e0
+			}
+		}
+		crbxfzBaseVal = best
+	})
+	return crbxfzBaseVal
+}
+
+// crbxfzStretch grows the deepest run of opening brackets in data (and the run of closing
+// brackets after it) k times, so that the nesting depth, not the length of the repeated text,
+// is what scales. ok is false when the input has no run of at least 8 equal opening brackets.
+func crbxfzStretch(data []byte, k int) (out []byte, ok bool) {
+	bi, bj := -1, -1
+	for i := 0; i < len(data); {
+		c := data[i]
+		j := i
+		for j < len(data) && data[j] == c {
+			j++
+		}
+		if (c == '[' || c == '{' || c == '(' || c == '<') && j-i >= 8 && j-i > bj-bi {
+			bi, bj = i, j
+		}
+		i = j
+	}
+	if bi < 0 {
+		return nil, false
+	}
+	closer := map[byte]byte{'[': ']', '{': '}', '(': ')', '<': '>'}[data[bi]]
+	ci, cj := -1, -1
+	for i := bj; i < len(data); i++ {
+		if data[i] == closer {
+			ci = i
+			cj = i
+			for cj < len(data) && data[cj] == closer {
+				cj++
+			}
+			break
+		}
+	}
+	out = append(out, data[:bi]...)
+	out = append(out, bytes.Repeat(data[bi:bi+1], (bj-bi)*k)...)
+	if ci < 0 {
+		return append(out, data[bj:]...), true
+	}
+	out = append(out, data[bj:ci]...)
+	out = append(out, bytes.Repeat(data[ci:ci+1], (cj-ci)*k)...)
+	return append(out, data[cj:]...), true
+}
+
+// crbxfzNestCost is crbxfzCost for depth: same input with its nesting run 1, 2 and 4 times as
+// deep. Repeating the whole input (crbxfzCost) adds siblings, not depth, so an algorithm that
+// is quadratic in nesting depth looks linear there.
+func crbxfzNestCost(t *testing.T, label string, data []byte, fn func([]byte)) {
+	t.Helper()
+	if crbxfzNoCost || len(data) < 16 || len(data) > 1<<14 {
+		return
+	}
+	if _, ok := crbxfzStretch(data, 1); !ok {
+		return
+	}
+	if !crbxfzSampled(data) {
+		return // same sampling as the repeat check, starting inputs only in the reporting run
+	}
+	var bs, ms [3]uint64
+	var ks = [3]int{1, 2, 4}
+	for i, k := range ks {
+		in, _ := crbxfzStretch(data, k)
+		if len(in) > 1<<18 {
+			return
+		}
+		best := ^uint64(0)
+		var bm uint64
+		for r := 0; r < 3; r++ {
+			atomic.StoreInt64(&crbxfzStart, time.Now().UnixNano())
+			b0, o0 := crbxfzExact()
+			func() {
+				defer func() { _ = recover() }()
+				fn(in)
+			}()
+			b1, o1 := crbxfzExact()
+			atomic.StoreInt64(&crbxfzStart, 0)
+			if b1-b0 < best {
+				best, bm = b1-b0, o1-o0
+			}
+		}
+		bs[i], ms[i] = best, bm
+	}
+	ratio := func(a, b uint64) float64 {
+		if a == 0 {
+			a = 1
+		}
+		return float64(b) / float64(a)
+	}
+	for i := 1; i < 3; i++ {
+		if rb := ratio(bs[i-1], bs[i]); bs[i] >= 1<<20 && rb > 3.0 {
+			t.Fatalf("crbx-fz: SUPERLINEAR: %s: nesting depth x%d -> x%d allocation grew x%.1f; linear would be x2, quadratic x4", label, ks[i-1], ks[i], rb)
+		}
+	}
 }
 
 var (
