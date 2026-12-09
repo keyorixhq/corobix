@@ -281,3 +281,80 @@ class HarnessesDirOverride(unittest.TestCase):
             os.environ.pop("FZ_HARNESSES", None)
             if old is not None:
                 os.environ["FZ_HARNESSES"] = old
+
+
+def _engine_rec(**kw):
+    r = {"schema": "crbx-fz.finding/v1", "title": "p.Parse crashes with an out-of-range index or slice bound",
+         "module": "example.com/m", "class": "panic-index", "severity": "unrated",
+         "signature": "2f04a8de6151ca8706e01448e7a4ab3a",
+         "source": {"tool": "crbx-fz", "version": "0.1.0-dev", "target": "p.Parse"},
+         "triage": {"label": "DEFECT", "rule": "a rule", "confidence": "high"},
+         "location": {"file": "p/p.go", "line": 6}, "commit": "abc",
+         "evidence": "runtime error: index out of range [5] with length 4",
+         "repro": {"command": "crbx-fz quick --target 'p.Parse' .", "input_kept": False},
+         "dates": {"found": "2026-12-07"}}
+    r.update(kw)
+    return r
+
+
+class FindingIntake(unittest.TestCase):
+    """fz.py intake --finding: files crbx-fz records, refuses bad ones, dedupes by engine signature."""
+
+    def setUp(self):
+        self.t = TempRepo()
+        self.d = os.path.join(self.t.root, "in")
+        os.makedirs(self.d)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def put(self, name, rec):
+        write(os.path.join(self.d, name), json.dumps(rec))
+
+    def test_dry_run_writes_nothing_then_apply_files_one_record(self):
+        self.put("a.json", _engine_rec())
+        rc, out = self.t.fz("intake", "--finding", self.d, "--scope", "first-party")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("1 new", out)
+        self.assertEqual(self.t.records(), {})
+        rc, out = self.t.fz("intake", "--finding", self.d, "--scope", "first-party", "--apply")
+        self.assertEqual(rc, 0, out)
+        recs = self.t.records()
+        self.assertEqual(len(recs), 1)
+        r = next(iter(recs.values()))
+        self.assertEqual((r["scope"], r["severity"], r["disposition"], r["source"]), ("first-party", "unrated", "active", "fuzz"))
+        self.assertEqual(r["signature"], "2f04a8de6151")
+        self.assertEqual(r["crbxfz"]["signature"], "2f04a8de6151ca8706e01448e7a4ab3a")
+        self.assertEqual(r["crbxfz"]["verdict"]["label"], "DEFECT")
+        self.assertNotIn("triage", r)  # that key is the AI-T1 format
+        rc, out = self.t.fz("check")
+        self.assertEqual(rc, 0, out)  # a filed record passes the registry's own check
+
+    def test_same_signature_is_known_not_new(self):
+        self.put("a.json", _engine_rec())
+        self.t.fz("intake", "--finding", self.d, "--scope", "first-party", "--apply")
+        rc, out = self.t.fz("intake", "--finding", self.d, "--scope", "first-party", "--apply")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("known", out)
+        self.assertEqual(len(self.t.records()), 1)
+
+    def test_refuses_stored_input_unknown_schema_and_evidence_on_other_classes(self):
+        bad = {
+            "kept.json": _engine_rec(repro={"command": "x", "input_kept": True}),
+            "schema.json": _engine_rec(schema="other/v9"),
+            "ev.json": _engine_rec(**{"class": "oracle-mismatch"}),
+            "abs.json": _engine_rec(location={"file": "/etc/passwd", "line": 1}),
+            "sev.json": _engine_rec(severity="high"),
+        }
+        for n, r in bad.items():
+            self.put(n, r)
+        rc, out = self.t.fz("intake", "--finding", self.d, "--scope", "upstream", "--apply")
+        self.assertEqual(rc, 2, out)
+        self.assertEqual(out.count("REFUSED"), 5, out)
+        self.assertEqual(self.t.records(), {})
+
+    def test_scope_is_required(self):
+        self.put("a.json", _engine_rec())
+        rc, out = self.t.fz("intake", "--finding", self.d)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("--scope", out)

@@ -60,3 +60,10 @@ The scripts take their locations from the environment, so the same files run on 
 On fz-orch (2026-12-06) they run from a checkout of this repository as user `fz`, with
 `TRIAGE_BASE=/home/fz/triage`, `TRIAGE_TOKEN_FILE=/home/fz/.gh_token`, `TRIAGE_NTFY_FILE=/home/fz/.config/crasher-pull/ntfy-url`
 and `RUNNER=fz-runner`; the model session still has no network and no GitHub token in its environment.
+
+## ntfy priority by verdict
+`triage-intake.sh` sends one ntfy line per verdict. Priority follows what a person has to do: `live-bug` 5 (siren), `needs-human` 3,
+everything else (false-positive-*, duplicate, flaky, fixed-on-main, does-not-reproduce) 2, a quiet line, because the dispatcher
+(`ops/dispatch`) or the registry already handles it. `test-verdict-prio.sh` pins the mapping. The raw rig alert
+(`notify_crash` in the fuzz runner, priority 5 by default) fires before any verdict exists; set `NOTIFY_CRASH_PRIORITY=2` in the rig's
+fuzz.conf so the verdict line is the loud one.

@@ -26,7 +26,7 @@ python3 fz.py due [--days 30]    # deadlines and next actions, overdue first
 python3 fz.py counters           # talk counters
 python3 fz.py show KFZ-2026-004
 python3 fz.py disclosure-draft KFZ-2026-004 [--days 30] [--format text|json]   # rule-7 draft; edit before sending
-python3 fz.py new --module M --title T --class C   # new record, found = today
+python3 fz.py new --module M --title T --class C   # new record, found = today; the id skips record files in OPEN PRs of the data repo (FZ_DATA_REPO, FZ_NO_OPEN_PRS=1 to disable)
 python3 fz.py set KFZ-2026-004 dates.acknowledged='"2026-11-12"' next.date='"2026-11-20"'
 python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
@@ -140,3 +140,31 @@ Optional (intake / progress):
 - Upstream fixed it: set `dates.fixed`; run the repro against the fixed version; make sure a regression test exists.
 - Published advisory / vulndb / CVE: add to `public_proof`, set `cve` / `go_id`.
 - Then `python3 fz.py check && python3 fz.py render`.
+
+## Filing engine findings (`intake --finding`)
+
+`crbx-fz quick --findings DIR` writes one `crbx-fz.finding/v1` JSON file per root cause (see engine/README.md).
+`python3 fz.py intake --finding DIR --scope upstream|first-party [--apply]` files them (dry run without `--apply`):
+each file is re-validated (schema, severity `unrated`, no stored crash input, evidence only for Go runtime
+errors), a record with the same engine signature is reported as `known` and not written again, otherwise the
+next `KFZ-` id is allocated with disposition `active`. The engine's own verdict is kept under `crbxfz`; the
+`triage` key stays free for the AI-T1 step, and `repro.private_path` is `TODO` until a person attaches the
+reproducer. A hint lists existing records of the same module.
+
+## attach-siblings
+`python3 fz.py attach-siblings [--crashers-root DIR] [--apply]` (dry-run by default). Every crasher input gets a row. An input belongs
+to its fuzz function for certain and to a defect (a record) only after a replay gives the same signature, so records are never
+changed by this command. An input that is in no record and not in `index/crashers.json` gets a row in `index/inputs.json`
+(function, sha256, size, date added, status): `candidate` with the record(s) that cover a sibling input of the same function, or
+`unattributed` when the function has no record. An input a record already names (its `crashers`, or a `private_path` that is a
+whole fuzz-function dir) is only added to `crashers.json`. Refs shallower than `crashers/<project>/<pkg>/<Fuzz>` (an umbrella
+record naming a whole project) cover nothing. `upstream-wave1` and `seed_*` are skipped. Only paths and hashes are stored, never
+input bytes. Replaying candidates on newer versions (the progression pass) is what turns a row into `confirmed` or a new record.
+
+## replay-inputs
+`python3 fz.py replay-inputs --list` prints the open rows (status candidate / unattributed, project keyorix or dashdiag) of
+`index/inputs.json`; `--results FILE [--main SHA] [--apply]` takes the runner's `crasher-replay.sh` lines and records the last 4 verdicts
+on each row. It never edits a record and never confirms a row (confirming needs the same signature). Events: `ALERT` (an input of a
+candidate record that is fixed, false-positive or handled-elsewhere FAILS on main, exit 2), `NEW` (fails, no candidate record),
+`OPEN` (fails, candidate record still open), `FLAKY`. `ops/fz-inputs-orch.sh` runs it from fz-orch with the replays on fz-runner and
+opens a PR that changes only `index/inputs.json`.

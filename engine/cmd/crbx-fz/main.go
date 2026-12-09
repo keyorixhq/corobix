@@ -58,6 +58,12 @@ usage:
                     cache, no network), [--known] (OSV lookup, USES THE NETWORK, sends the module path only)
   crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer] [--known] [--json] [DIR]
                     measure kept inputs again without fuzzing (same checks as quick)
+  crbx-fz finding check FILE...
+                    validate finding records; exit 1 if any is invalid
+  crbx-fz finding confirm --by NAME --verdict V FILE
+                    a person confirms the verdict (library_defect, harness_defect, expected_rejection, known_class)
+  crbx-fz finding gate FILE...
+                    exit 0 only if every record is a library_defect confirmed by a person (the step before any report)
   crbx-fz version
 `
 
@@ -79,6 +85,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdQuick(args[1:], stdout, stderr)
 	case "confirm":
 		return cmdConfirm(args[1:], stdout, stderr)
+	case "finding":
+		return cmdFinding(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0

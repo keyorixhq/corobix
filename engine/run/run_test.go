@@ -40,3 +40,24 @@ func TestDedupeKeepsFirstPerSignature(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestNotReproduced(t *testing.T) {
+	cases := []struct {
+		name     string
+		out, rep string
+		replayed bool
+		want     bool
+	}{
+		{"replay passes", "--- FAIL: F\n    fuzzing process hung or terminated unexpectedly", "ok  \tx\t0.4s\n", true, true},
+		{"replay passes (PASS line)", "fuzzing process hung or terminated unexpectedly", "PASS\nok  x 1s\n", true, true},
+		{"replay fails unknown way", "x", "--- FAIL: F\nweird\n", true, false},
+		{"replay panics", "x", "ok\npanic: boom\n", true, false},
+		{"no saved input, worker gone", "fuzzing process hung or terminated unexpectedly: exit status 2", "", false, true},
+		{"no saved input, plain failure", "--- FAIL: F\nsomething else", "", false, false},
+	}
+	for _, c := range cases {
+		if got := NotReproduced(c.out, c.rep, c.replayed); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}

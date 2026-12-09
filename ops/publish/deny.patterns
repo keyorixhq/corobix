@@ -1,0 +1,13 @@
+# ERE patterns that must not appear in lines ADDED to the public repo. Existing public lines are not re-checked
+# (the public repo already carries some lab names); a new line that matches fails the publish until it is reworded.
+KFZ-[0-9]{4}-[0-9]+
+fuzz-corpus
+\b192\.168\.[0-9]+\.[0-9]+
+\b10\.[0-9]+\.[0-9]+\.[0-9]+\b
+\bpve[0-9]+\b
+\bfz-(orch|runner)\b
+\bvcd-[a-z]+
+(ghp|gho|github_pat)_[A-Za-z0-9_]{20,}
+-----BEGIN [A-Z ]*PRIVATE KEY-----
+[A-Za-z0-9._%+-]+@(gmail|keyorix)\.[a-z]+
+corobix-private

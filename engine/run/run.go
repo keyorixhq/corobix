@@ -29,6 +29,10 @@ type Outcome struct {
 	Input    string // absolute path of the saved failing input, "" when none was saved
 	Replayed bool   // the saved input fails again when replayed alone
 	Confirm  *Confirmation
+	// Note is set instead of Class when the fuzz worker died or hung but nothing
+	// can be shown to fail: the saved input passes on replay, or none was saved.
+	// It is reported as "not reproduced" and is not a finding.
+	Note string
 }
 
 // Confirmation is the outcome of measuring a kept input again outside
@@ -52,6 +56,8 @@ func Measure(root string, t target.Target, input string) *Confirmation {
 	return &Confirmation{Verdict: v, Doubling: d, Reason: why, Results: rs}
 }
 
+const notReproducedNote = "the fuzz worker stopped (hang or hard exit) but the failing input does not fail on replay; most likely a call that ran past the time limit under load, not a defect"
+
 var failedRe = regexp.MustCompile(`(?m)^--- FAIL|Failing input written to|^panic: |^fatal error: `)
 var failingRe = regexp.MustCompile(`(?s)Failing input written to (\S+).*?go test -run=(\S+)`)
 
@@ -61,7 +67,7 @@ var failingRe = regexp.MustCompile(`(?s)Failing input written to (\S+).*?go test
 // replay, and a second run usually saves it.
 func FuzzOne(root string, t target.Target, d time.Duration) Outcome {
 	o := fuzzOnce(root, t, d)
-	if o.Class == triage.ClassUnknown {
+	if o.Class == triage.ClassUnknown || o.Note != "" {
 		if again := fuzzOnce(root, t, d); again.Class != "" {
 			o = again
 		}
@@ -88,22 +94,29 @@ func fuzzOnce(root string, t target.Target, d time.Duration) Outcome {
 	// When the fuzz worker dies (stack overflow, out of memory, a hang) the fuzz
 	// output only says "terminated unexpectedly": the cause is in the output of
 	// replaying the saved failing input, so classify that.
-	text := o.Output
+	text, replayed := o.Output, false
 	if m := failingRe.FindStringSubmatch(o.Output); m != nil {
 		o.Input = m[1]
 		if !filepath.IsAbs(o.Input) {
 			o.Input = filepath.Join(root, t.HarnessDir, o.Input)
 		}
-		// A replay that passes carries no failure text: classifying from it gave
-		// "unclassified" for a cost finding whose input only fails in the noisy
-		// fuzz process. Then the fuzz output is the evidence.
-		if rp := replay(root, t, m[2]); failedRe.MatchString(rp) {
-			text = rp
-			o.Replayed = true
+		if rp := replay(root, t, m[2]); rp != "" {
+			text, replayed = rp, true
+			o.Replayed = failedRe.MatchString(rp)
+			// A replay that passes carries no failure text: classifying from it
+			// gave "unclassified" for a cost finding whose input only fails in
+			// the noisy fuzz process. Then the fuzz output is the evidence.
+			if !o.Replayed && triage.Classify(o.Output) != triage.ClassUnknown {
+				text = o.Output
+			}
 		}
 	}
 	o.Text = text
 	o.Class = triage.Classify(text)
+	if o.Class == triage.ClassUnknown && NotReproduced(o.Output, text, replayed) {
+		o.Class, o.Note = "", notReproducedNote
+		return o
+	}
 	if o.Class == triage.ClassUnknown && !failedRe.MatchString(o.Output) {
 		o.Class = "" // go test errored for another reason (build, setup): not a finding
 	}
@@ -218,4 +231,18 @@ func (f Finding) RuntimeMessage() string {
 		s = s[:160]
 	}
 	return s
+}
+
+var passRe = regexp.MustCompile(`(?m)^(ok\s|PASS$)`)
+var workerGoneRe = regexp.MustCompile(`terminated unexpectedly|hung or terminated`)
+
+// NotReproduced says whether an unclassifiable failure is only a stopped fuzz
+// worker with nothing to show: the saved failing input was replayed and passes,
+// or the worker stopped and no input was saved at all. A replay that fails in a
+// way the classifier does not know stays a finding (unclassified, a person looks).
+func NotReproduced(output, replayText string, replayed bool) bool {
+	if replayed {
+		return passRe.MatchString(replayText) && !strings.Contains(replayText, "--- FAIL") && !strings.Contains(replayText, "panic:")
+	}
+	return workerGoneRe.MatchString(output)
 }

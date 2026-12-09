@@ -1,0 +1,10 @@
+[Unit]
+Description=fz-inputs weekly replay of open crasher inputs on current main (orchestrated; executes on fz-runner)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=fz
+ExecStart=/bin/bash -c '. /home/fz/bin/fz-env.sh; exec bash /home/fz/corobix-private/ops/fz-inputs-orch.sh'
+TimeoutStartSec=2h
+SuccessExitStatus=1 2

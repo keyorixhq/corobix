@@ -170,8 +170,11 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		}
 		logf("fuzzing %s for %s", t.DisplayName(), budget)
 		out.Fuzzed++
-		if o := fzrun.FuzzOne(root, t, budget); o.Class != "" {
+		o := fzrun.FuzzOne(root, t, budget)
+		if o.Class != "" {
 			found = append(found, fzrun.Analyze(t, o, res.Module))
+		} else if o.Note != "" {
+			out.NotRun = append(out.NotRun, t.DisplayName()+": not reproduced: "+o.Note)
 		}
 	}
 	found = fzrun.Dedupe(found)

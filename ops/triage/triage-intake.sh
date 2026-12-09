@@ -21,6 +21,16 @@ log(){ echo "$(date -u +%FT%TZ) $*" >> "$BASE/logs/triage.log"; }
 api(){ curl -fsS -m 40 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$@"; }
 gitx(){ git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$T" | base64 -w0)" "$@"; }
 notify(){ [ -n "$NTFY" ] && curl -s -m 10 -H "Title: fuzz triage" -d "$1" "$NTFY" >/dev/null 2>&1; }
+# verdict_prio <verdict text> -> "<ntfy priority> <tags>". Only a verdict that needs a person is loud; noise (oracle
+# false positives, duplicates, flaky, fixed on main) is a quiet line, because the dispatcher or the registry handles it.
+verdict_prio(){ case "$1" in
+  live-bug*) echo "5 rotating_light" ;;
+  needs-human*) echo "3 warning" ;;
+  *) echo "2 white_check_mark" ;; esac; }
+notify_verdict(){ # <verdict without the VERDICT: prefix> <message>
+  [ -n "$NTFY" ] || return 0
+  local pt; pt=$(verdict_prio "$1")
+  curl -s -m 10 -H "Title: fuzz triage" -H "Priority: ${pt%% *}" -H "Tags: ${pt#* }" -d "$2" "$NTFY" >/dev/null 2>&1; }
 
 sync_repo(){ # name
   local d="$BASE/repos/$1"
@@ -67,12 +77,17 @@ while read -r n sha; do
     if [ -n "$RUNNER" ]; then
       ssh -o BatchMode=yes "$RUNNER" "rm -rf $RD && mkdir -p $RD" && tar -C "$W/src/$repo" --exclude=.git -cf - . | ssh -o BatchMode=yes "$RUNNER" "tar -C $RD -xf -"
     fi
+    # the package may sit in a nested module (keyorix: migrate/ has its own go.mod and is not in go.work): run from the module root
+    # of the package with GOWORK=off, as crasher-replay.sh does; otherwise `go test` fails at setup and nothing is reproduced
+    mrel=.; d=$pkg; while [ "$d" != . ] && [ ! -f "$W/src/$repo/$d/go.mod" ]; do d=$(dirname "$d"); done
+    [ -f "$W/src/$repo/$d/go.mod" ] && mrel=$d
+    if [ "$mrel" = . ]; then mpkg="./$pkg"; genv=""; else mpkg="./${pkg#"$mrel"/}"; [ "$pkg" = "$mrel" ] && mpkg="."; genv="GOWORK=off "; fi
     for i in 1 2 3; do
-      echo "== run $i: go test -run ^$tgt\$/^$nm\$ ./$pkg" >> "$W/repro.txt"
+      echo "== run $i: ${genv}go test -run ^$tgt\$/^$nm\$ $mpkg (module root $mrel)" >> "$W/repro.txt"
       if [ -n "$RUNNER" ]; then
-        ssh -o BatchMode=yes "$RUNNER" ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; export GOFLAGS=-buildvcs=false; cd $RD && timeout 600 go test -count=1 -run '^${tgt}\$/^${nm}\$' ./$pkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log"
+        ssh -o BatchMode=yes "$RUNNER" ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; export GOFLAGS=-buildvcs=false; cd $RD/$mrel && ${genv}timeout 600 go test -count=1 -run '^${tgt}\$/^${nm}\$' $mpkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log"
       else
-        ( cd "$W/src/$repo" && timeout 600 go test -count=1 -run "^${tgt}\$/^${nm}\$" "./$pkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log" )
+        ( cd "$W/src/$repo/$mrel" && env ${genv:+GOWORK=off} timeout 600 go test -count=1 -run "^${tgt}\$/^${nm}\$" "$mpkg" > "$W/repro-$i.log" 2>&1; echo "exit=$?" >> "$W/repro-$i.log" )
       fi
       { grep -nE -- '^(--- |=== |ok |FAIL|PASS|panic:|exit=)|LEAK|INVALID|SKIP|_test\.go:[0-9]+:' "$W/repro-$i.log" | cut -c1-300 | head -30; echo "(full log: repro-$i.log, $(wc -l < "$W/repro-$i.log") lines)"; } >> "$W/repro.txt"
     done
@@ -92,7 +107,7 @@ while read -r n sha; do
   { echo "# triage PR #$n (head ${sha:0:8}), $(date -u +%FT%TZ), exit $rc"; echo; cat "$W/out.md"; } > "$V"
   verdict=$(grep -m1 -E '^VERDICT:' "$W/out.md" | cut -c1-160)
   [ -z "$verdict" ] && verdict="VERDICT: needs-human (triage run produced no verdict, exit $rc)"
-  notify "PR #$n: ${verdict#VERDICT: } -> https://github.com/$OWNER/$FC/pull/$n"
+  notify_verdict "${verdict#VERDICT: }" "PR #$n: ${verdict#VERDICT: } -> https://github.com/$OWNER/$FC/pull/$n"
   if [ "$POST" = 1 ] && [ "$rc" = 0 ]; then
     body=$(printf '%s\n**Automated first-pass triage** (read-only; a human decides).\n\n%s\n' "$MARK" "$(cat "$W/out.md")")
     api -X POST "https://api.github.com/repos/$OWNER/$FC/issues/$n/comments" -d "$(jq -n --arg b "$body" '{body:$b}')" >/dev/null && log "PR #$n comment posted"
