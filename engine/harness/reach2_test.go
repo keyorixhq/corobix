@@ -3,6 +3,7 @@ package harness_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/keyorixhq/corobix/engine/discover"
@@ -122,6 +123,14 @@ func Each(data []byte, cb func(b byte, i int, k node.Flags) error) {
 	}
 }
 
+// Stream is a decoder built from a reader; its method takes only a pointer the
+// decoder fills, so all of the input belongs to the reader (no length prefix, no cap).
+type Stream struct{ r io.Reader }
+
+func NewStream(r io.Reader) *Stream { return &Stream{r} }
+
+func (s *Stream) Decode(v interface{}) error { _, err := io.ReadAll(s.r); return err }
+
 // Run takes an options struct whose Extra field holds the input.
 func Run(o Opts) int {
 	if s, ok := o.Extra.(string); ok {
@@ -216,6 +225,19 @@ func TestReachForeignShapes(t *testing.T) {
 
 	if err := harness.Generate(dir, res.Targets, harness.Options{}); err != nil {
 		t.Fatal(err)
+	}
+	var streamSrc string
+	_ = filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
+		if err == nil && strings.HasSuffix(p, "FuzzCrbx_Stream_Decode_test.go") {
+			b, _ := os.ReadFile(p)
+			streamSrc = string(b)
+		}
+		return nil
+	})
+	if streamSrc == "" {
+		t.Error("Stream.Decode: no generated harness")
+	} else if strings.Contains(streamSrc, "Chunk") || !strings.Contains(streamSrc, "r.Rest()") {
+		t.Errorf("Stream.Decode: the reader must get all of the input (r.Rest()), not a length-prefixed chunk:\n%s", streamSrc)
 	}
 	harness.Validate(dir, res.Targets, nil)
 	for _, tg := range res.Targets {
