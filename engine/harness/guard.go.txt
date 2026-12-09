@@ -274,6 +274,8 @@ func (r *crbxfzReader) u16() int { return int(r.byte())<<8 | int(r.byte()) }
 func (r *crbxfzReader) Int() int        { return r.u16()%4352 - 256 }
 func (r *crbxfzReader) Uint() uint      { return uint(r.u16() % 4096) }
 func (r *crbxfzReader) Float() float64  { return float64(int16(r.u16())) / 16 }
+// Flags reads 32 bits: flag sets and enums reach their high bits.
+func (r *crbxfzReader) Flags() uint64 { return uint64(r.u16())<<16 | uint64(r.u16()) }
 func (r *crbxfzReader) Bool() bool      { return r.byte()&1 == 1 }
 // Rest and Bytes return slices whose capacity equals their length. Without
 // that, code that slices past len (b[1:4] on a 1-byte input) reads into the

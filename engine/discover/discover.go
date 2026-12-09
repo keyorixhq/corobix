@@ -49,6 +49,15 @@ func Scan(o Options) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loading packages: %w", err)
 	}
+	world = pkgs
+	moduleDir, moduleExtra, extraLoaded = "", nil, false
+	for _, pkg := range pkgs {
+		if pkg.Module != nil && pkg.Module.Dir != "" {
+			moduleDir = pkg.Module.Dir
+			break
+		}
+	}
+	defer func() { world, moduleDir, moduleExtra, extraLoaded = nil, "", nil, false }()
 	res := &Result{}
 	var all, near []target.Target
 	for _, pkg := range pkgs {
@@ -199,6 +208,11 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 			for i := 0; i < sig.Params().Len(); i++ {
 				v := sig.Params().At(i)
 				p, ok, reason := classify(v.Type(), pkg.Types, 0)
+				if !ok {
+					if rp, rok := rescue(v.Type(), v.Name(), fd, pkg.Types); rok {
+						p, ok = rp, true
+					}
+				}
 				if sig.Variadic() && i == sig.Params().Len()-1 {
 					// The variadic tail is optional: a list of strings is driven from
 					// the input, anything else is left out (the call passes none).
@@ -228,6 +242,17 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 			if !hasInput(t.Params) && recvNamed != nil {
 				if p, ok := producers[recvName]; ok {
 					chain = &p
+				}
+			}
+			if !hasInput(t.Params) && chain == nil && recvName == "" && len(t.Params) > 0 {
+				if c := builderChain(sig); c != nil {
+					t.Chain = c
+					t.Class = map[string]string{"bytes": "bytes", "string": "text"}[c.FinalKind]
+					t.Score, t.Reasons = rank(t, fd, kinds, netish, dataish, cgo)
+					t.Reasons = append(t.Reasons, "the input reaches code through the value this function returns: "+t.Name+"(...)."+strings.Join(append(append([]string(nil), c.Steps...), c.Final), ".")+"(input)")
+					account(fd, StatusFuzzable, "chained: the input is passed to the "+c.Final+" method of the returned value", "chain")
+					targets = append(targets, t)
+					continue
 				}
 			}
 			if !hasInput(t.Params) && chain == nil {
@@ -269,7 +294,10 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 						continue
 					}
 				} else {
-					t.Ctor, t.CtorPtr, t.CtorErr = c.name, c.ptr, c.err
+					t.Ctor, t.CtorPtr, t.CtorErr, t.CtorArgs = c.name, c.ptr, c.err, c.args
+					if c.name == "" {
+						t.RecvFields = recvFields(recvNamed, pkg.Types)
+					}
 				}
 			}
 			if chain != nil {
@@ -317,7 +345,7 @@ func looksInteresting(name string) bool {
 func hasInput(ps []target.Param) bool {
 	for _, p := range ps {
 		switch p.Kind {
-		case "bytes", "string", "reader":
+		case "bytes", "string", "reader", "anystr":
 			return true
 		case "struct", "ptrstruct":
 			if hasInput(p.Fields) {
@@ -508,6 +536,11 @@ func structParam(n *types.Named, st *types.Struct, self *types.Package, depth in
 			continue
 		}
 		fp, ok, _ := classify(f.Type(), self, depth+1)
+		if ok && fp.Kind == "anyptr" {
+			// an interface{} field of an options or parameter struct holds the
+			// input itself (a parser's Source), not a decode destination
+			fp = target.Param{Kind: "anystr", Type: "interface{}"}
+		}
 		if !ok || fp.Kind == "ctx" || fp.Kind == "reader" {
 			continue
 		}
@@ -525,9 +558,13 @@ func structParam(n *types.Named, st *types.Struct, self *types.Package, depth in
 type ctor struct {
 	name     string
 	ptr, err bool
+	args     []target.Param // plain number or flag arguments the harness fills from the input
 }
 
-// findCtors maps a type name to an argument-free constructor New<T>() or New().
+// findCtors maps a type name to an argument-free constructor New<T>() or New(),
+// or to a New* constructor whose arguments are numbers and flags with at least
+// one named flag type (NewWithExtensions(ext)): the flags are configuration
+// worth fuzzing, so that constructor wins over the plain one.
 func findCtors(pkg *packages.Package) map[string]ctor {
 	out := map[string]ctor{}
 	scope := pkg.Types.Scope()
@@ -537,8 +574,15 @@ func findCtors(pkg *packages.Package) map[string]ctor {
 			continue
 		}
 		sig := fn.Type().(*types.Signature)
-		if sig.Params().Len() != 0 || sig.Results().Len() < 1 || sig.Results().Len() > 2 {
+		if sig.Results().Len() < 1 || sig.Results().Len() > 2 || sig.TypeParams().Len() > 0 {
 			continue
+		}
+		var args []target.Param
+		if sig.Params().Len() != 0 {
+			var ok bool
+			if args, ok = scalarSignature(sig, pkg.Types); !ok || !hasFlags(args) {
+				continue
+			}
 		}
 		rt, ptr := sig.Results().At(0).Type(), false
 		if p, ok := rt.(*types.Pointer); ok {
@@ -552,8 +596,42 @@ func findCtors(pkg *packages.Package) map[string]ctor {
 		if hasErr && sig.Results().At(1).Type().String() != "error" {
 			continue
 		}
-		if nm == "New" || nm == "New"+n.Obj().Name() {
-			out[n.Obj().Name()] = ctor{name: nm, ptr: ptr, err: hasErr}
+		if len(args) > 0 || nm == "New" || nm == "New"+n.Obj().Name() {
+			if old, ok := out[n.Obj().Name()]; ok && len(old.args) >= len(args) {
+				continue
+			}
+			out[n.Obj().Name()] = ctor{name: nm, ptr: ptr, err: hasErr, args: args}
+		}
+	}
+	return out
+}
+
+func hasFlags(ps []target.Param) bool {
+	for _, p := range ps {
+		if p.Kind == "flags" {
+			return true
+		}
+	}
+	return false
+}
+
+// recvFields lists the exported number and bool fields of a struct receiver
+// built as a zero value: an options type (UnmarshalOptions{DiscardUnknown})
+// whose settings change what the method does.
+func recvFields(n *types.Named, self *types.Package) []target.Param {
+	st, ok := n.Underlying().(*types.Struct)
+	if !ok {
+		return nil
+	}
+	var out []target.Param
+	for i := 0; i < st.NumFields(); i++ {
+		f := st.Field(i)
+		if !f.Exported() || f.Embedded() {
+			continue
+		}
+		if p, ok := scalarArg(f.Type(), self); ok {
+			p.Name = f.Name()
+			out = append(out, p)
 		}
 	}
 	return out
@@ -571,6 +649,11 @@ func ctorFor(n *types.Named, ctors map[string]ctor) (ctor, string) {
 	case *types.Struct:
 		for i := 0; i < u.NumFields(); i++ {
 			f := u.Field(i)
+			if f.Exported() {
+				// an exported field is a setting the caller chooses; nil is its
+				// documented default
+				continue
+			}
 			switch f.Type().Underlying().(type) {
 			case *types.Pointer, *types.Map, *types.Chan, *types.Signature, *types.Interface:
 				return ctor{}, "needs a constructor: " + n.Obj().Name() + " has a " + f.Name() + " field that a zero value leaves nil, and there is no argument-free New" + n.Obj().Name() + "()"
