@@ -259,7 +259,19 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 	// With any parameter of its own the method reads its parameters from the input too,
 	// so the producer takes a length-prefixed chunk at the front ([len16][DER][params...]):
 	// a seed is then the same shape for every chained target of a library.
-	chunked := hasPayload || len(t.Params) > 0
+	// A parameter filled without reading the input (a pointer to a zero value, a typed nil,
+	// a context, a callback) does not need the chunk: the producer then gets all that is
+	// left, as it does for a function with no parameter. A length-prefixed chunk caps the
+	// producer's input at 65535 bytes and hides growth from the cost check, which repeats
+	// the input to measure it.
+	chunked := hasPayload
+	for _, p := range t.Params {
+		switch p.Kind {
+		case "anyptr", "nil", "ctx", "func":
+		default:
+			chunked = true
+		}
+	}
 	producerDone := t.Producer == ""
 	emitProducer := func() {
 		if producerDone {
