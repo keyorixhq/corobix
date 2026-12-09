@@ -20,4 +20,4 @@ A license that (1) lets enterprises use the engine inside their own company, (2)
 3. Third-party consultancies running the engine for clients are outside "professional services to a licensee" unless the client is itself a licensee; a lawyer should say whether to state this more explicitly.
 4. Authorship of generated code: protection by copyright needs human authorship in many jurisdictions; tell the lawyer how much of the code was written with an AI tool.
 5. Trademark "Corobix" is not covered by the license (the FSL denies trademark rights) and is not registered.
-6. Public wording: the public README and talk abstracts say "open-source" in places; change to "source-available" before the engine is published under the FSL.
+6. Public wording: checked 2026-12-09. The only "open-source" in the current public texts is the public README line about the 34 open-source Go libraries that were fuzzed, which is correct. Talks describe the method, not the engine. Nothing to change now; recheck any new text about the engine before it goes out.
