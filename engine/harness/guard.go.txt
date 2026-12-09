@@ -39,6 +39,11 @@ var (
 	crbxfzCallLimit = crbxfzEnvDuration("CRBXFZ_CALL_TIMEOUT", 5*time.Second)
 	crbxfzHeapMiB   = crbxfzEnvInt("CRBXFZ_HEAP_MIB", 1024)
 	crbxfzNoCost    = os.Getenv("CRBXFZ_NO_COST") != ""
+	// Starting inputs are not judged by the cost check unless this is set (the
+	// validation run sets it once, only to report what a starting input shows):
+	// a seed that already costs more than linear must not decide that the target
+	// is not worth fuzzing.
+	crbxfzSeedCost = os.Getenv("CRBXFZ_SEED_COST") != ""
 
 	crbxfzStart int64 // unix nanos of the running call, 0 when idle
 	crbxfzLabel atomic.Value
@@ -134,9 +139,29 @@ func crbxfzCall(t *testing.T, label string, data []byte, fn func([]byte)) {
 	crbxfzCost(t, label, data, fn)
 }
 
+var (
+	crbxfzSeedOnce sync.Once
+	crbxfzSeedSet  map[string]bool
+)
+
+func crbxfzIsSeed(data []byte) bool {
+	crbxfzSeedOnce.Do(func() {
+		crbxfzSeedSet = map[string]bool{}
+		for _, s := range crbxfzSeeds() {
+			crbxfzSeedSet[string(s)] = true
+		}
+	})
+	return crbxfzSeedSet[string(data)]
+}
+
 func crbxfzSampled(data []byte) bool {
 	if crbxfzNoCost || len(data) < 8 || len(data) > 1<<15 {
 		return false
+	}
+	if crbxfzIsSeed(data) {
+		// Starting inputs are judged only by the reporting run, and then all of them
+		// (not one in eight), so that the report does not depend on a hash.
+		return crbxfzSeedCost
 	}
 	h := fnv.New32a()
 	h.Write(data)

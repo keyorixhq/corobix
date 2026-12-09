@@ -136,6 +136,12 @@ func smoke(root, rel string, t *target.Target, logf func(string, ...interface{})
 	out, err := RunGo(root, 3*time.Minute, GoEnv(), "test", "-count=1", "-timeout=120s", "-run", "^"+t.FuzzFunc+"$", rel)
 	if err == nil {
 		t.Status = StatusUnchecked // upgraded by plant()
+		// Once more with the cost check on the starting inputs, only to say what they show.
+		env := append(GoEnv(), "CRBXFZ_SEED_COST=1")
+		if out2, err2 := RunGo(root, 3*time.Minute, env, "test", "-count=1", "-timeout=120s", "-run", "^"+t.FuzzFunc+"$", rel); err2 != nil && strings.Contains(out2, "crbx-fz: SUPERLINEAR") {
+			t.SeedCost = firstLines(failureText(out2), 1)
+			logf("%s: a starting input shows more than linear cost (not a reason to skip the target)", t.ID)
+		}
 		return
 	}
 	t.Status = StatusSeedCrash

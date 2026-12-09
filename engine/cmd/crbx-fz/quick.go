@@ -55,7 +55,13 @@ type quickOut struct {
 	NotRun []string `json:"not_run,omitempty"`
 	// NoTime lists targets that were never fuzzed because the --total budget ran out.
 	// "0 findings" next to a non-empty list means "not all checked", not "all clear".
-	NoTime   []string      `json:"no_time,omitempty"`
+	NoTime []string `json:"no_time,omitempty"`
+	// HarnessShape is the form of the generated harnesses (harness.Shape): two runs
+	// with different shapes are not like for like where a harness changed.
+	HarnessShape int `json:"harness_shape"`
+	// SeedCost lists targets whose starting inputs show more than linear cost. The
+	// targets are still fuzzed; the starting inputs are not judged while fuzzing.
+	SeedCost []string      `json:"seed_cost,omitempty"`
 	Findings []quickFinder `json:"findings"`
 }
 
@@ -194,7 +200,12 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	}
 	harness.Validate(root, targets, logf)
 
-	out := quickOut{Module: res.Module, Findings: []quickFinder{}}
+	out := quickOut{Module: res.Module, HarnessShape: harness.Shape, Findings: []quickFinder{}}
+	for _, t := range targets {
+		if t.SeedCost != "" {
+			out.SeedCost = append(out.SeedCost, t.DisplayName()+": "+t.SeedCost)
+		}
+	}
 	var found []fzrun.Finding
 	left := 0
 	for _, t := range targets {
@@ -345,6 +356,10 @@ func writeSarif(path string, stdout io.Writer, l sarif.Log) error {
 
 func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	fmt.Fprintf(w, "%s: fuzzed %d target(s), %d finding(s)\n", out.Module, out.Fuzzed, len(found))
+	fmt.Fprintf(w, "harness shape %d\n", out.HarnessShape)
+	for _, s := range out.SeedCost {
+		fmt.Fprintf(w, "starting input costs more than linear (target still fuzzed): %s\n", s)
+	}
 	if len(out.NoTime) > 0 {
 		fmt.Fprintf(w, "NOT FUZZED, the --total budget ran out (%d target(s)): %s\n", len(out.NoTime), strings.Join(out.NoTime, ", "))
 	}

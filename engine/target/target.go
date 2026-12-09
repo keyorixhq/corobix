@@ -115,7 +115,10 @@ type Target struct {
 	StatusNote   string   `json:"status_note,omitempty"`
 	// SeedCause, on a seed-crash: timeout, harness or target (see harness.SeedCause).
 	SeedCause string `json:"seed_cause,omitempty"`
-	Skipped   string `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
+	// SeedCost, when a starting input shows more than linear cost: what the cost check said.
+	// The target is still fuzzed; starting inputs are not judged by the check while fuzzing.
+	SeedCost string `json:"seed_cost,omitempty"`
+	Skipped  string `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
 }
 
 // DisplayName is the human name of a target: pkg.Func, pkg.Type.Method or the pair.
