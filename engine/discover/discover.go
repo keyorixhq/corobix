@@ -118,6 +118,15 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 			dataish = true
 		}
 	}
+	// The name check below ("Delete", "Send"...) only means something in a package
+	// that can reach the world outside the process: without these imports a
+	// Delete is an operation on a value, like jsonparser.Delete on a byte slice.
+	reachesOutside := false
+	for _, p := range []string{"os", "os/exec", "net", "net/http", "syscall", "database/sql", "io/ioutil", "plugin"} {
+		if pkg.Imports[p] != nil {
+			reachesOutside = true
+		}
+	}
 	ctors := findCtors(pkg)
 	producers := findProducers(pkg)
 	account := func(fd *ast.FuncDecl, status, reason, class string) {
@@ -151,10 +160,6 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 			}
 			if sig.TypeParams().Len() > 0 {
 				account(fd, StatusNotFuzzable, "generic function: the harness generator cannot instantiate type parameters", "")
-				continue
-			}
-			if sig.Variadic() {
-				account(fd, StatusNotFuzzable, "variadic function: not driven by the harness generator", "")
 				continue
 			}
 			recvName, recvPtr, recvNamed := "", false, (*types.Named)(nil)
@@ -194,6 +199,15 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 			for i := 0; i < sig.Params().Len(); i++ {
 				v := sig.Params().At(i)
 				p, ok, reason := classify(v.Type(), pkg.Types, 0)
+				if sig.Variadic() && i == sig.Params().Len()-1 {
+					// The variadic tail is optional: a list of strings is driven from
+					// the input, anything else is left out (the call passes none).
+					if ok && p.Kind == "strings" {
+						p.Variadic = true
+					} else {
+						continue
+					}
+				}
 				if !ok {
 					okAll, why = false, fmt.Sprintf("parameter %q: %s", v.Name(), reason)
 					break
@@ -237,7 +251,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 				near = append(near, t)
 				continue
 			}
-			if sideEffectName.MatchString(t.Name) {
+			if sideEffectName.MatchString(t.Name) && (reachesOutside || cgo) {
 				t.Skipped = "skipped for safety: the name suggests it changes things outside the process"
 				account(fd, StatusNotFuzzable, t.Skipped, classOf(t.Params))
 				near = append(near, t)
@@ -348,6 +362,7 @@ func classOf(ps []target.Param) string {
 // ---- types ----------------------------------------------------------------
 
 func classify(t types.Type, self *types.Package, depth int) (target.Param, bool, string) {
+	t = types.Unalias(t)
 	q := func(p *types.Package) string {
 		if p == self {
 			return "target"
@@ -361,8 +376,9 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 		o := tt.Obj()
 		if o.Pkg() != nil {
 			switch o.Pkg().Path() + "." + o.Name() {
-			case "io.Reader":
-				return target.Param{Kind: "reader", Type: "io.Reader"}, true, ""
+			case "io.Reader", "io.ReadSeeker", "io.ReaderAt", "io.ByteReader", "io.RuneReader":
+				// a bytes.Reader satisfies each of these
+				return target.Param{Kind: "reader", Type: o.Pkg().Path() + "." + o.Name()}, true, ""
 			case "context.Context":
 				return target.Param{Kind: "ctx", Type: "context.Context"}, true, ""
 			case "encoding/asn1.ObjectIdentifier":
@@ -399,7 +415,16 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 		if isX509Cert(tt.Elem()) {
 			return target.Param{Kind: "certs", Type: "[]*crypto/x509.Certificate"}, true, ""
 		}
+		if ts, ok := stringElem(tt.Elem(), self); ok {
+			return target.Param{Kind: "strings", Type: "[]" + types.TypeString(ts, q)}, true, ""
+		}
 		return target.Param{}, false, "slice of non-byte elements"
+	case *types.Interface:
+		if tt.NumMethods() == 0 {
+			// interface{} / any, usually a decode destination: the harness passes a
+			// pointer to an empty interface value
+			return target.Param{Kind: "anyptr", Type: "interface{}"}, true, ""
+		}
 	case *types.Pointer:
 		if n, ok := tt.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "crypto/x509" {
 			switch n.Obj().Name() {
@@ -417,6 +442,25 @@ func classify(t types.Type, self *types.Package, depth int) (target.Param, bool,
 		return target.Param{}, false, "pointer to unsupported type"
 	}
 	return target.Param{}, false, "unsupported type " + t.String()
+}
+
+// stringElem reports whether t is string or a named string type of the target
+// package, the element of a list the harness can build from the input.
+func stringElem(t types.Type, self *types.Package) (types.Type, bool) {
+	t = types.Unalias(t)
+	switch tt := t.(type) {
+	case *types.Basic:
+		if tt.Kind() == types.String {
+			return t, true
+		}
+	case *types.Named:
+		if tt.Obj().Pkg() == self && tt.TypeParams().Len() == 0 {
+			if b, ok := tt.Underlying().(*types.Basic); ok && b.Kind() == types.String {
+				return t, true
+			}
+		}
+	}
+	return nil, false
 }
 
 // isX509Cert reports whether t is *crypto/x509.Certificate.

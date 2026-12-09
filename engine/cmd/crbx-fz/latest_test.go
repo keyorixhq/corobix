@@ -17,7 +17,7 @@ func fakeProxy(t *testing.T) *httptest.Server {
 	for name, body := range map[string]string{
 		"example.com/M@v1.2.0/go.mod": "module example.com/M\n",
 		"example.com/M@v1.2.0/a/a.go": "package a\n",
-		"other.com/x@v9.9.9/evil.go":   "package x\n",
+		"other.com/x@v9.9.9/evil.go":  "package x\n",
 	} {
 		w, _ := zw.Create(name)
 		w.Write([]byte(body))
