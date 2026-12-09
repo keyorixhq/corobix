@@ -1,5 +1,0 @@
-{
-  "module": "golang.org/x/text",
-  "fuzzed": 1,
-  "findings": []
-}

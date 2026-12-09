@@ -1,8 +1,0 @@
-{
-  "module": "golang.org/x/crypto",
-  "fuzzed": 0,
-  "not_run": [
-    "ssh.ParsePublicKey: rejected harness package does not compile: go: golang.org/x/net@v0.0.0-20190404232315-eb5bcb51f2a3: module lookup disabled by GOPROXY=off"
-  ],
-  "findings": []
-}

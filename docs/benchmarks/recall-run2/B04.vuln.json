@@ -1,5 +1,0 @@
-{
-  "module": "golang.org/x/crypto",
-  "fuzzed": 1,
-  "findings": []
-}
