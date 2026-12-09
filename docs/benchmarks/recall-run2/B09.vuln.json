@@ -1,0 +1,5 @@
+{
+  "module": "golang.org/x/image",
+  "fuzzed": 1,
+  "findings": []
+}

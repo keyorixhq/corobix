@@ -1,0 +1,5 @@
+{
+  "module": "github.com/antchfx/xpath",
+  "fuzzed": 1,
+  "findings": []
+}

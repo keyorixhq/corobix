@@ -1,0 +1,4 @@
+B04	vuln	ssh.ParsePublicKey	rc=0	sec=3
+B04	fixed	ssh.ParsePublicKey	rc=0	sec=2
+B11	vuln	gjson.Get	rc=0	sec=1
+B11	fixed	gjson.Get	rc=0	sec=0

@@ -1,0 +1,5 @@
+{
+  "module": "golang.org/x/net",
+  "fuzzed": 1,
+  "findings": []
+}

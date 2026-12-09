@@ -1,0 +1,5 @@
+{
+  "module": "github.com/ulikunitz/xz",
+  "fuzzed": 1,
+  "findings": []
+}

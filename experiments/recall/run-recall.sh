@@ -8,7 +8,10 @@ BIN=$BASE/bin/crbx-fz
 GATE=${GATE:-/mnt/data/wave8/gate.sh}
 OUT=$BASE/out; mkdir -p "$OUT"
 export GOTOOLCHAIN=local GOPROXY=off GOFLAGS= GOWORK=off GOMAXPROCS=2
-TARGETS="B04:ssh.ParsePublicKey:ssh B07:language.ParseAcceptLanguage:language B08:html.Parse:html B09:tiff.Decode:tiff B10:xz.NewReader:. B11:gjson.Get:. B19:xpath.Compile:."
+# The harness is its own module and does not see the tree's vendor/ dir; old modules need their
+# dependency graph files in a module cache (GOPROXY stays off). Filled by hand from a machine that has them.
+[ -d "$BASE/modcache" ] && export GOMODCACHE="$BASE/modcache"
+TARGETS=${TARGETS:-"B04:ssh.ParsePublicKey:ssh B07:language.ParseAcceptLanguage:language B08:html.Parse:html B09:tiff.Decode:tiff B10:xz.NewReader:. B11:gjson.Get:. B19:xpath.Compile:."}
 log() { echo "[$(date -u +%FT%TZ)] $*" | tee -a "$OUT/run.log"; }
 wait_gate() {
   for _ in $(seq 1 10); do
@@ -25,9 +28,7 @@ for t in $TARGETS; do
     d=$BASE/trees/$id/$side/$pkg
     if ! wait_gate; then log "$id $side NOT STARTED (gate)"; echo "$id $side not_started" >> "$OUT/summary.tsv"; continue; fi
     s=$(date +%s)
-    # modules with go < 1.14 in go.mod ignore vendor/ unless asked
-    vflag=""; [ -d "$BASE/trees/$id/$side/vendor" ] && vflag="-mod=vendor"
-    ( cd "$d" && GOFLAGS="$vflag" nice -n 10 timeout 900 "$BIN" quick --time 60s --target "$sym" --json . ) > "$OUT/$id.$side.json" 2> "$OUT/$id.$side.err"
+    ( cd "$d" && nice -n 10 timeout 900 "$BIN" quick --time 60s --target "$sym" --json . ) > "$OUT/$id.$side.json" 2> "$OUT/$id.$side.err"
     rc=$?
     e=$(date +%s)
     log "$id $side $sym rc=$rc sec=$((e-s))"

@@ -1,0 +1,8 @@
+{
+  "module": "github.com/tidwall/gjson",
+  "fuzzed": 0,
+  "not_run": [
+    "gjson.Get: rejected harness package does not compile: go: github.com/tidwall/match@v1.0.3: module lookup disabled by GOPROXY=off"
+  ],
+  "findings": []
+}

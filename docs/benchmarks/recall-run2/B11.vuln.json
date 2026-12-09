@@ -1,0 +1,5 @@
+{
+  "module": "github.com/tidwall/gjson",
+  "fuzzed": 1,
+  "findings": []
+}
