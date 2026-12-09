@@ -40,7 +40,11 @@ type Renderer struct{ v int }
 `,
 	"lib.go": `package lib
 
-import "example.com/lib/node"
+import (
+	"io"
+
+	"example.com/lib/node"
+)
 
 type Opts struct {
 	Extra interface{}
@@ -78,6 +82,9 @@ func (e enc) NewDecoder() *Decoder { return &Decoder{e.n} }
 
 // Codec has scalar-only parameters: the input reaches code through the value it returns.
 func Codec(n int) Enc { return enc{n} }
+
+// Emit writes into a writer: it must get a buffer, never io.PipeWriter, which blocks for ever.
+func Emit(w io.Writer, data []byte) { w.Write(data) }
 
 // Run takes an options struct whose Extra field holds the input.
 func Run(o Opts) int {
@@ -130,6 +137,14 @@ func TestReachForeignShapes(t *testing.T) {
 	for _, tg := range res.Targets {
 		if tg.Name == "Codec" && (tg.Chain == nil || tg.Chain.Final != "Bytes" || len(tg.Chain.Steps) != 1 || tg.Chain.Steps[0] != "NewDecoder") {
 			t.Errorf("Codec: chain %+v, want NewDecoder().Bytes", tg.Chain)
+		}
+	}
+	if got := kinds["Emit"]; len(got) != 2 || got[0] != "impl" {
+		t.Errorf("Emit: parameter kinds %v, want [impl bytes]", got)
+	}
+	for _, tg := range res.Targets {
+		if tg.Name == "Emit" && len(tg.Params[0].Impls) == 1 && tg.Params[0].Impls[0].Name != "Buffer" {
+			t.Errorf("Emit: writer implementation %s, want bytes.Buffer", tg.Params[0].Impls[0].Name)
 		}
 	}
 	if _, ok := kinds["Codec"]; !ok {

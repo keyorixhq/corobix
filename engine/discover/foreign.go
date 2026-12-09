@@ -181,7 +181,11 @@ func implsOf(n *types.Named, self *types.Package) []target.Impl {
 		}
 	}
 	add(self)
-	add(n.Obj().Pkg())
+	// The standard library declares interfaces with implementations that block
+	// or touch the system (io.PipeWriter, os.File): never offered from there.
+	if pp := n.Obj().Pkg(); pp != nil && strings.Contains(strings.SplitN(pp.Path(), "/", 2)[0], ".") {
+		add(pp)
+	}
 	for _, wp := range world {
 		if wp.Types != nil && !skipPkg(wp.PkgPath, nil) {
 			add(wp.Types)
@@ -330,6 +334,17 @@ func rescue(t types.Type, name string, fd *ast.FuncDecl, self *types.Package) (t
 		}
 	case *types.Named:
 		if _, ok := tt.Underlying().(*types.Interface); ok {
+			if pp := tt.Obj().Pkg(); pp != nil && pp.Path() == "io" {
+				switch tt.Obj().Name() {
+				case "Writer", "StringWriter", "ByteWriter", "ReadWriter":
+					// a buffer: it never blocks and keeps what it is given in memory
+					p := typeOf(tt)
+					p.Pkg, p.PkgName = "io", "io"
+					p.Kind = "impl"
+					p.Impls = []target.Impl{{Pkg: "bytes", PkgName: "bytes", Name: "Buffer", Ptr: true}}
+					return p, true
+				}
+			}
 			if impls := implsOf(tt, self); len(impls) > 0 {
 				p := typeOf(tt)
 				p.Kind, p.Impls = "impl", impls
