@@ -814,6 +814,11 @@ def main():
                    help="create even if a record for the same module and class already exists")
     s = sp.add_parser("set", help="set a field: set ID path=value (value parsed as JSON, empty clears)")
     s.add_argument("id"); s.add_argument("assign", nargs="+")
+    rp = sp.add_parser("reported", help="record that the report was sent upstream: dates.reported, channel, next, links; prints the disclosure deadline")
+    rp.add_argument("id"); rp.add_argument("--channel", required=True, help="where it went, e.g. 'GitHub private advisory on owner/repo'")
+    rp.add_argument("--url", help="https URL of the report or advisory (added to links)")
+    rp.add_argument("--date", help="date sent, YYYY-MM-DD (default today)")
+    rp.add_argument("--followup-days", type=int, default=14, help="days until the first follow-up reminder (default 14)")
     it = sp.add_parser("intake", help="turn crasher dirs into deduplicated, reproduced records")
     it.add_argument("--crashers-root"); it.add_argument("--project"); it.add_argument("--module-dir")
     it.add_argument("--apply", action="store_true", help="write (default is dry-run)")
@@ -960,6 +965,34 @@ def main():
             sys.exit(duplicate_report(a.module, a.cls, same))
         r = new_record(recs, a.module, a.title, a.cls, a.scope, a.severity)
         save(r); print("created", r["_path"])
+    elif a.cmd == "reported":
+        r = next((x for x in recs if x["id"] == a.id), None)
+        if r is None:
+            sys.exit(f"reported: record not found: {a.id}")
+        if r.get("disposition") != "active":
+            sys.exit(f"reported: {a.id} is {r.get('disposition')}, not active")
+        when = a.date or today().isoformat()
+        try:
+            d(when)
+        except ValueError:
+            sys.exit(f"reported: bad --date {when!r}, want YYYY-MM-DD")
+        if a.url and not a.url.startswith("https://"):
+            sys.exit("reported: --url must be a full https:// URL")
+        r["dates"]["reported"] = when
+        r["channel"] = a.channel
+        if a.url:
+            links = r.setdefault("links", [])
+            if not any(l.get("url") == a.url for l in links):
+                links.append({"type": "report", "url": a.url, "note": f"report sent {when}"})
+        fu = d(when) + dt.timedelta(days=a.followup_days)
+        r["next"] = {"date": fu.isoformat(), "text": "check for a maintainer reply (fz.py watch); if none, one follow-up in the same channel"}
+        save(r)
+        dl = deadline(r)
+        print(f"{a.id} reported {when} via {a.channel}")
+        print(f"disclosure deadline: {dl.isoformat()} ({WINDOW_DAYS} days from the report date, counted conservatively; "
+              f"{(dl - today()).days} days left)" if dl else "no disclosure clock: security is false (a defect), the report is tracked, nothing is embargoed")
+        print(f"next: follow-up check {fu.isoformat()}; fix tracking runs weekly (fz-progress) if the record has a progression")
+        print("now: python3 fz.py check && python3 fz.py render, then commit")
     elif a.cmd == "set":
         r = next(x for x in recs if x["id"] == a.id)
         for kv in a.assign:

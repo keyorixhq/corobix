@@ -31,19 +31,57 @@ for n in ${(f)prs}; do
   if [ -z "$verdict" ]; then log "PR #$n: no triage-bot verdict yet, waiting"; continue; fi
   mod=$(print -r -- "$j" | jq -r .body | grep -m1 -oE '\(github\.com/[^) ]+\)' | tr -d '()')
   repo=$(echo "$mod" | awk -F/ '$2=="keyorixhq"{print $3}')
-  case "$repo" in keyorix|dashdiag) ;; *) log "PR #$n: module '$mod' is not first-party, left to report-prep"; echo "not first-party" > $ST/$n; continue;; esac
-  case "$verdict" in
-    live-bug*|duplicate*|false-positive-oracle*) nh=0 ;;
-    needs-human*) nh=1 ;;
-    *) log "PR #$n: verdict '${verdict[1,60]}' needs a human, not dispatched"; echo "needs human" > $ST/$n; continue;;
+  # kind=first: our own code (fix session). kind=third: a library we found a defect in (disclosure-package session, never touches upstream).
+  tpmod=$mod; [ -n "$tpmod" ] || tpmod=$(print -r -- "$j" | jq -r .body | grep -m1 -oE 'github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')
+  kind=first
+  case "$repo" in keyorix|dashdiag) ;; *)
+    case "$tpmod" in ""|github.com/keyorixhq/*) log "PR #$n: cannot tell which module this is ('$mod'), left to a human"; echo "not first-party" > $ST/$n; continue;; esac
+    kind=third;;
   esac
-  tag=FZI-$n
+  nh=0
+  if [ "$kind" = third ]; then
+    case "$verdict" in
+      live-bug*|needs-human*) ;;
+      *) log "PR #$n: third-party verdict '${verdict[1,60]}' needs a human, not dispatched"; echo "needs human" > $ST/$n; continue;;
+    esac
+  else
+    case "$verdict" in
+      live-bug*|duplicate*|false-positive-oracle*) ;;
+      needs-human*) nh=1 ;;
+      *) log "PR #$n: verdict '${verdict[1,60]}' needs a human, not dispatched"; echo "needs human" > $ST/$n; continue;;
+    esac
+  fi
+  tag=FZI-$n; [ "$kind" = third ] && tag=FZT-$n   # FZT-* is never auto-closed: Andrei closes it after he has decided about the report
   if pgrep -f "generated/$tag.json" >/dev/null 2>&1; then log "PR #$n: $tag already running"; continue; fi
   f=$P/sessions/SESSION-$tag.md
   [ "$DRY" = 1 ] && f=${BRIEF_OUT:-/dev/null}
   {
     nhnote=""
     [ "$nh" = 1 ] && nhnote="THE BOT COULD NOT DECIDE (verdict needs-human). Its comment below says what it could not establish. Settle that question yourself in step 1 by replaying and reading the oracle and the code; then continue as for the class you find. Stop with NEEDS DECISION (root cause, options, your recommendation) only if the answer depends on a product or security judgement that evidence cannot settle. Do not hand the question back just because the bot did."
+    if [ "$kind" = third ]; then
+    cat <<EOF3
+[$tag] Auto-started by fz-intake-dispatch: the triage bot gave a verdict on a THIRD-PARTY finding (library $tpmod) and nobody had acted on it. Turn it into a disclosure package Andrei can send in one step: verified facts, a minimal reproducer, the steps, and the text of the notification to upstream. NOTHING goes to upstream from this session: no issue, PR, email, advisory or comment on their repository. Andrei sends it himself.
+
+Recommended model: Sonnet — the verdict is researched; the work is verifying it, reading the library source for the root cause, writing a small reproducer and the report text, and a registry record.
+
+SANDBOXED SESSION. Before anything else read ~/proj/prompts/sandbox/README-session.md (it overrides COMMON-RULES on clone location, gh->kgh, git push->kpush). Read ~/proj/prompts/sessions/COMMON-RULES.md and follow it (one PR per topic, based on main). Report ~/proj/prompts/reports/SESSION-$tag.md, start every message to Andrei with [$tag]. No Claude/AI attribution anywhere (commits, PR bodies, source), DCO -s.
+
+INPUT: intake PR https://github.com/$FC/pull/$n (private). Read it and its comments with kgh. The triage bot's first-pass verdict, which you must VERIFY yourself, not trust:
+
+$comment
+
+STEPS
+1. Verify. Reproduce through the library public API at least 3 times on the version in the finding, on the latest release and on the default branch (the library code is untrusted: run it only in your sandbox). Say whether a newer release or branch already fixes it. Decide: real defect / not reproducible / already fixed upstream / duplicate of an existing KFZ record (python3 registry/fz.py list --all). If it is not a real, open defect: say so with the evidence, skip to step 6 and do not write a report.
+2. Root cause. Read the library source: name the function(s) and line(s) that do the work and explain in a few sentences why. Give a fix direction (a sketch). If you can make a small, tested patch, include it as git format-patch output that applies with git am on a named upstream commit; otherwise a sketch is enough.
+3. Minimal reproducer. The smallest standalone Go program or test: own go.mod, pinned library version, public API only, a control case that must pass, a clear signal (a timing ratio, a panic, a size), the exact command and the expected output. Generators such as strings.Repeat are fine; raw payload files are not (rule 2 of registry/README.md: never store crash bytes). Keep it next to the finding in the crasher directory of the intake PR.
+4. Duplicate and channel check. Search the upstream tracker (issues in any state, PRs, security advisories) and read the project security policy (SECURITY.md or the security tab). Record the result in duplicate_check. Decide the channel by registry/README.md rule 7: a private channel when a security policy exists and the impact is a vulnerability; say so plainly when there is no policy. Decide security: an untrusted-input crash or resource exhaustion is a vulnerability class (the 90-day clock then runs from the report date); set security=false with a security_note only for a defect that has no security impact (then a public issue is fine and there is no clock).
+5. Registry PR in $FC, separate from the intake PR. Create or update the KFZ record (python3 registry/fz.py new ...; set cwe, severity, class, fix_direction, duplicate_check, reachability for keyorix and dashdiag from go mod why, repro.private_path as a path only, and progression so the weekly fz-progress run watches for the upstream fix). Put two files in the crasher directory: REPORT-TO-UPSTREAM.md (start from python3 registry/fz.py disclosure-draft ID; follow rules 7 and 8 of registry/README.md: everything in the first message, reproducer inline as fenced files, exact command, control case, honest severity, the timing line; no KFZ id in the subject) and STEPS.md (where exactly to send it: the URL of the advisory form, the email or the issue form; what to attach; and the one command Andrei runs after sending: python3 registry/fz.py reported ID --channel TEXT --url URL). Run python3 registry/fz.py check, python3 registry/fz.py render and the registry tests. Full https links in the links field.
+6. Comment once on the intake PR with the registry PR link, the classification and a two-line summary of what Andrei has to do. Do NOT close or merge anything. Do NOT contact upstream in any way.
+7. Report: classification, what you verified and how, the registry PR link, anything NEEDS DECISION.
+
+EOF3
+    sed -n '/^## Hard rules for anything you push/,$p' $P/sessions/TEMPLATE-MERGE-FIX.md
+    else
     cat <<EOF
 [$tag] Auto-started by fz-intake-dispatch: the triage bot gave a verdict on a first-party fuzz finding and nobody had acted on it. Turn it into a finished result: a fix PR in keyorixhq/$repo plus the registry record, so Andrei has nothing to decide but a merge.
 
@@ -69,6 +107,7 @@ STEPS
 
 EOF
     sed -n '/^## Hard rules for anything you push/,$p' $P/sessions/TEMPLATE-MERGE-FIX.md
+    fi
   } | { if [ "$DRY" = 1 ]; then cat > $f; else brief_new $f; fi; } || { log "PR #$n: brief exists or empty, not started"; continue; }
   if [ "$DRY" = 1 ]; then log "DRY would start $tag for PR #$n repo=$repo verdict='${verdict[1,100]}'"; ran=$((ran+1)); continue; fi
   echo $tag >> $P/SESSIONS-FROZEN-ALLOW; echo $tag >> $P/NO-NEW-SESSIONS-ALLOW
@@ -86,6 +125,7 @@ if [ ! -f $W/FZ-INTAKE-AUTOCLOSE-OFF ]; then
   for sf in $ST/*(N); do
     n=${sf:t}; first=$(head -c 6 $sf)
     case "$first" in FZI-*|manual*|20??-* ) ;; *) continue;; esac
+    case "$(cat $sf)" in *FZT-*) continue;; esac   # third-party disclosure package: Andrei closes it after deciding about the report
     case "$(cat $sf)" in *closed*) continue;; esac
     st=$(gh pr view $n -R $FC --json state -q .state 2>/dev/null) || continue
     [ "$st" = OPEN ] || continue
