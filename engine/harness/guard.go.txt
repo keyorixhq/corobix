@@ -222,7 +222,7 @@ func crbxfzCost(t *testing.T, label string, data []byte, fn func([]byte)) {
 	// behind, which does not follow input size (a constant 500 MiB allocation
 	// "grew x5 per doubling"). The allocation arm above is the oracle for those.
 	last, first := pts[len(pts)-1], pts[0]
-	if last.bytes < 32<<20 && last.cpu >= 3_000_000 && first.cpu >= 50_000 {
+	if last.bytes < 32<<20 && last.cpu >= 3000000 && first.cpu >= 50000 {
 		if mult := crbxfzDoubling(pts[0].k, pts[1].k, pts[2].k, first.cpu, pts[1].cpu, last.cpu); mult > 3.0 {
 			t.Fatalf("crbx-fz: SUPERLINEAR: %s: input x%d -> x%d (%d -> %d bytes) CPU time grew x%.1f per doubling; linear would be x2, quadratic x4", label, first.k, last.k, len(data)*first.k, len(data)*last.k, mult)
 		}
