@@ -25,7 +25,9 @@ for t in $TARGETS; do
     d=$BASE/trees/$id/$side/$pkg
     if ! wait_gate; then log "$id $side NOT STARTED (gate)"; echo "$id $side not_started" >> "$OUT/summary.tsv"; continue; fi
     s=$(date +%s)
-    ( cd "$d" && nice -n 10 timeout 900 "$BIN" quick --time 60s --target "$sym" --json . ) > "$OUT/$id.$side.json" 2> "$OUT/$id.$side.err"
+    # modules with go < 1.14 in go.mod ignore vendor/ unless asked
+    vflag=""; [ -d "$BASE/trees/$id/$side/vendor" ] && vflag="-mod=vendor"
+    ( cd "$d" && GOFLAGS="$vflag" nice -n 10 timeout 900 "$BIN" quick --time 60s --target "$sym" --json . ) > "$OUT/$id.$side.json" 2> "$OUT/$id.$side.err"
     rc=$?
     e=$(date +%s)
     log "$id $side $sym rc=$rc sec=$((e-s))"
