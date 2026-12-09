@@ -23,10 +23,39 @@ import (
 
 const defaultQuickTime = 20 * time.Second
 
+// Under --total a target gets at least minShare of fuzzing time or none: a shorter
+// run would only say "nothing found" about code it barely touched. A tenth of the
+// budget is kept for confirming findings and the checks after them.
+const (
+	minShare       = 3 * time.Second
+	totalReserveDv = 10
+)
+
+// share is the fuzzing time the next target gets under a total budget: its equal
+// part of what is left (after the reserve), capped by the per-target time. ok is
+// false when that part is below minShare, which means stop.
+func share(total, elapsed time.Duration, left int, per time.Duration) (time.Duration, bool) {
+	if total <= 0 {
+		return per, true
+	}
+	if left < 1 {
+		left = 1
+	}
+	rest := total - total/totalReserveDv - elapsed
+	d := rest / time.Duration(left)
+	if d > per {
+		d = per
+	}
+	return d, d >= minShare
+}
+
 type quickOut struct {
-	Module   string        `json:"module"`
-	Fuzzed   int           `json:"fuzzed"`
-	NotRun   []string      `json:"not_run,omitempty"`
+	Module string   `json:"module"`
+	Fuzzed int      `json:"fuzzed"`
+	NotRun []string `json:"not_run,omitempty"`
+	// NoTime lists targets that were never fuzzed because the --total budget ran out.
+	// "0 findings" next to a non-empty list means "not all checked", not "all clear".
+	NoTime   []string      `json:"no_time,omitempty"`
 	Findings []quickFinder `json:"findings"`
 }
 
@@ -49,9 +78,11 @@ type quickFinder struct {
 // discover, write and check the harnesses, fuzz each target for a short time,
 // classify what failed and report it (text, and SARIF for code scanning).
 func cmdQuick(args []string, stdout, stderr io.Writer) int {
+	started := time.Now()
 	fs := flag.NewFlagSet("quick", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	per := fs.Duration("time", 0, "fuzzing time per target (default: DEFAULT_FUZZTIME of --conf, else 20s)")
+	total := fs.Duration("total", 0, "wall-clock budget for the whole run (discovery, harnesses, fuzzing); each target gets an equal part of what is left, at most --time; targets that get no time are listed. A tenth is kept for checking findings. 0 = no limit")
 	max := fs.Int("max", 10, "fuzz at most this many targets (0 = all)")
 	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
 	since := fs.String("since", "", "fuzz only functions in packages with Go files changed since this git ref (for a pull request: the base branch)")
@@ -165,14 +196,26 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 
 	out := quickOut{Module: res.Module, Findings: []quickFinder{}}
 	var found []fzrun.Finding
+	left := 0
+	for _, t := range targets {
+		if t.Status == harness.StatusValidated || t.Status == harness.StatusUnchecked {
+			left++
+		}
+	}
 	for _, t := range targets {
 		if t.Status != harness.StatusValidated && t.Status != harness.StatusUnchecked {
 			out.NotRun = append(out.NotRun, t.DisplayName()+": "+t.Status+" "+t.StatusNote)
 			continue
 		}
-		logf("fuzzing %s for %s", t.DisplayName(), budget)
+		d, ok := share(*total, time.Since(started), left, budget)
+		left--
+		if !ok {
+			out.NoTime = append(out.NoTime, t.DisplayName())
+			continue
+		}
+		logf("fuzzing %s for %s", t.DisplayName(), d)
 		out.Fuzzed++
-		o := fzrun.FuzzOne(root, t, budget)
+		o := fzrun.FuzzOne(root, t, d)
 		if o.Class != "" {
 			found = append(found, fzrun.Analyze(t, o, res.Module))
 		} else if o.Note != "" {
@@ -302,6 +345,9 @@ func writeSarif(path string, stdout io.Writer, l sarif.Log) error {
 
 func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	fmt.Fprintf(w, "%s: fuzzed %d target(s), %d finding(s)\n", out.Module, out.Fuzzed, len(found))
+	if len(out.NoTime) > 0 {
+		fmt.Fprintf(w, "NOT FUZZED, the --total budget ran out (%d target(s)): %s\n", len(out.NoTime), strings.Join(out.NoTime, ", "))
+	}
 	for i, q := range out.Findings {
 		fmt.Fprintf(w, "%3d. [%s] %s  %s  %s:%d\n", i+1, q.Rating, q.Target, q.Class, q.File, q.Line)
 		fmt.Fprintf(w, "       %s\n", found[i].Rating.Rule)
