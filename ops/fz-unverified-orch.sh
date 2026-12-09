@@ -21,7 +21,8 @@ FU_NTFY_FILE=${FU_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
 FU_RUNS=${FU_RUNS:-12}          # replays per input
 FU_PAR=${FU_PAR:-6}             # concurrent replays (load)
 FU_MAX=${FU_MAX:-40}            # inputs per run; the rest wait for the next run
-FU_TIMEOUT=${FU_TIMEOUT:-100m}
+FU_TIMEOUT=${FU_TIMEOUT:-150m}
+FU_HEAVY_SECS=${FU_HEAVY_SECS:-20}   # a probe run slower than this marks the fuzz function heavy (its own setup is slow): fewer, longer replays
 FU_PG_DSN_FILE=${FU_PG_DSN_FILE:-/home/bench/.fu_su_dsn}
 FU_SSH=${FU_SSH:-ssh}
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes)
@@ -66,7 +67,15 @@ while read -r project fn ts sig key b64; do
   mkdir -p "\$pd/testdata/fuzz/\$fn"; name="uv_\$(printf '%s' "\$key" | sha256sum | cut -c1-12)"
   printf '%s' "\$b64" | base64 -d > "\$pd/testdata/fuzz/\$fn/\$name"
   out=\$(mktemp -d)
-  ( cd "\$pd" && seq 1 $FU_RUNS | xargs -P $FU_PAR -I{} sh -c "timeout 120 '\$bin' -test.v -test.run '^\$fn\\\$/^\$name\\\$' -test.count=1 >'\$out/{}.log' 2>&1; echo \\\$? >'\$out/{}.rc'" )
+  # a heavy fuzz function spends minutes in its own setup before the input runs, so a fixed 120 s kill reads as ERROR; probe once, remember per function
+  runs=$FU_RUNS; par=$FU_PAR; tmo=120; first_n=1
+  if [ -f "\$d/dt.\$fn" ]; then dt=\$(cat "\$d/dt.\$fn")
+  else
+    t0=\$(date +%s); ( cd "\$pd" && timeout 900 "\$bin" -test.v -test.run "^\$fn\\\$/^\$name\\\$" -test.count=1 >"\$out/0.log" 2>&1; echo \$? >"\$out/0.rc" )
+    dt=\$(( \$(date +%s) - t0 )); echo "\$dt" > "\$d/dt.\$fn"; first_n=2
+  fi
+  if [ "\$dt" -gt $FU_HEAVY_SECS ]; then runs=3; par=3; tmo=\$(( dt * 3 + 60 )); fi
+  ( cd "\$pd" && seq \$first_n \$runs | xargs -P \$par -I{} sh -c "timeout \$tmo '\$bin' -test.v -test.run '^\$fn\\\$/^\$name\\\$' -test.count=1 >'\$out/{}.log' 2>&1; echo \\\$? >'\$out/{}.rc'" )
   rm -f "\$pd/testdata/fuzz/\$fn/\$name"
   f=0; e=0
   for r in "\$out"/*.rc; do rc=\$(cat "\$r"); l="\${r%.rc}.log"
@@ -74,7 +83,7 @@ while read -r project fn ts sig key b64; do
     if grep -qE '^(--- FAIL|panic:|fatal error)' "\$l"; then f=\$((f + 1)); else e=\$((e + 1)); fi; done
   first=\$(grep -h -m1 -E '_test\\.go:[0-9]+:|^panic:' "\$out"/*.log 2>/dev/null | head -n1 | cut -c1-160 | tr '\\t' ' ')
   if [ "\$f" -gt 0 ]; then v=REPRODUCES; elif [ "\$e" -gt 0 ]; then v=ERROR; else v=NOT-REPRODUCED; fi
-  printf '%s\t%s\t%s/%s\t%s\t%s\n' "\$key" "\$v" "\$f" $FU_RUNS "\$sig" "\${first:--}"
+  printf '%s\t%s\t%s/%s\t%s\t%s\n' "\$key" "\$v" "\$f" "\$(ls "\$out"/*.rc | wc -l | tr -d ' ')" "\$sig" "\${first:--}"
   rm -rf "\$out"
 done < "\$d/items.txt"
 LOOP
@@ -82,8 +91,8 @@ tar -C "$W/ship" -czf - . | run_r 'rm -rf "$HOME/fz-unverified" && mkdir -p "$HO
 log "triaging on $FU_RUNNER ($FU_RUNS runs x $FU_PAR parallel per input, timeout $FU_TIMEOUT)"
 run_r ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; timeout $FU_TIMEOUT bash \$HOME/fz-unverified/loop.sh" </dev/null > "$W/results.tsv" 2> "$W/run.err"
 rc=$?; log "runner exit $rc"
-[ "$rc" -le 1 ] || die "the triage run was cut short (exit $rc)"
-awk -F'\t' '$2 != "ERROR" {print $1}' "$W/results.tsv" >> "$FU_STATE"   # ERROR (did not run) is retried next time
+awk -F'\t' '$2 != "ERROR" {print $1}' "$W/results.tsv" >> "$FU_STATE"   # ERROR (did not run) is retried next time; kept even when the run was cut short, so finished inputs are not redone
+[ "$rc" -le 1 ] || die "the triage run was cut short (exit $rc): $(wc -l < "$W/results.tsv" | tr -d ' ')/$n inputs finished, the rest wait for the next run"
 rep=$(awk -F'\t' '$2=="REPRODUCES"' "$W/results.tsv" | grep -c .); nrep=$(awk -F'\t' '$2=="NOT-REPRODUCED"' "$W/results.tsv" | grep -c .)
 err=$(awk -F'\t' '$2!="REPRODUCES" && $2!="NOT-REPRODUCED"' "$W/results.tsv" | grep -c .)
 cat "$W/results.tsv"
