@@ -116,7 +116,7 @@ func Run(perTarget time.Duration, logf func(string, ...interface{})) ([]Check, e
 			outcomes[e.Target] = run.FuzzOne(dir, t, perTarget*time.Duration(attempt))
 		}
 	}
-	checks := Evaluate(res.Targets, outcomes)
+	checks := append([]Check{CheckFeedback(4 * time.Second)}, Evaluate(res.Targets, outcomes)...)
 	ok := true
 	for _, c := range checks {
 		ok = ok && c.Pass

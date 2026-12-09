@@ -45,6 +45,9 @@ type Record struct {
 	// Attribution is a proposal (fault and verdict) until a person confirms it;
 	// see attribution.go. Additive to crbx-fz.finding/v1.
 	Attribution Attribution `json:"attribution"`
+	// Review is the person's pre-report checks (see review.go). Optional and
+	// additive to v1: nil means not reviewed. The reportable gate ignores it.
+	Review *Review `json:"review,omitempty"`
 }
 
 // Source says which tool produced the record.
@@ -162,6 +165,9 @@ func Validate(r Record) error {
 		bad("evidence is only allowed for Go runtime errors (panic-index, panic-nil), class is %q", r.Class)
 	}
 	if err := ValidateAttribution(r.Attribution); err != nil {
+		errs = append(errs, err.Error())
+	}
+	if err := ValidateReview(r.Review); err != nil {
 		errs = append(errs, err.Error())
 	}
 	if len(errs) > 0 {

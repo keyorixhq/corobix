@@ -16,6 +16,9 @@
 //	    again outside fuzzing (package confirm); --against DIR repeats the check
 //	    on another tree, --newer on the newest module version in the local cache,
 //	    --known looks the finding up in OSV (network, module path only)
+//	crbx-fz check [--json] [DIR]
+//	    hand-written harnesses: every FuzzXxx needs a positive control in its
+//	    package; exit 1 if one is missing
 //	crbx-fz harness [--max N] [--seeds N] [--seed-dir DIR] [--no-validate] [--json] [DIR]
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
@@ -61,9 +64,15 @@ usage:
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
+  crbx-fz finding review --by NAME --reach R --oracle O [--reach-note S] [--contract-checked --contract-note S] FILE
+                    a person's pre-report checks: who reaches the code by default, documented options consulted,
+                    oracle fired for the intended reason; optional, the gate does not depend on it
                     a person confirms the verdict (library_defect, harness_defect, expected_rejection, known_class)
   crbx-fz finding gate FILE...
                     exit 0 only if every record is a library_defect confirmed by a person (the step before any report)
+  crbx-fz check [--json] [DIR]
+                    hand-written harnesses: every FuzzXxx needs TestPositiveControl_Xxx or TestXxx_PoC_* in
+                    its package (proof the oracle catches a planted or known bug); exit 1 if one is missing
   crbx-fz version
 `
 
@@ -87,6 +96,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdConfirm(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
+	case "check":
+		return cmdCheck(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
