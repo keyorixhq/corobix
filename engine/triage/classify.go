@@ -26,7 +26,25 @@ const (
 	ClassSuperlinear = "superlinear-cost"
 	ClassMismatch    = "oracle-mismatch"
 	ClassUnknown     = "unclassified"
+	// Failures on the C side of a cgo package. Go's own fuzzer cannot see them
+	// unless the build uses a sanitizer (quick --asan); a crash in C kills the
+	// process without a Go panic.
+	ClassCSanitizer = "c-sanitizer"
+	ClassCFault     = "c-fault"
 )
+
+var (
+	sanitizerRe = regexp.MustCompile(`(?m)(?:ERROR|WARNING): (?:Address|Leak|Memory|Thread)Sanitizer: |\S+\.(?:c|cc|cpp|h):\d+:\d+: runtime error: `)
+	cSignalRe   = regexp.MustCompile(`fatal error: unexpected signal|SIG(?:SEGV|ABRT|BUS|FPE|ILL): `)
+)
+
+// isCFault reports a crash inside C code: a fatal signal with a cgo call on the
+// stack and no Go panic. A Go nil dereference also prints SIGSEGV, but it comes
+// with a "panic:" line, which is how the two are told apart.
+func isCFault(out string) bool {
+	return !strings.Contains(out, "panic:") && cSignalRe.MatchString(out) &&
+		(strings.Contains(out, "runtime.cgocall") || strings.Contains(out, "_cgo_"))
+}
 
 // Classify names the failure in go test output.
 func Classify(out string) string {
@@ -41,6 +59,10 @@ func Classify(out string) string {
 		return ClassOOM
 	case strings.Contains(out, "crbx-fz: ORACLE-MISMATCH"):
 		return ClassMismatch
+	case sanitizerRe.MatchString(out):
+		return ClassCSanitizer
+	case isCFault(out):
+		return ClassCFault
 	case strings.Contains(out, "goroutine stack exceeds"), strings.Contains(out, "stack overflow"):
 		return ClassStack
 	case strings.Contains(out, "index out of range"), strings.Contains(out, "slice bounds out of range"):
@@ -130,6 +152,13 @@ var panicLine = regexp.MustCompile(`(?m)^(?:panic: |fatal error: )(.*)$|^\s+(crb
 
 // Message is the one-line description of the failure.
 func Message(out string) string {
+	if m := sanitizerRe.FindStringIndex(out); m != nil {
+		s := out[m[0]:]
+		if i := strings.IndexByte(s, '\n'); i >= 0 {
+			s = s[:i]
+		}
+		return strings.TrimSpace(s)
+	}
 	for _, m := range panicLine.FindAllStringSubmatch(out, -1) {
 		s := m[1] + m[2]
 		if i := strings.Index(s, " [recovered"); i >= 0 {
@@ -164,6 +193,10 @@ func Rubric(class, fn, msg string, own []Frame) Rating {
 		return Rating{"NEEDS HUMAN", "The function panicked with its own message. It is a defect if the input can come from outside the program and a deliberate guard if not.", "low"}
 	case ClassStack, ClassOOM, ClassAlloc, ClassTimeout, ClassSuperlinear:
 		return Rating{"POSSIBLE VULNERABILITY", "A small input makes the program use far more memory, time or stack than it should. This is a denial of service when the input is untrusted; if only trusted callers pass input it is a robustness bug.", "medium"}
+	case ClassCSanitizer:
+		return Rating{"POSSIBLE VULNERABILITY", "A sanitizer reported a memory error in C code reached through the Go API (the report names the kind). Memory errors in C can be exploitable when the input is untrusted; check that the input can come from outside the program.", "high"}
+	case ClassCFault:
+		return Rating{"POSSIBLE VULNERABILITY", "The process was killed by a fatal signal inside C code, with no Go panic. A crash in C on untrusted input is at least a denial of service; run again with --asan to learn the kind of memory error.", "medium"}
 	case ClassMismatch:
 		return Rating{"NEEDS HUMAN", "Decoding what the encoder wrote did not give the same value back. Encoders are allowed to be narrower than decoders, so a person has to say whether this is a bug or documented behavior.", "low"}
 	}
@@ -182,6 +215,8 @@ func Describe(class string) string {
 		ClassTimeout:     "does not finish (hang or very slow)",
 		ClassSuperlinear: "gets disproportionately slower as the input grows",
 		ClassMismatch:    "does not give the same value back after an encode and decode",
+		ClassCSanitizer:  "triggers a memory error in C code (reported by a sanitizer)",
+		ClassCFault:      "crashes inside C code with a fatal signal",
 		ClassUnknown:     "fails",
 	}[class]
 }

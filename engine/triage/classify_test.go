@@ -15,6 +15,48 @@ example.com/sample/.crbx-fz/harness/sample.FuzzCrbx_Header.func1.1({0x1?, 0x2?})
 	/work/.crbx-fz/harness/sample/FuzzCrbx_Header_test.go:21 +0x30
 `
 
+const cFaultOut = `fatal error: unexpected signal during runtime execution
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x7f00]
+
+runtime stack:
+runtime.throw({0x1, 0x2})
+
+goroutine 17 gp=0xc0001 m=3 mp=0xc0002 [syscall]:
+runtime.cgocall(0x4a5f20, 0xc000123)
+	/usr/local/go/src/runtime/cgocall.go:167 +0x4b
+example.com/sample._Cfunc_parse(...)
+`
+
+const goNilWithSignal = `panic: runtime error: invalid memory address or nil pointer dereference
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x100]
+
+goroutine 1 [running]:
+runtime.cgocallbackg(0x1)
+`
+
+func TestSanitizerMessage(t *testing.T) {
+	out := "noise\n==4242==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x6020 at pc 0x1\nREAD of size 1\n"
+	want := "ERROR: AddressSanitizer: heap-buffer-overflow on address 0x6020 at pc 0x1"
+	if got := Message(out); got != want {
+		t.Fatalf("Message = %q", got)
+	}
+	ub := "/src/lib/x.c:57:12: runtime error: signed integer overflow\n"
+	if got := Message(ub); got != "/src/lib/x.c:57:12: runtime error: signed integer overflow" {
+		t.Fatalf("Message(ubsan) = %q", got)
+	}
+}
+
+func TestCClassesAreRatedAndDescribed(t *testing.T) {
+	for _, c := range []string{ClassCSanitizer, ClassCFault} {
+		if Describe(c) == "" {
+			t.Errorf("no description for %s", c)
+		}
+		if r := Rubric(c, "Parse", "fault", nil); r.Label != "POSSIBLE VULNERABILITY" {
+			t.Errorf("%s rated %q", c, r.Label)
+		}
+	}
+}
+
 func TestClassify(t *testing.T) {
 	cases := map[string]string{
 		sampleOut: ClassPanicIndex,
@@ -26,6 +68,14 @@ func TestClassify(t *testing.T) {
 		"runtime: goroutine stack exceeds 1000000000-byte limit":    ClassStack,
 		"panic: crbx-fz: ORACLE-MISMATCH: round-trip: x":            ClassMismatch,
 		"all good": ClassUnknown,
+		"==4242==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x6020 at pc 0x1":         ClassCSanitizer,
+		"/src/lib/x.c:57:12: runtime error: signed integer overflow: 2147483647 + 1 cannot be held": ClassCSanitizer,
+		"WARNING: ThreadSanitizer: data race (pid=7)":                                               ClassCSanitizer,
+		cFaultOut: ClassCFault,
+		// A Go nil dereference prints SIGSEGV too, but with a panic line: it stays a Go panic.
+		goNilWithSignal: ClassPanicNil,
+		// Go's own runtime error text is not a UBSan report.
+		"panic: runtime error: integer divide by zero": ClassPanicOther,
 	}
 	for in, want := range cases {
 		if got := Classify(in); got != want {

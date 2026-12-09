@@ -7,6 +7,7 @@ package run
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -66,26 +67,74 @@ var failingRe = regexp.MustCompile(`(?s)Failing input written to (\S+).*?go test
 // dies hard the failing input is sometimes not saved, so there is nothing to
 // replay, and a second run usually saves it.
 func FuzzOne(root string, t target.Target, d time.Duration) Outcome {
-	o := fuzzOnce(root, t, d)
+	return FuzzOneWith(root, t, d, Options{})
+}
+
+// Options changes how a target is fuzzed.
+type Options struct {
+	// ASan builds a cgo target with AddressSanitizer (go test -asan) so memory
+	// errors in C code are reported instead of corrupting memory or killing the
+	// process unseen. It applies only to targets of a package that uses cgo; use
+	// ASanSupported first, the build fails on a platform without it.
+	ASan bool
+}
+
+// ASanSupported says whether go test -asan exists on this platform. The Go
+// toolchain documents it for linux/amd64, linux/arm64 and linux/loong64.
+func ASanSupported(goos, goarch string) (bool, string) {
+	if goos == "linux" && (goarch == "amd64" || goarch == "arm64" || goarch == "loong64") {
+		return true, ""
+	}
+	return false, "go test -asan is available on linux/amd64, linux/arm64 and linux/loong64, not on " + goos + "/" + goarch +
+		"; run the cgo targets on such a host (see cgo/README.md for the other sanitizers and their platforms)"
+}
+
+// UsesASan reports whether the target is built with the sanitizer under o.
+func (o Options) UsesASan(t target.Target) bool { return o.ASan && t.Cgo }
+
+// fuzzArgs is the go test command line that fuzzes the target.
+func fuzzArgs(t target.Target, d time.Duration, o Options) []string {
+	args := []string{"test", "-run", "^$"}
+	if o.UsesASan(t) {
+		args = append(args, "-asan")
+	}
+	return append(args, "-fuzz", "^"+t.FuzzFunc+"$", "-fuzztime", d.Round(time.Second).String(),
+		"-fuzzminimizetime", "10s", "-parallel", strconv.Itoa(2), "./"+filepath.ToSlash(t.HarnessDir))
+}
+
+// goEnv is the environment of a run. Leak reports are switched off for the
+// sanitizer unless the caller set ASAN_OPTIONS: a leak at process exit is a
+// different question from a memory error on an input (cgo/rss and cgo/lsan ask it).
+func goEnv(t target.Target, o Options) []string {
+	env := append(harness.GoEnv(), "CRBXFZ_CALL_TIMEOUT=1s", "CRBXFZ_HEAP_MIB=1024")
+	if o.UsesASan(t) {
+		env = append(env, "CGO_ENABLED=1")
+		if os.Getenv("ASAN_OPTIONS") == "" {
+			env = append(env, "ASAN_OPTIONS=detect_leaks=0")
+		}
+	}
+	return env
+}
+
+// FuzzOneWith is FuzzOne with options.
+func FuzzOneWith(root string, t target.Target, d time.Duration, opt Options) Outcome {
+	o := fuzzOnce(root, t, d, opt)
 	if o.Class == triage.ClassUnknown || o.Note != "" {
-		if again := fuzzOnce(root, t, d); again.Class != "" {
+		if again := fuzzOnce(root, t, d, opt); again.Class != "" {
 			o = again
 		}
 	}
 	return o
 }
 
-func fuzzOnce(root string, t target.Target, d time.Duration) Outcome {
+func fuzzOnce(root string, t target.Target, d time.Duration, opt Options) Outcome {
 	o := Outcome{Target: t.ID}
 	ctx, cancel := context.WithTimeout(context.Background(), d+3*time.Minute)
 	defer cancel()
-	rel := "./" + filepath.ToSlash(t.HarnessDir)
-	args := []string{"test", "-run", "^$", "-fuzz", "^" + t.FuzzFunc + "$", "-fuzztime", d.Round(time.Second).String(),
-		"-fuzzminimizetime", "10s", "-parallel", strconv.Itoa(2), rel}
-	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd := exec.CommandContext(ctx, "go", fuzzArgs(t, d, opt)...)
 	cmd.Dir = root
 	// A short call limit keeps a hang quick.
-	cmd.Env = append(harness.GoEnv(), "CRBXFZ_CALL_TIMEOUT=1s", "CRBXFZ_HEAP_MIB=1024")
+	cmd.Env = goEnv(t, opt)
 	out, err := cmd.CombinedOutput()
 	o.Output = string(out)
 	if !failedRe.MatchString(o.Output) && err == nil {
@@ -100,7 +149,7 @@ func fuzzOnce(root string, t target.Target, d time.Duration) Outcome {
 		if !filepath.IsAbs(o.Input) {
 			o.Input = filepath.Join(root, t.HarnessDir, o.Input)
 		}
-		if rp := replay(root, t, m[2]); rp != "" {
+		if rp := replay(root, t, m[2], opt); rp != "" {
 			text, replayed = rp, true
 			o.Replayed = failedRe.MatchString(rp)
 			// A replay that passes carries no failure text: classifying from it
@@ -128,13 +177,23 @@ func fuzzOnce(root string, t target.Target, d time.Duration) Outcome {
 	return o
 }
 
+// replayArgs is the go test command line that replays one saved input. It is built
+// like the fuzz run (same sanitizer) so a memory error shows up again.
+func replayArgs(t target.Target, runExpr string, o Options) []string {
+	args := []string{"test", "-count=1"}
+	if o.UsesASan(t) {
+		args = append(args, "-asan")
+	}
+	return append(args, "-run", "^"+runExpr+"$", "./"+filepath.ToSlash(t.HarnessDir))
+}
+
 // replay runs the saved failing input once through its harness and returns the output.
-func replay(root string, t target.Target, runExpr string) string {
+func replay(root string, t target.Target, runExpr string, opt Options) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "go", "test", "-count=1", "-run", "^"+runExpr+"$", "./"+filepath.ToSlash(t.HarnessDir))
+	cmd := exec.CommandContext(ctx, "go", replayArgs(t, runExpr, opt)...)
 	cmd.Dir = root
-	cmd.Env = append(harness.GoEnv(), "CRBXFZ_CALL_TIMEOUT=1s", "CRBXFZ_HEAP_MIB=1024")
+	cmd.Env = goEnv(t, opt)
 	out, _ := cmd.CombinedOutput()
 	return string(out)
 }

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -64,6 +65,11 @@ type quickOut struct {
 	// HarnessShape is the form of the generated harnesses (harness.Shape): two runs
 	// with different shapes are not like for like where a harness changed.
 	HarnessShape int `json:"harness_shape"`
+	// Cgo lists fuzzed targets of packages that use cgo. Go's fuzzer sees only the Go side of
+	// them: a memory error in C is invisible unless ASan is true (they were built with
+	// AddressSanitizer, quick --asan).
+	Cgo  []string `json:"cgo,omitempty"`
+	ASan bool     `json:"asan,omitempty"`
 	// SeedCost lists targets whose starting inputs show more than linear cost. The
 	// targets are still fuzzed; the starting inputs are not judged while fuzzing.
 	SeedCost []string      `json:"seed_cost,omitempty"`
@@ -112,6 +118,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	proxy := fs.String("proxy", defaultProxy, "Go module proxy used by --latest")
 	knownFlag := fs.Bool("known", false, "look each finding up in the OSV advisory database; USES THE NETWORK and sends the module path only")
 	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
+	asan := fs.Bool("asan", false, "build targets of packages that use cgo with AddressSanitizer (go test -asan) so memory errors in C code are found; Linux amd64/arm64/loong64 with gcc or clang, otherwise it refuses to run")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -202,6 +209,19 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	logf := func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) }
+	fzOpts := fzrun.Options{ASan: *asan}
+	if *asan {
+		for _, t := range targets {
+			if !t.Cgo {
+				continue
+			}
+			if ok, why := fzrun.ASanSupported(runtime.GOOS, runtime.GOARCH); !ok {
+				fmt.Fprintln(stderr, "crbx-fz quick: --asan:", why)
+				return 2
+			}
+			break
+		}
+	}
 	if err := harness.Generate(root, targets, harness.Options{}); err != nil {
 		fmt.Fprintln(stderr, "crbx-fz quick:", err)
 		return 2
@@ -240,7 +260,13 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		}
 		logf("fuzzing %s for %s", t.DisplayName(), d)
 		out.Fuzzed++
-		o := fzrun.FuzzOne(root, t, d)
+		if t.Cgo {
+			out.Cgo = append(out.Cgo, t.DisplayName())
+			if fzOpts.UsesASan(t) {
+				out.ASan = true
+			}
+		}
+		o := fzrun.FuzzOneWith(root, t, d, fzOpts)
 		if o.Class != "" {
 			found = append(found, fzrun.Analyze(t, o, res.Module))
 		} else if o.Note != "" {
@@ -371,6 +397,13 @@ func writeSarif(path string, stdout io.Writer, l sarif.Log) error {
 func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	fmt.Fprintf(w, "%s: fuzzed %d target(s), %d finding(s)\n", out.Module, out.Fuzzed, len(found))
 	fmt.Fprintf(w, "harness shape %d\n", out.HarnessShape)
+	if len(out.Cgo) > 0 {
+		if out.ASan {
+			fmt.Fprintf(w, "cgo: %d target(s) call C code and were built with AddressSanitizer: %s\n", len(out.Cgo), strings.Join(out.Cgo, ", "))
+		} else {
+			fmt.Fprintf(w, "cgo: %d target(s) call C code; Go's fuzzer does not see memory errors in C (add --asan on Linux): %s\n", len(out.Cgo), strings.Join(out.Cgo, ", "))
+		}
+	}
 	for _, s := range out.SeedHits {
 		fmt.Fprintf(w, "SEED HIT (a starting input fails inside the target; not found by fuzzing): %s\n", s)
 	}
