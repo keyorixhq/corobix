@@ -157,3 +157,29 @@ func TestQuickSinceNothingChanged(t *testing.T) {
 		t.Fatal("nothing should be written into the module")
 	}
 }
+
+func TestCheckCommand(t *testing.T) {
+	dir := t.TempDir()
+	src := "package x\n\nimport \"testing\"\n\nfunc FuzzA(f *testing.F) {}\n"
+	if err := os.WriteFile(filepath.Join(dir, "a_test.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	if code := run([]string{"check", dir}, &out, &errb); code != 1 {
+		t.Fatalf("exit = %d, want 1; out=%s err=%s", code, out.String(), errb.String())
+	}
+	if !strings.Contains(out.String(), "FuzzA has no TestPositiveControl_A") {
+		t.Fatalf("output: %s", out.String())
+	}
+	src += "func TestPositiveControl_A(t *testing.T) {}\n"
+	if err := os.WriteFile(filepath.Join(dir, "a_test.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := run([]string{"check", "--json", dir}, &out, &errb); code != 0 {
+		t.Fatalf("exit = %d, want 0; out=%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), `"violations": []`) {
+		t.Fatalf("json: %s", out.String())
+	}
+}
