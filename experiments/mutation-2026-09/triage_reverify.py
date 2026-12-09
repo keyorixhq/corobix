@@ -13,7 +13,7 @@ suite (the normal 30s budget was just too tight), regardless of what the
 mutant's ultimate category turns out to be.
 
 usage: triage_reverify.py <merged_csv> <manifest_jsonl> <repo> <ref_base_local>
-                           <dashdiag_host> <ref_base_remote> <triage_csv_out>
+                           <remote_host> <ref_base_remote> <triage_csv_out>
                            <summary_md_out> <netutil_diag_log_out>
 """
 import sys
@@ -24,6 +24,10 @@ import hashlib
 import subprocess
 import tempfile
 import shutil
+
+MUT_HOME = os.environ.get("MUT_HOME", os.path.dirname(os.path.abspath(__file__)))
+REMOTE_USER = os.environ.get("MUT_REMOTE_USER", os.environ.get("USER", ""))
+REMOTE_HOME = os.environ.get("MUT_REMOTE_HOME", "~/mut-work")
 import time
 
 ROW_RE = re.compile(r'^"([^"]*)","([^"]*)","([^"]*)","([^"]*)","([^"]*)","([^"]*)","([^"]*)",([\d.]+),"([^"]*)"\s*$')
@@ -73,23 +77,23 @@ def run_driver_solo(repo, ref_local, dash_host, ref_remote, use_remote, manifest
         env.update(extra_env)
 
     if use_remote:
-        remote_manifest = f"/home/andrei/mut-work/{os.path.basename(tmp_manifest)}"
-        remote_results = f"/home/andrei/mut-work/{results_dir_name}"
+        remote_manifest = f"{REMOTE_HOME}/{os.path.basename(tmp_manifest)}"
+        remote_results = f"{REMOTE_HOME}/{results_dir_name}"
         subprocess.run(["scp", "-o", "ConnectTimeout=10", tmp_manifest,
-                         f"andrei@{dash_host}:{remote_manifest}"], check=True)
+                         f"{REMOTE_USER}@{dash_host}:{remote_manifest}"], check=True)
         env_prefix = "".join(f"{k}={v} " for k, v in (extra_env or {}).items())
-        subprocess.run(["ssh", "-o", "ConnectTimeout=10", f"andrei@{dash_host}",
-                         f"{env_prefix}bash /home/andrei/mut-work/driver.sh {repo} {ref_remote} "
+        subprocess.run(["ssh", "-o", "ConnectTimeout=10", f"{REMOTE_USER}@{dash_host}",
+                         f"{env_prefix}bash {REMOTE_HOME}/driver.sh {repo} {ref_remote} "
                          f"{remote_manifest} {remote_results} 1"], check=True)
         rows_local = os.path.join(work_dir, "rows")
         os.makedirs(rows_local, exist_ok=True)
         subprocess.run(["scp", "-o", "ConnectTimeout=10", "-r",
-                         f"andrei@{dash_host}:{remote_results}/rows/.", rows_local], check=False)
-        subprocess.run(["ssh", "-o", "ConnectTimeout=10", f"andrei@{dash_host}",
+                         f"{REMOTE_USER}@{dash_host}:{remote_results}/rows/.", rows_local], check=False)
+        subprocess.run(["ssh", "-o", "ConnectTimeout=10", f"{REMOTE_USER}@{dash_host}",
                          f"rm -rf {remote_results} {remote_manifest}"], check=False)
     else:
-        local_results = os.path.join("/home/andrei/mut-work", results_dir_name)
-        subprocess.run(["bash", "/home/andrei/mut-work/driver.sh", repo, ref_local, tmp_manifest,
+        local_results = os.path.join(MUT_HOME, results_dir_name)
+        subprocess.run(["bash", os.path.join(MUT_HOME, "driver.sh"), repo, ref_local, tmp_manifest,
                          local_results, "1"], check=True, env=env)
         rows_local = os.path.join(local_results, "rows")
 
@@ -114,7 +118,7 @@ def run_driver_solo(repo, ref_local, dash_host, ref_remote, use_remote, manifest
 def main():
     if len(sys.argv) != 10:
         print("usage: triage_reverify.py <merged_csv> <manifest_jsonl> <repo> <ref_base_local> "
-              "<dashdiag_host> <ref_base_remote> <triage_csv_out> <summary_md_out> "
+              "<remote_host> <ref_base_remote> <triage_csv_out> <summary_md_out> "
               "<netutil_diag_log_out>", file=sys.stderr)
         sys.exit(2)
     (merged_csv, manifest_path, repo, ref_local, dash_host, ref_remote,
@@ -162,9 +166,9 @@ def main():
         return
 
     local_load = load1([])
-    remote_load = load1(["ssh", "-o", "ConnectTimeout=10", f"andrei@{dash_host}"])
+    remote_load = load1(["ssh", "-o", "ConnectTimeout=10", f"{REMOTE_USER}@{dash_host}"])
     use_remote = remote_load < local_load
-    rig_desc = f"dashdiag-fuzz ({dash_host})" if use_remote else "keyorix-fuzz (local)"
+    rig_desc = f"remote rig ({dash_host})" if use_remote else "local rig"
 
     general_results = run_driver_solo(
         repo, ref_local, dash_host, ref_remote, use_remote,

@@ -11,7 +11,8 @@ import time
 import hashlib
 import subprocess
 
-RUN_MUTANT = "/home/andrei/mut-work/run_mutant.sh"
+MUT_HOME = os.environ.get("MUT_HOME", os.path.dirname(os.path.abspath(__file__)))
+RUN_MUTANT = os.path.join(MUT_HOME, "run_mutant.sh")
 
 
 def main():

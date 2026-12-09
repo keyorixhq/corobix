@@ -9,9 +9,11 @@ Usage: gen_manifest.py <repo_base> <lines_file> <xref_tsv> <pkg_prefix_map.tsv> 
 """
 import sys
 import json
+import os
 import subprocess
 
-MUTATE_PY = "/home/andrei/mut-work/mutate.py"
+MUT_HOME = os.environ.get("MUT_HOME", os.path.dirname(os.path.abspath(__file__)))
+MUTATE_PY = os.path.join(MUT_HOME, "mutate.py")
 
 
 def load_xref(path):
@@ -61,7 +63,7 @@ def main():
         except Exception:
             continue
         # classify via mutate.py's own logic (import directly for speed)
-        sys.path.insert(0, "/home/andrei/mut-work")
+        sys.path.insert(0, MUT_HOME)
         import mutate
         ops = mutate.classify(src_line)
         pkg = pkg_for_file(file, None)
