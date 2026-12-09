@@ -55,6 +55,17 @@ func ReadFrom(r io.ReadSeeker) error {
 // Delete removes keys from data: an operation on a value, no outside effect.
 func Delete(data []byte, keys ...string) []byte { return data }
 
+// Dec reads from an io.Reader handed to its constructor: the input reaches Decode through NewDecoder.
+type Dec struct{ r io.Reader }
+
+func NewDecoder(r io.Reader) *Dec { return &Dec{r} }
+
+func (d *Dec) Decode(v interface{}) error {
+	var b [8]byte
+	_, err := d.r.Read(b[:])
+	return err
+}
+
 // Apply has a variadic tail the generator cannot build: it is left out.
 func Apply(data []byte, opts ...Option) int { return len(data) }
 
@@ -98,6 +109,15 @@ func TestReachNewParameterShapes(t *testing.T) {
 				t.Errorf("%s: parameter kinds %v, want %v", name, got, ks)
 			}
 		}
+	}
+	found := false
+	for _, tg := range res.Targets {
+		if tg.Name == "Decode" && tg.Producer == "NewDecoder" && tg.ProducerKind == "reader" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("Dec.Decode should be reached through NewDecoder(io.Reader)")
 	}
 	if _, ok := kinds["Show"]; ok {
 		t.Error("Show must stay unfuzzable: an interface with methods has no generator")

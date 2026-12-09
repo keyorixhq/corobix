@@ -47,7 +47,7 @@ type Target struct {
 	// (Parse, Decode, ...). A chained target runs Producer on part of the fuzz
 	// input and then calls the method on what it returned.
 	Producer     string   `json:"producer,omitempty"`
-	ProducerKind string   `json:"producer_kind,omitempty"` // bytes or string: what Producer takes
+	ProducerKind string   `json:"producer_kind,omitempty"` // bytes, string or reader: what Producer takes
 	ProducerPtr  bool     `json:"producer_ptr,omitempty"`
 	ProducerErr  bool     `json:"producer_err,omitempty"`
 	Params       []Param  `json:"params,omitempty"`

@@ -278,7 +278,7 @@ func scanPackage(pkg *packages.Package, root string) (targets, near []target.Tar
 
 			t.Class = classOf(t.Params)
 			if chain != nil && !hasInput(t.Params) {
-				t.Class = map[string]string{"bytes": "bytes", "string": "text"}[chain.kind]
+				t.Class = map[string]string{"bytes": "bytes", "string": "text", "reader": "stream"}[chain.kind]
 			}
 			t.Score, t.Reasons = rank(t, fd, kinds, netish, dataish, cgo)
 			if chain != nil {
@@ -708,7 +708,7 @@ func lineOf(fset *token.FileSet, p token.Pos) int { return fset.Position(p).Line
 // receiver's state (Verify after Parse) gets a receiver the input made.
 type producer struct {
 	name     string
-	kind     string // bytes or string
+	kind     string // bytes, string or reader
 	ptr, err bool
 }
 
@@ -748,6 +748,9 @@ func findProducers(pkg *packages.Package) map[string]producer {
 			if u.Kind() == types.String {
 				kind = "string"
 			}
+		}
+		if n, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "io" && n.Obj().Name() == "Reader" {
+			kind = "reader" // NewDecoder(r io.Reader): the harness hands it a bytes.Reader
 		}
 		if kind == "" {
 			continue
