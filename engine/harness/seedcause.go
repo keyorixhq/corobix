@@ -13,6 +13,7 @@ const (
 	CauseTimeout = "timeout" // the call did not return: nearly always a harness argument that blocks (a pipe, a channel)
 	CauseHarness = "harness" // the first frame outside the runtime is generated harness code
 	CauseTarget  = "target"  // the first frame outside the runtime and the guard is the target's code
+	CauseOracle  = "oracle"  // a check of the harness fired on the starting input (round trip, cost, memory): a candidate finding
 	CauseUnknown = "unknown"
 )
 
@@ -23,6 +24,9 @@ var frameRe = regexp.MustCompile(`^\s+(/\S+\.go):(\d+)`)
 func SeedCause(out string) (cause, where string) {
 	if strings.Contains(out, "crbx-fz: timeout") || strings.Contains(out, "all goroutines are asleep") {
 		return CauseTimeout, ""
+	}
+	if strings.Contains(out, "panic: crbx-fz:") {
+		return CauseOracle, ""
 	}
 	i := strings.Index(out, "goroutine ")
 	if i < 0 {
@@ -58,6 +62,8 @@ func seedNote(cause, where, text string) string {
 	switch cause {
 	case CauseTimeout:
 		return "a starting input already fails (timeout: the call does not return, check the harness arguments for something that blocks): " + text
+	case CauseOracle:
+		return "a starting input already fails (a check of the harness fired on it, a candidate finding to confirm by hand): " + text
 	case CauseHarness:
 		return "a starting input already fails (harness defect: it breaks in generated code at " + where + "): " + text
 	case CauseTarget:

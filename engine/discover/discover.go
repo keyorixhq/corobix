@@ -47,7 +47,10 @@ func Scan(o Options) (*Result, error) {
 	}
 	pkgs, err := packages.Load(cfg, "./...")
 	if err != nil {
-		return nil, fmt.Errorf("loading packages: %w", err)
+		return nil, ExplainLoad(err.Error())
+	}
+	if le := wholeModuleBroken(pkgs); le != nil {
+		return nil, le
 	}
 	world = pkgs
 	moduleDir, moduleExtra, extraLoaded = "", nil, false
