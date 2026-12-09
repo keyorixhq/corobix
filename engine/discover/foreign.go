@@ -1,6 +1,7 @@
 package discover
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -317,6 +318,36 @@ func rescue(t types.Type, name string, fd *ast.FuncDecl, self *types.Package) (t
 			p.Pkg, p.PkgName = n.Obj().Pkg().Path(), n.Obj().Pkg().Name()
 		}
 		return p
+	}
+	if sig, ok := t.Underlying().(*types.Signature); ok && !sig.Variadic() && sig.TypeParams().Len() == 0 {
+		// a callback: a function that does nothing is a valid value, and the
+		// code that calls it is what the input drives
+		q := func(p *types.Package) string {
+			if p == self {
+				return "«|»"
+			}
+			return "«" + p.Path() + "|" + p.Name() + "»"
+		}
+		var b strings.Builder
+		b.WriteString("func(")
+		for i := 0; i < sig.Params().Len(); i++ {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			fmt.Fprintf(&b, "_ %s", types.TypeString(sig.Params().At(i).Type(), q))
+		}
+		b.WriteString(")")
+		if sig.Results().Len() > 0 {
+			b.WriteString(" (")
+			for i := 0; i < sig.Results().Len(); i++ {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				fmt.Fprintf(&b, "r%d %s", i, types.TypeString(sig.Results().At(i).Type(), q))
+			}
+			b.WriteString(")")
+		}
+		return target.Param{Kind: "func", Type: b.String()}, true
 	}
 	switch tt := t.(type) {
 	case *types.Pointer:

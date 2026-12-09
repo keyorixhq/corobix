@@ -28,6 +28,9 @@ type Param struct {
 	CtorErr  bool    `json:"ctor_err,omitempty"`
 	CtorArgs []Param `json:"ctor_args,omitempty"`
 	TypePtr  bool    `json:"type_ptr,omitempty"` // the parameter itself is a pointer
+	// Kind "func": a callback; Type is the signature with foreign packages
+	// written as «path|name».Type, and the harness passes a function that
+	// does nothing and returns zero values.
 	// Kind "impl": an interface satisfied by one of these concrete types.
 	Impls []Impl `json:"impls,omitempty"`
 }

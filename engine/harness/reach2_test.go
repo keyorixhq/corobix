@@ -86,6 +86,13 @@ func Codec(n int) Enc { return enc{n} }
 // Emit writes into a writer: it must get a buffer, never io.PipeWriter, which blocks for ever.
 func Emit(w io.Writer, data []byte) { w.Write(data) }
 
+// Each calls back for every byte; the callback returns an error.
+func Each(data []byte, cb func(b byte, i int, k node.Flags) error) {
+	for i, b := range data {
+		_ = cb(b, i, 0)
+	}
+}
+
 // Run takes an options struct whose Extra field holds the input.
 func Run(o Opts) int {
 	if s, ok := o.Extra.(string); ok {
@@ -146,6 +153,9 @@ func TestReachForeignShapes(t *testing.T) {
 		if tg.Name == "Emit" && len(tg.Params[0].Impls) == 1 && tg.Params[0].Impls[0].Name != "Buffer" {
 			t.Errorf("Emit: writer implementation %s, want bytes.Buffer", tg.Params[0].Impls[0].Name)
 		}
+	}
+	if got := kinds["Each"]; len(got) != 2 || got[1] != "func" {
+		t.Errorf("Each: parameter kinds %v, want [bytes func]", got)
 	}
 	if _, ok := kinds["Codec"]; !ok {
 		t.Error("Codec: a scalar-only builder should be a target")

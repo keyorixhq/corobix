@@ -378,6 +378,8 @@ func argExpr(p target.Param, imp map[string]bool) (string, error) {
 		return "interface{}(r.String())", nil
 	case "flags":
 		return qual(p.Pkg, p.PkgName, p.Type, imp) + "(r.Flags())", nil
+	case "func":
+		return funcLit(p.Type, imp), nil
 	case "nil":
 		t := qual(p.Pkg, p.PkgName, p.Type, imp)
 		if p.TypePtr {
@@ -697,3 +699,22 @@ const DefaultSeeds = 32
 // hidden directory inside the module because generated harnesses must live in
 // the module to reach its internal packages; run it on a throwaway checkout.
 func WorkDir(root string) string { return filepath.Join(root, ".crbx-fz") }
+
+var funcMarker = regexp.MustCompile("«([^|»]*)\\|([^»]*)»")
+
+// funcLit writes a callback that does nothing: the signature comes from
+// discovery with foreign packages marked, the body returns the zero values.
+func funcLit(sig string, imp map[string]bool) string {
+	out := funcMarker.ReplaceAllStringFunc(sig, func(m string) string {
+		g := funcMarker.FindStringSubmatch(m)
+		if g[1] == "" {
+			return "target"
+		}
+		h := fnv.New32a()
+		h.Write([]byte(g[1]))
+		alias := fmt.Sprintf("p_%s_%04x", g[2], h.Sum32()&0xffff)
+		imp[alias+" "+g[1]] = true
+		return alias
+	})
+	return out + " { return }"
+}
