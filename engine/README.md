@@ -66,3 +66,14 @@ A record carries an `attribution` block with two separate axes: `fault` (where i
 The engine only writes a **proposal** (`proposed_by: rule`; `llm` is reserved for a model's suggestion). The first rules are deliberately cautious: every frame in the generated harness means `harness_defect`; no frame of the code under test, or a rating of `NEEDS HUMAN`, means `unresolved`; `BY-DESIGN` means `expected_rejection`; `DEFECT` and `POSSIBLE VULNERABILITY` mean `library_defect`, not yet replayed against a fixed baseline. `confirmed_by` is set by `crbx-fz finding confirm --by NAME --verdict V FILE` and by nothing else.
 
 `crbx-fz finding gate FILE...` exits 0 only for a `library_defect` a person confirmed. Any step that leaves the machine (report, issue, advisory) must pass it first; a proposal from a rule or a model never does. The block is additive to `crbx-fz.finding/v1`: check that registry intake ignores unknown fields before the first import.
+
+## License
+
+The engine is source-available under the Functional Source License, version 1.1, with an Apache 2.0 future license
+(`LICENSE` in this directory, SPDX `FSL-1.1-ALv2`). You may use, modify and redistribute it for any purpose except a
+competing commercial product or service; internal use, research, education and professional services to licensees are
+permitted. Each version becomes Apache 2.0 two years after it is made available. It is not open source until then.
+
+The shell layer in the repository root and the early engine published before this change (public commit `8caa137`,
+2026-12-07) stay under Apache 2.0: a license already granted for a published version is not withdrawn. Decisions and open
+points: `docs/spec/licensing.md`.
