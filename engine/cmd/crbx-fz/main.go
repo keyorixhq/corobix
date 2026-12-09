@@ -16,7 +16,7 @@
 //	    again outside fuzzing (package confirm); --against DIR repeats the check
 //	    on another tree, --newer on the newest module version in the local cache,
 //	    --known looks the finding up in OSV (network, module path only)
-//	crbx-fz check [--json] [DIR]
+//	crbx-fz check [--seeds] [--json] [DIR]
 //	    hand-written harnesses: every FuzzXxx needs a positive control in its
 //	    package; exit 1 if one is missing
 //	crbx-fz harness [--max N] [--seeds N] [--seed-dir DIR] [--no-validate] [--json] [DIR]
@@ -70,9 +70,11 @@ usage:
                     a person confirms the verdict (library_defect, harness_defect, expected_rejection, known_class)
   crbx-fz finding gate FILE...
                     exit 0 only if every record is a library_defect confirmed by a person (the step before any report)
-  crbx-fz check [--json] [DIR]
+  crbx-fz check [--seeds] [--json] [DIR]
                     hand-written harnesses: every FuzzXxx needs TestPositiveControl_Xxx or TestXxx_PoC_* in
-                    its package (proof the oracle catches a planted or known bug); exit 1 if one is missing
+                    its package (proof the oracle catches a planted or known bug); exit 1 if one is missing;
+                    --seeds also runs each target's starting inputs once and reports those that already fail,
+                    saying whether the harness or the code under test is at fault
   crbx-fz version
 `
 
