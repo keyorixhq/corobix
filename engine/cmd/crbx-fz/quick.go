@@ -63,6 +63,8 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	keep := fs.Bool("keep", false, "keep DIR/.crbx-fz when nothing was found (it is kept when something was)")
 	against := fs.String("against", "", "check each finding's kept input on this other tree of the same module (for example the fixed version): same problem there = not tied to the difference between the trees")
 	newer := fs.Bool("newer", false, "check each finding's kept input on the newest version of the module in the local module cache (no network)")
+	latest := fs.Bool("latest", false, "with --newer: ask the Go module proxy for the latest release and check that when the cache is behind; USES THE NETWORK and sends the module path only")
+	proxy := fs.String("proxy", defaultProxy, "Go module proxy used by --latest")
 	knownFlag := fs.Bool("known", false, "look each finding up in the OSV advisory database; USES THE NETWORK and sends the module path only")
 	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
 	if err := fs.Parse(args); err != nil {
@@ -201,7 +203,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		}
 		if *newer {
 			logf("checking %s on the newest %s in the module cache", f.Target.ID, res.Module)
-			n := checkNewer(root, res.Module, f)
+			n := checkNewer(root, res.Module, f, latestFor(*latest, *proxy))
 			q.Newer = &n
 		}
 		if *knownFlag {
@@ -325,8 +327,23 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 		if n := q.Newer; n != nil {
 			if n.Version == "" || n.Verdict == "" {
 				fmt.Fprintf(w, "       newer version: not checked (%s)\n", n.Note)
+			} else if n.Source != "proxy" && n.Latest == "" && n.Note != "" {
+				fmt.Fprintf(w, "       newest in module cache %s: %s: %s [%s]\n", n.Version, n.Verdict, n.Reason, n.Note)
 			} else {
-				fmt.Fprintf(w, "       newest in module cache %s: %s: %s\n", n.Version, n.Verdict, n.Reason)
+				where := "newest in module cache"
+				if n.Source == "proxy" {
+					where = "latest release from the proxy"
+					if n.CacheOld != "" {
+						where += " (module cache is behind: " + n.CacheOld + ")"
+					}
+				} else if n.Latest != "" {
+					where = "latest release (also the newest in the module cache)"
+				}
+				tail := ""
+				if n.Source != "proxy" && n.Latest == "" {
+					tail = " (the cache may be behind the latest release: add --latest to check)"
+				}
+				fmt.Fprintf(w, "       %s %s: %s: %s%s\n", where, n.Version, n.Verdict, n.Reason, tail)
 			}
 		}
 		if k := q.Known; k != nil {

@@ -54,9 +54,9 @@ usage:
   crbx-fz quick [--time 20s] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
                     discover, harness, fuzz briefly, report findings (exit 1 if any); SARIF for code scanning
                     cost findings are measured again in a quiet process; add [--against OTHER_DIR]
-                    (same input on another tree), [--newer] (newest version in the local module
+                    (same input on another tree), [--newer [--latest]] (newest version in the local module
                     cache, no network), [--known] (OSV lookup, USES THE NETWORK, sends the module path only)
-  crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer] [--known] [--json] [DIR]
+  crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer [--latest]] [--known] [--json] [DIR]
                     measure kept inputs again without fuzzing (same checks as quick)
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid

@@ -45,6 +45,9 @@ type againstOut struct {
 // newerOut is what the same input does on a newer version of the module found in the local module cache.
 type newerOut struct {
 	Version  string  `json:"version"`
+	Source   string  `json:"source,omitempty"`       // "module cache" or "proxy"
+	Latest   string  `json:"latest,omitempty"`       // latest release the proxy reported (--latest only)
+	CacheOld string  `json:"cache_newest,omitempty"` // newest version in the module cache, when it is behind Latest
 	Verdict  string  `json:"verdict"`
 	Doubling float64 `json:"doubling,omitempty"`
 	Reason   string  `json:"reason,omitempty"`
@@ -268,27 +271,73 @@ func copyTree(src, dst string) error {
 // checkNewer runs the same input on the newest version of the module in the
 // local module cache (no network). root is the tree the finding came from; the
 // check is skipped when that tree already is the newest version.
-func checkNewer(root, module string, f fzrun.Finding) newerOut {
-	dir, v, err := newestInCache(module)
-	if err != nil {
-		return newerOut{Note: err.Error()}
+func checkNewer(root, module string, f fzrun.Finding, lo *latestOpts) newerOut {
+	dir, v, cerr := newestInCache(module)
+	src, latest, notes := "module cache", "", ""
+	if lo != nil {
+		l, err := fetchLatest(lo.Proxy, module)
+		switch {
+		case err != nil:
+			notes = "latest release not checked: " + err.Error()
+		case cerr != nil || v != l && newerVer(l, v):
+			// the cache is missing or behind the latest release: check the release itself
+			if f.Input == "" {
+				return newerOut{Version: l, Latest: l, Source: "proxy", Note: "no kept input to check"}
+			}
+			tmp, err := os.MkdirTemp("", "crbxfz-latest-")
+			if err != nil {
+				return newerOut{Version: l, Latest: l, Source: "proxy", Note: err.Error()}
+			}
+			defer os.RemoveAll(tmp)
+			if err := downloadModule(lo.Proxy, module, l, tmp); err != nil {
+				return newerOut{Version: l, Latest: l, Source: "proxy", Note: "download failed: " + err.Error()}
+			}
+			verdict, d, why, note := checkOn(tmp, f)
+			out := newerOut{Version: l, Latest: l, Source: "proxy", Verdict: verdict, Doubling: d, Reason: why, Note: note}
+			if cerr == nil {
+				out.CacheOld = v
+			}
+			return out
+		default:
+			latest = l
+		}
+	}
+	if cerr != nil {
+		return newerOut{Note: joinNote(cerr.Error(), notes)}
 	}
 	if f.Input == "" {
-		return newerOut{Version: v, Note: "no kept input to check"}
+		return newerOut{Version: v, Source: src, Latest: latest, Note: joinNote("no kept input to check", notes)}
 	}
 	if r, e := filepath.EvalSymlinks(dir); e == nil && r == root {
-		return newerOut{Version: v, Note: "the tree under test is already this version"}
+		return newerOut{Version: v, Source: src, Latest: latest, Note: joinNote("the tree under test is already this version", notes)}
 	}
 	tmp, err := os.MkdirTemp("", "crbxfz-newer-")
 	if err != nil {
-		return newerOut{Version: v, Note: err.Error()}
+		return newerOut{Version: v, Source: src, Note: err.Error()}
 	}
 	defer os.RemoveAll(tmp)
 	if err := copyTree(dir, tmp); err != nil {
-		return newerOut{Version: v, Note: "copy failed: " + err.Error()}
+		return newerOut{Version: v, Source: src, Note: "copy failed: " + err.Error()}
 	}
 	verdict, d, why, note := checkOn(tmp, f)
-	return newerOut{Version: v, Verdict: verdict, Doubling: d, Reason: why, Note: note}
+	return newerOut{Version: v, Source: src, Latest: latest, Verdict: verdict, Doubling: d, Reason: why, Note: joinNote(note, notes)}
+}
+
+func joinNote(a, b string) string {
+	if a == "" {
+		return b
+	}
+	if b == "" {
+		return a
+	}
+	return a + "; " + b
+}
+
+// newerVer says whether version a is newer than version b (both go module versions).
+func newerVer(a, b string) bool {
+	x, ok1 := parseVer(a)
+	y, ok2 := parseVer(b)
+	return ok1 && ok2 && y.less(x)
 }
 
 // lookupKnown asks the advisory database; failure is a note, never an error.
@@ -318,6 +367,8 @@ func cmdConfirm(args []string, stdout, stderr io.Writer) int {
 	class := fs.String("class", "superlinear-cost", "class of the original finding; a cost class is measured, any other is replayed")
 	against := fs.String("against", "", "also check the input on this other tree of the same module")
 	newer := fs.Bool("newer", false, "also check it on the newest version of the module in the local module cache (no network)")
+	latest := fs.Bool("latest", false, "with --newer: ask the Go module proxy for the latest release and check that when the cache is behind; USES THE NETWORK and sends the module path only")
+	proxy := fs.String("proxy", defaultProxy, "Go module proxy used by --latest")
 	knownFlag := fs.Bool("known", false, "also look the target up in OSV; USES THE NETWORK and sends the module path only")
 	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
 	asJSON := fs.Bool("json", false, "machine-readable output")
@@ -376,7 +427,7 @@ func cmdConfirm(args []string, stdout, stderr io.Writer) int {
 		q.Against = &a
 	}
 	if *newer {
-		n := checkNewer(root, res.Module, f)
+		n := checkNewer(root, res.Module, f, latestFor(*latest, *proxy))
 		q.Newer = &n
 	}
 	if *knownFlag {
@@ -392,4 +443,12 @@ func cmdConfirm(args []string, stdout, stderr io.Writer) int {
 	}
 	printQuick(stdout, out, []fzrun.Finding{f})
 	return 0
+}
+
+// latestFor returns the --latest options, or nil when the flag is off.
+func latestFor(on bool, proxy string) *latestOpts {
+	if !on {
+		return nil
+	}
+	return &latestOpts{Proxy: proxy}
 }
