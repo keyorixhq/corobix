@@ -1,0 +1,23 @@
+# id:symbol:pkgdir   (one symbol per target: the first fuzzable symbol the benchmark names; two supplementary rows marked +)
+B01:yaml.Unmarshal:.
+B02:yaml.Unmarshal:.
+B03:jose.ParseSignedCompact:.
+B04:ssh.ParsePublicKey:ssh
+B05:protojson.Unmarshal:encoding/protojson
+B06:unicode.UTF16:encoding/unicode
+B07:language.ParseAcceptLanguage:language
+B08:html.Parse:html
+B09:tiff.Decode:tiff
+B10:xz.NewReader:.
+B11:gjson.Get:.
+B12:jsonparser.Get:.
+B13:jsonparser.Delete:.
+B14:markdown.ToHTML:.
+B15:parser.Parser.Inline:parser
+B16:tag.ReadFrom:.
+B17:parser.Parse:language/parser
+B18:index.Decoder.Decode:plumbing/format/index
+B19:xpath.Compile:.
+B20:jose.ParseSigned:.
+B02:yaml.Decoder.Decode:.
+B11:gjson.Result.ForEach:.
