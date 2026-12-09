@@ -1,0 +1,36 @@
+id	symbol	inventory_status	reason
+B01	yaml.Unmarshal	not_fuzzable	parameter "out": unsupported type interface{}
+B02	yaml.Unmarshal	not_fuzzable	parameter "out": unsupported type interface{}
+B02	yaml.Decoder.Decode	not_fuzzable	parameter "v": unsupported type interface{}
+B03	jose.ParseSigned	not_fuzzable	parameter "signatureAlgorithms": slice of non-byte elements
+B03	jose.ParseEncrypted	not_fuzzable	parameter "keyEncryptionAlgorithms": slice of non-byte elements
+B03	jose.ParseSignedCompact	not_fuzzable	parameter "signatureAlgorithms": slice of non-byte elements
+B03	jose.ParseEncryptedCompact	not_fuzzable	parameter "keyAlgorithms": slice of non-byte elements
+B04	ssh.ParsePublicKey	fuzzable	
+B05	protojson.Unmarshal	not_fuzzable	parameter "m": unsupported type google.golang.org/protobuf/proto.Message
+B05	protojson.UnmarshalOptions.Unmarshal	not_fuzzable	parameter "m": unsupported type google.golang.org/protobuf/proto.Message
+B06	unicode.UTF16	not_fuzzable	no parameter that carries input (scalar-only or no parameters): not interesting enough to list
+B07	language.ParseAcceptLanguage	fuzzable	
+B07	language.Parse	fuzzable	
+B07	language.MatchStrings	not_fuzzable	variadic function: not driven by the harness generator
+B08	html.Parse	fuzzable	
+B08	html.ParseFragment	fuzzable	
+B08	html.ParseFragmentWithOptions	not_fuzzable	variadic function: not driven by the harness generator
+B09	tiff.Decode	fuzzable	
+B10	xz.NewReader	fuzzable	
+B11	gjson.Get	fuzzable	
+B11	gjson.GetMany	not_fuzzable	variadic function: not driven by the harness generator
+B12	jsonparser.Get	not_fuzzable	variadic function: not driven by the harness generator
+B12	jsonparser.ArrayEach	not_fuzzable	variadic function: not driven by the harness generator
+B12	jsonparser.EachKey	not_fuzzable	variadic function: not driven by the harness generator
+B12	jsonparser.Delete	not_fuzzable	variadic function: not driven by the harness generator
+B13	jsonparser.Delete	not_fuzzable	variadic function: not driven by the harness generator
+B14	markdown.ToHTML	not_fuzzable	parameter "p": pointer to unsupported type
+B15	parser.Parser.Inline	not_fuzzable	parameter "currBlock": type github.com/gomarkdown/markdown/ast.Node is from another package
+B16	tag.ReadFrom	not_fuzzable	parameter "r": type io.ReadSeeker is from another package
+B17	parser.Parse	not_fuzzable	no parameter that carries input (scalar-only or no parameters): not interesting enough to list
+B18	index.Decoder.Decode	not_fuzzable	method with no input parameter: its input is the receiver's state, which needs a call chain (a constructor or Parse first); chains are not b
+B19	xpath.Compile	fuzzable	
+B19	xpath.Expr.Evaluate	not_fuzzable	parameter "root": type NodeNavigator has no generator yet
+B20	jose.ParseSigned	not_fuzzable	parameter "signatureAlgorithms": slice of non-byte elements
+B20	jose.ParseEncrypted	not_fuzzable	parameter "keyEncryptionAlgorithms": slice of non-byte elements
