@@ -2,9 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -117,6 +119,32 @@ func resolveOther(root, module, against string, newer bool, lo *latestOpts) (oth
 	return ot, nil
 }
 
+// writableTree returns root when the harness can be written into it. A tree in
+// the module cache is read-only: then it returns a temporary copy (clean removes
+// it), the way resolveOther already copies the other version. Any other failure
+// to write is left for prepareTarget to report.
+func writableTree(root string, stderr io.Writer) (tree string, clean func(), err error) {
+	probe, perr := os.MkdirTemp(root, ".crbxfz-probe-")
+	if perr == nil {
+		os.Remove(probe)
+		return root, func() {}, nil
+	}
+	if !errors.Is(perr, fs.ErrPermission) {
+		return root, func() {}, nil
+	}
+	tmp, err := os.MkdirTemp("", "crbxfz-pinned-")
+	if err != nil {
+		return root, func() {}, err
+	}
+	clean = func() { os.RemoveAll(tmp) }
+	fmt.Fprintf(stderr, "crbx-fz vdiff: %s is read-only (module cache?): replaying on a temporary copy\n", root)
+	if err := copyTree(root, tmp); err != nil {
+		clean()
+		return root, func() {}, fmt.Errorf("copy of %s failed: %w", root, err)
+	}
+	return tmp, clean, nil
+}
+
 // cmdVdiff replays kept inputs of one target on the pinned tree and on another
 // version of the module and reports the inputs on which the two behave
 // differently. Offline unless --latest is given.
@@ -188,7 +216,13 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 		return finishVdiff(stdout, stderr, out, *asJSON)
 	}
 
-	t, clean, note := prepareTarget(root, *id)
+	proot, pcleanTree, err := writableTree(root, stderr)
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz vdiff: pinned tree:", err)
+		return 2
+	}
+	defer pcleanTree()
+	t, clean, note := prepareTarget(proot, *id)
 	defer clean()
 	if note != "" {
 		fmt.Fprintln(stderr, "crbx-fz vdiff: pinned tree:", note)
@@ -202,7 +236,7 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 	}
 	env := vdiff.Env(lo == nil, *proxy)
 	fmt.Fprintf(stderr, "crbx-fz vdiff: replaying %d input(s) on the pinned tree (builds the harness)\n", len(names))
-	pd, err := vdiff.Run(root, t, staged, names, env)
+	pd, err := vdiff.Run(proot, t, staged, names, env)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz vdiff: pinned tree:", err)
 		return 2
