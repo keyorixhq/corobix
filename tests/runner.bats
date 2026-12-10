@@ -334,6 +334,107 @@ _seed() {  # _seed <fn> <sat-lines-newline-sep> <ratePerSec> <warmupGoDur>
   [ "$status" -ne 0 ]
 }
 
+# --- cold single-input replay classification (a fake `go` on PATH) -----------
+# $FAKE_GO_PLAN holds one exit code per line, consumed one per `go` call; every call's
+# arguments land in $FAKE_GO_CALLS. A failing call prints a Go-style failure line.
+
+_fake_go() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/logs"
+  export FAKE_GO_PLAN="$BATS_TEST_TMPDIR/plan" FAKE_GO_CALLS="$BATS_TEST_TMPDIR/calls"
+  printf '%b' "$1" >"$FAKE_GO_PLAN"; : >"$FAKE_GO_CALLS"
+  cat >"$BATS_TEST_TMPDIR/bin/go" <<'EOF'
+#!/bin/sh
+echo "$*" >> "$FAKE_GO_CALLS"
+n=$(wc -l < "$FAKE_GO_CALLS" | tr -d ' ')
+rc=$(sed -n "${n}p" "$FAKE_GO_PLAN")
+if [ "$rc" = 1 ]; then printf '    budget.go:42: RESGUARD alloc_bytes 1500000 > 1400000\n--- FAIL: FuzzX/abc123\n'; fi
+exit "${rc:-0}"
+EOF
+  chmod +x "$BATS_TEST_TMPDIR/bin/go"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  LOG_DIR="$BATS_TEST_TMPDIR/logs"
+  new_repro_files() { echo "/w/testdata/fuzz/FuzzX/abc123"; }
+}
+
+@test "cold replay: fails 2 of 2 -> deterministic, real crash, failing line kept" {
+  _fake_go '1\n1\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ "$REVERIFY_CLASS" = deterministic ]
+  [ "$REVERIFY_MSG" = "budget.go:42: RESGUARD alloc_bytes 1500000 > 1400000" ]
+  [ "$(wc -l <"$FAKE_GO_CALLS")" -eq 2 ]
+  grep -qF -- '-run=^FuzzX$/^abc123$ -count=1' "$FAKE_GO_CALLS"
+}
+
+@test "cold replay: passes 2 of 2 and the whole-function replay passes -> transient" {
+  _fake_go '0\n0\n0\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -ne 0 ]
+  [ "$REVERIFY_CLASS" = transient ]
+  [ "$(wc -l <"$FAKE_GO_CALLS")" -eq 3 ]
+  ! sed -n 3p "$FAKE_GO_CALLS" | grep -q -- '-count=1'
+}
+
+@test "cold replay: fails 1 of 2 -> flaky; the whole-function replay then decides" {
+  _fake_go '0\n1\n0\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -ne 0 ]
+  [ "$REVERIFY_CLASS" = flaky ]
+  [ "$REVERIFY_MSG" = "budget.go:42: RESGUARD alloc_bytes 1500000 > 1400000" ]
+  [ "$(wc -l <"$FAKE_GO_CALLS")" -eq 3 ]
+  _fake_go '1\n0\n1\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]      # the whole-function replay failed too: a real crash, as before
+  [ "$REVERIFY_CLASS" = flaky ]
+}
+
+@test "cold replay: no reproducer file -> class none, whole-function replay only" {
+  _fake_go '0\n'
+  new_repro_files() { :; }
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -ne 0 ]
+  [ "$REVERIFY_CLASS" = none ]
+  [ "$(wc -l <"$FAKE_GO_CALLS")" -eq 1 ]
+  ! grep -q -- '-count=1' "$FAKE_GO_CALLS"
+}
+
+@test "report_recurring_unverified: wording follows the cold-replay class" {
+  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
+  sig="budget.go RESGUARD alloc_bytes"
+  for d in 1 2; do mkdir -p "$FINDINGS_DIR/FuzzA/unverified-$d"; echo "$sig" >"$FINDINGS_DIR/FuzzA/unverified-$d/signature.txt"; done
+  notify_alert() { echo "$1" >> "$BATS_TEST_TMPDIR/alerts"; }
+  log() { :; }
+  report_recurring_unverified FuzzA "$sig" deterministic "budget.go:42: boom"
+  grep -q "deterministic on cold replay (budget.go:42: boom)" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "timing/load" "$BATS_TEST_TMPDIR/alerts"
+  rm "$STATE_DIR/recurring-FuzzA"
+  report_recurring_unverified FuzzA "$sig" flaky "budget.go:42: boom"
+  grep -q "timing/load-dependent (cold single-input replays mixed, 1 of 2 failed: budget.go:42: boom)" "$BATS_TEST_TMPDIR/alerts"
+  rm "$STATE_DIR/recurring-FuzzA"
+  report_recurring_unverified FuzzA "$sig" transient ""
+  grep -q "timing/load-dependent (both cold single-input replays passed)" "$BATS_TEST_TMPDIR/alerts"
+  rm "$STATE_DIR/recurring-FuzzA"
+  : >"$BATS_TEST_TMPDIR/alerts"
+  report_recurring_unverified FuzzA "$sig" none ""
+  grep -q "not replayed cold" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "^[^;]*; timing/load" "$BATS_TEST_TMPDIR/alerts"
+}
+
+@test "report_recurring_unverified: one alert per target per 24h, across signatures" {
+  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
+  for s in sigA sigB; do for d in 1 2; do
+    mkdir -p "$FINDINGS_DIR/FuzzA/unverified-$s$d"; echo "x.go $s" >"$FINDINGS_DIR/FuzzA/unverified-$s$d/signature.txt"
+  done; done
+  notify_alert() { echo "alert" >> "$BATS_TEST_TMPDIR/alerts"; }
+  log() { :; }
+  report_recurring_unverified FuzzA "x.go sigA" transient ""
+  report_recurring_unverified FuzzA "x.go sigB" transient ""     # other signature, same target, same day
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 1 ]
+  echo "$(( $(date -u +%s) - 90000 )) x.go sigA" >"$STATE_DIR/recurring-FuzzA"   # last alert 25h ago
+  report_recurring_unverified FuzzA "x.go sigA" transient ""
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 2 ]
+}
+
 # --- minimize-time cap (MINIMIZE_CAP) ----------------------------------------
 # `go` is stubbed as a shell function throughout: these tests pin the runner's
 # own decisions (measure, cache, threshold, flag spelling per launch path), not

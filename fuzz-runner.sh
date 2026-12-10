@@ -711,11 +711,20 @@ run_target_group() {
     fi
     if [ -n "$newrepro" ]; then
       if [ "${REVERIFY_CRASH:-on}" = on ] && ! reproducer_reverifies "$gfn" "$gpkg"; then
-        log "$gfn: reproducer did NOT re-fail on ${REVERIFY_RUNS:-1}x replay — transient worker death, not alerting (local copy kept in $FINDINGS_DIR/$gfn)"
+        case "$REVERIFY_CLASS" in
+          flaky) rdesc="failed 1 of 2 cold single-input replays (flaky: ${REVERIFY_MSG:-no failure line}) but not the whole-function replay" ;;
+          none)  rdesc="did NOT re-fail on ${REVERIFY_RUNS:-1}x whole-function replay (no reproducer file to replay cold)" ;;
+          *)     rdesc="did NOT re-fail on 2 cold single-input replays or ${REVERIFY_RUNS:-1}x whole-function replay (transient worker death)" ;;
+        esac
+        log "$gfn: reproducer $rdesc, not alerting (local copy kept in $FINDINGS_DIR/$gfn)"
         usig="$(slice_failure_signature "$gfn" "${offs[$idx]:-0}")"
         quarantine_unverified "$gfn" "$usig"
-        report_recurring_unverified "$gfn" "$usig"
+        report_recurring_unverified "$gfn" "$usig" "$REVERIFY_CLASS" "$REVERIFY_MSG"
       else
+        case "$REVERIFY_CLASS" in
+          deterministic) log "$gfn: reproducer fails on cold single-input replay 2 of 2 (deterministic): ${REVERIFY_MSG:-no failure line}" ;;
+          flaky)         log "$gfn: reproducer fails on cold single-input replay 1 of 2 (flaky): ${REVERIFY_MSG:-no failure line}" ;;
+        esac
         handle_crash "$gfn" "$gpkg" "$rc"
       fi
     elif is_signal_death "$rc"; then
@@ -1073,9 +1082,64 @@ _new_repro_dir() {
 # real finding) means the crash reproduces. Only an all-clean replay is downgraded to a
 # non-alert — so a genuinely reproducible crash is never suppressed. (2026-09-14: closes
 # the dashdiag "~92% of CRASH alerts are harness noise" class.)
-reproducer_reverifies() {
-  local fn="$1" pkg="$2" i tags
+#
+# FIRST, each new reproducer is replayed ALONE and COLD (classify_cold_replay): a fresh test
+# process running only `-run '^Fn$/^name$' -count=1`, which is what a fuzz worker and a human
+# reproducing the finding both get. The whole-function replay below is blind to a failure that
+# needs a resource-sampling oracle to look at that input: such an oracle measures one input in
+# N by its position in the function's corpus, so a late-indexed reproducer is never measured
+# there (2026-12-10: four pgx alloc_bytes budget failures replayed clean as "transient" and
+# were then alerted as "timing/load-dependent" although each failed 2 of 2 cold). Failing
+# 2 of 2 cold (deterministic) is a real finding or a budget defect, never transient, and
+# returns at once. Otherwise the whole-function replay runs as before, so every other target
+# keeps its behaviour. REVERIFY_CLASS / REVERIFY_MSG carry the classification of the
+# strongest evidence seen (deterministic | flaky = 1 of 2 failed | transient = both passed |
+# none = no reproducer file to replay cold) and the first failing line.
+REVERIFY_CLASS=none REVERIFY_MSG=""
+
+# classify_cold_replay <fn> <pkg> <name> -> sets REVERIFY_CLASS and REVERIFY_MSG. Two cold
+# single-input replays: 2 of 2 fail = deterministic, 1 of 2 = flaky, 0 of 2 = transient.
+# Returns 0 when any replay failed, 1 when both passed.
+classify_cold_replay() {
+  local fn="$1" pkg="$2" name="$3" i fails=0 tags re log
   local -a tagargs=()
+  tags="$(target_tags "$fn")"
+  tag_flags "$tags"; [ "${#TAG_FLAGS[@]}" -eq 0 ] || tagargs=("${TAG_FLAGS[@]}")
+  re="$(printf '%s' "$name" | sed -E 's#[][\\.*^$+?(){}|/]#\\&#g')"
+  REVERIFY_CLASS=transient REVERIFY_MSG=""
+  for i in 1 2; do
+    target_env "$fn"
+    log="$LOG_DIR/${fn}.reverify.log"
+    if ! (
+        [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
+        go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run="^${fn}\$/^${re}\$" -count=1 -timeout="${REVERIFY_TIMEOUT:-2m}"
+      ) >"$log.cold$i" 2>&1; then
+      fails=$((fails + 1))
+      [ -n "$REVERIFY_MSG" ] || REVERIFY_MSG="$(grep -m1 -E '^[[:space:]]+[A-Za-z0-9_./-]+\.go:[0-9]+:' "$log.cold$i" 2>/dev/null | sed -E 's/^[[:space:]]+//' | cut -c1-200)"
+    fi
+    cat "$log.cold$i" >>"$log" 2>/dev/null; rm -f "$log.cold$i"
+  done
+  case "$fails" in
+    2) REVERIFY_CLASS=deterministic ;;
+    1) REVERIFY_CLASS=flaky ;;
+  esac
+  [ "$fails" -gt 0 ]
+}
+
+reproducer_reverifies() {
+  local fn="$1" pkg="$2" i tags f cls="none" msg=""
+  local -a tagargs=()
+  REVERIFY_CLASS=none REVERIFY_MSG=""
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    classify_cold_replay "$fn" "$pkg" "$(basename "$f")" || true
+    case "$REVERIFY_CLASS" in
+      deterministic) return 0 ;;                                    # 2 of 2 cold failures: a real crash, never transient
+      flaky)         cls=flaky; msg="$REVERIFY_MSG" ;;              # 1 of 2: keep it; the whole-function replay may still fail
+      transient)     [ "$cls" = flaky ] || cls=transient ;;
+    esac
+  done < <(new_repro_files "$fn")
+  REVERIFY_CLASS="$cls" REVERIFY_MSG="$msg"
   tags="$(target_tags "$fn")"
   tag_flags "$tags"; [ "${#TAG_FLAGS[@]}" -eq 0 ] || tagargs=("${TAG_FLAGS[@]}")
   for ((i=1; i<=${REVERIFY_RUNS:-1}; i++)); do
@@ -1165,21 +1229,35 @@ unverified_recurrence() {
 # "transient" (reproducer_reverifies), but the SAME failure signature showing up again and again
 # under live fuzzing is not noise: it is a failure that depends on timing or load (e.g. a
 # connection-churn budget, a heartbeat loop) and a single replay misses it. From the
-# UNVERIFIED_RECUR_ALERT-th occurrence (default 2) it is alerted, once per target+signature per
-# day. Detect-and-tell only: it neither pushes the reproducer nor changes the quarantine.
+# UNVERIFIED_RECUR_ALERT-th occurrence (default 2) it is alerted, at most once per target per
+# 24h. Detect-and-tell only: it neither pushes the reproducer nor changes the quarantine.
 # (2026-11-30: FuzzMongoReply was dismissed as transient 3 times in 9 days; all three were the
 # same moreToCome heartbeat-flood class.)
+#
+# <class> and <msg> are the cold-replay classification (reproducer_reverifies). "timing/load-
+# dependent" is said only for transient (both cold replays passed) or flaky (mixed); a
+# deterministic cold failure is reported as such with its failing line. At most ONE alert per
+# target per RECUR_ALERT_INTERVAL (default 24h), whatever the signature: the stamp holds the
+# epoch of the last alert.
 report_recurring_unverified() {
-  local fn="$1" sig="${2:-}" n today stamp
+  local fn="$1" sig="${2:-}" class="${3:-transient}" msg="${4:-}" n now stamp last what
   [ -n "$sig" ] || return 0
   n="$(unverified_recurrence "$fn" "$sig")"
   [ "$n" -ge "${UNVERIFIED_RECUR_ALERT:-2}" ] 2>/dev/null || return 0
-  log "$fn: RECURRING unverified failure — $n quarantined reproducers share the signature '$sig'; replays clean but keeps failing under live fuzzing, so treat it as a timing/load-dependent finding, not infra (see $FINDINGS_DIR/$fn/unverified-*)"
-  today="$(date -u +%Y-%m-%d)"
+  case "$class" in
+    deterministic) what="deterministic on cold replay${msg:+ ($msg)}" ;;
+    flaky)         what="timing/load-dependent (cold single-input replays mixed, 1 of 2 failed${msg:+: $msg})" ;;
+    transient)     what="timing/load-dependent (both cold single-input replays passed)" ;;
+    *)             what="not replayed cold, so not known to be timing/load-dependent" ;;
+  esac
+  log "$fn: RECURRING unverified failure — $n quarantined reproducers share the signature '$sig'; $what (see $FINDINGS_DIR/$fn/unverified-*)"
+  now="$(date -u +%s)"
   stamp="${STATE_DIR:-.}/recurring-${fn}"
-  if [ "$(cat "$stamp" 2>/dev/null)" != "$today $sig" ]; then
-    printf '%s %s\n' "$today" "$sig" >"$stamp" 2>/dev/null || true
-    notify_alert "RECURRING unverified failure: $fn failed $n times with the same signature ('$sig') on $(hostname) but replays clean — likely a timing/load-dependent finding; reproducers in $FINDINGS_DIR/$fn/unverified-*" "$fn"
+  last="$(cat "$stamp" 2>/dev/null || true)"; last="${last%% *}"
+  case "$last" in ''|*[!0-9]*) last=0 ;; esac
+  if [ $((now - last)) -ge "${RECUR_ALERT_INTERVAL:-86400}" ]; then
+    printf '%s %s\n' "$now" "$sig" >"$stamp" 2>/dev/null || true
+    notify_alert "RECURRING unverified failure: $fn failed $n times with the same signature ('$sig') on $(hostname); $what; reproducers in $FINDINGS_DIR/$fn/unverified-*" "$fn"
   fi
 }
 
