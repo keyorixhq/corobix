@@ -4,7 +4,7 @@ Status: draft for review (2026-12-10). Inputs are named by record id and hash, n
 
 ## 1. Why
 
-The pgx budget alerts of 2026-12-10 (allocations 1.47-1.65 MB against ceilings of 1.396-1.422 MB) may be the same kind of problem, but the cause is not established. `FIX-PGX-BUDGET-1` refuted the first explanation (a warm `iobufpool` hiding a cold cost): a hostile claimed length costs 1 MiB plus 34-94 KB, cold and warm, under the ceilings, and the session could not reproduce 1.47 MB because it did not have the quarantined inputs. The 2026-11-18 note already states the rule ("the calibration corpus must reach every branch the fuzzer can reach") and the SSL case broke it (89 KB against a 77 KB budget). A rule written in a note was broken twice; it needs a check.
+The pgx budget alerts of 2026-12-10 (cold allocations 1.44-1.67 MB against ceilings of 1.396-1.422 MB) had a different cause than the one first assumed. `FIX-PGX-BUDGET-1` refuted the warm-pool explanation: the cost is 24 bytes per claimed DataRow field from a 16-bit count (up to 1,572,840 bytes), the same cold and warm, and the calibration corpus never contained a large claimed count, so the budgets were too tight for that branch. The 2026-11-18 note already states the rule ("the calibration corpus must reach every branch the fuzzer can reach") and the SSL case broke it (89 KB against a 77 KB budget). A rule written in a note was broken twice; it needs a check.
 
 ## 2. The check
 
@@ -28,7 +28,7 @@ Calibration numbers come from a fresh process with one input (cold-input mode), 
 
 - Coverage shows blocks, not cost: a block reached with a small input does not prove the large-input cost was measured. Section 3 covers this partly.
 - Not verified: how long the coverage run takes for the larger packages, and whether native fuzz coverage output is stable enough to compare.
-- `FIX-PGX-BUDGET-1` stopped before changing any budget (the cause of the 1.47-1.65 MB numbers is not established); `FIX-METERS-STATE-1` found no cold failure on main in 1,354 meter rows. Neither adds this check.
+- `FIX-PGX-BUDGET-1` (keyorix #5413, corobix-private #72) recomputes the four pgx ceilings from the wire-format bound and adds claimed-size seeds; `FIX-METERS-STATE-1` found no other cold failure on main in 1,354 meter rows. Neither adds this check.
 
 ## 6. Decisions needed
 

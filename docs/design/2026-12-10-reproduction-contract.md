@@ -8,7 +8,7 @@ The word "reproduced" has meant three different things in the rig, the registry 
 
 | Case | What the rig did | What was true |
 |---|---|---|
-| pgx RESGUARD alerts (alloc 1.47-1.65 MB vs ceilings 1.396-1.422 MB) | `reproducer_reverifies` replays the whole fuzz function warm (`go test -run '^Fn$'`): "clean" | 7 of 8 quarantined inputs failed in a fresh process with one input on the Mac, deterministically. The cause is not established: the pool hypothesis (warm `iobufpool` hides the cost) was refuted by `FIX-PGX-BUDGET-1`, which measured hostile inputs of its own at 1.08-1.14 MB cold and warm, under the ceilings, and could not read the eight inputs. |
+| pgx RESGUARD alerts (alloc 1.44-1.67 MB vs ceilings 1.396-1.422 MB) | `reproducer_reverifies` replays the whole fuzz function warm (`go test -run '^Fn$'`): "clean" | All four reproducers fail deterministically, cold and warm. Cause (`FIX-PGX-BUDGET-1`, from the code): pgx v5.13.0 `pgproto3/data_row.go` allocates 24 bytes per claimed field from a 16-bit count before the body is checked (up to 1,572,840 bytes). The whole-function replay was "clean" only because the probe measures inputs 0, 32, 64 (`SampleEvery: 32`) and the reproducer is an off-cadence input that is never measured. A warm pool was not the cause. |
 | `FuzzMySQLResponseMixing` (KFZ-2026-219 and later inputs) | single stored input, idle machine: "not reproduced" | fails only under CPU starvation: about 18 failures in 7,200 starved runs (0.25%), 0 in about 2,300 unstarved runs |
 | 26 stored registry reproducers (16 functions) | n/a | 26 of 26 pass in cold, warm, 20 parallel and 20 starved modes; the same functions fail today on other inputs |
 
@@ -18,7 +18,7 @@ So "not reproduced" was a statement about one input and one mode, and was read a
 
 Every replay is described by a mode. Four modes, each with what it can and cannot show:
 
-- **warm-function**: the whole fuzz function in one process, seeds and saved inputs included. Shows logic failures that do not depend on process state. Cannot show: first-use costs, pool and cache effects, timing.
+- **warm-function**: the whole fuzz function in one process, seeds and saved inputs included. Shows logic failures that do not depend on process state. Cannot show: first-use costs, pool and cache effects, timing. Also: a budget probe that samples every Nth input (`SampleEvery`) does not measure an off-cadence reproducer, so a warm-function replay can pass for that reason alone; a replay that matters for budgets must measure the reproducer itself (a one-input run does).
 - **cold-input**: a fresh process, one input (`-run '^Fn$/^input$'`). Shows deterministic failures including cold-start costs and budget breaches. Cannot show: timing and scheduling effects.
 - **parallel**: N copies at once, normal priority. Shows shared-state and resource interference. Cannot show: starvation-only races.
 - **starved**: N copies, `nice 19`, `-test.cpu 1`, about 2x CPU parallelism, `-test.count` K. Shows scheduling-dependent races (the MySQL case). Cost: highest; stateful backends (Postgres) need one copy at a time, so they are only partly covered.
