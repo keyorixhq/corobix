@@ -1,0 +1,14 @@
+id	hand	row	why (from the AI-HARNESS-1 hand table; fixed before the script was run)
+jwt.Parser.ParseWithClaims	R	1	the Keyfunc must return a key whose type depends on the token alg: type known only from the algorithm, not from the signature
+jwt.Validator.Validate	T	2	Claims implementations (MapClaims, RegisteredClaims) are in the same module
+jwt.Token.SignedString	R	3	key is `any`; the type behind it is only in the doc comment
+jwt.WithTimeFunc	T	4	fixed clock
+jwt.NewNumericDate	T	4	time.Time derived from the seed
+pkcs7.PKCS7.Decrypt	R	5	cert and private key must match the content: a fixture, not derivable from types
+pkcs7.PKCS7.VerifyWithChainAtTime	R	6	needs a certificate pool fixture; the time bound is judgement
+btree.BTreeG.ReplaceOrInsert	T	7	instantiate with int or string
+btree.BTree.Ascend	T	8	record the item, stop on a seed bit
+unstable.Parser.Reset	T	9	the first step of the chain
+unstable.Parser.Expression	T	9	chain Reset then NextExpression (loop bound is a constant, not a missing input)
+unstable.Parser.NextExpression	T	9	same chain
+toml.Encoder.Encode	R	10	value is `any`; needs a generator of Go values

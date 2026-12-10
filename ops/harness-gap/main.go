@@ -59,10 +59,17 @@ var order = []string{cCgo, cGeneric, cFunc, cCtxTime, cIface, cIO, cOpaque, cSet
 
 type row struct {
 	lib, id, kind, status, scope, primary, flags, sub string
+	fd                                                *ast.FuncDecl // set for not_fuzzable rows; used by -templates
+	pkg                                               *packages.Package
 }
+
+// loaded keeps the type-checked packages of each library for -templates.
+var loaded = map[string][]*packages.Package{}
 
 func main() {
 	out := flag.String("out", "", "directory for functions.tsv")
+	tpl := flag.Bool("templates", false, "also decide, for the non-trivial uncovered functions, which template of the catalog applies (templates.tsv, templates-summary.md)")
+	hand := flag.String("hand", "", "with -templates: TSV of hand verdicts to compare with (id, T|R)")
 	flag.Parse()
 	if *out == "" || flag.NArg() == 0 {
 		fmt.Fprintln(os.Stderr, "usage: harness-gap -out DIR NAME=MODULE_DIR=INVENTORY.json ...")
@@ -104,6 +111,12 @@ func main() {
 	}
 	fmt.Fprintf(os.Stderr, "harness-gap: wrote %d rows to %s\n", len(rows), f.Name())
 	summary(libs, rows)
+	if *tpl {
+		if err := runTemplates(*out, libs, rows, *hand); err != nil {
+			fmt.Fprintln(os.Stderr, "harness-gap: templates:", err)
+			os.Exit(1)
+		}
+	}
 }
 
 func analyse(lib, dir, invPath string) ([]row, error) {
@@ -124,6 +137,7 @@ func analyse(lib, dir, invPath string) ([]row, error) {
 	if err != nil {
 		return nil, err
 	}
+	loaded[lib] = pkgs
 	type key struct {
 		file string
 		line int
@@ -151,6 +165,7 @@ func analyse(lib, dir, invPath string) ([]row, error) {
 				return nil, fmt.Errorf("%s: declaration not found at %s:%d", e.ID, e.File, e.Line)
 			}
 			r.primary, r.flags, r.sub = classify(fd, pkg, e.Reason)
+			r.fd, r.pkg = fd, pkg
 		}
 		rows = append(rows, r)
 	}

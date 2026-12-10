@@ -4,8 +4,10 @@
 # Default libraries are the four of the AI-HARNESS-1 measurement, read from the
 # local module cache (no network: GOPROXY=off). Nothing is fuzzed, no code of
 # the libraries is run; the engine is only asked for its inventory.
-# Writes OUTDIR/inventory-NAME.json, OUTDIR/functions.tsv, OUTDIR/summary.md and
-# OUTDIR/harness-gap.log (every step, one line each).
+# Writes OUTDIR/inventory-NAME.json, OUTDIR/functions.tsv, OUTDIR/summary.md,
+# OUTDIR/templates.tsv and OUTDIR/templates-summary.md (which template of the
+# catalog applies to each non-trivial uncovered function, no model involved)
+# and OUTDIR/harness-gap.log (every step, one line each).
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -46,5 +48,5 @@ for a in "$@"; do
   args+=("$name=$dir=$out/inventory-$name.json")
 done
 log "classifying ${#args[@]} libraries"
-"$bin/harness-gap" -out "$out" "${args[@]}" > "$out/summary.md"
-log "done: $out/summary.md, $out/functions.tsv"
+"$bin/harness-gap" -out "$out" -templates -hand "$here/hand-verdicts.tsv" "${args[@]}" > "$out/summary.md"
+log "done: $out/summary.md, $out/functions.tsv, $out/templates.tsv, $out/templates-summary.md"

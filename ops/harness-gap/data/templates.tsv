@@ -1,0 +1,133 @@
+lib	id	scope	primary_code	verdict	template	all_templates	own_params	flags	fail_code	why_not	recipe
+pkcs7	pkcs7.PKCS7.Decrypt	public	unexported-or-opaque-struct	residue			2		R-foreign	parameter 1 cert: struct x509.Certificate of another package has no registered builder	receiver: ctor Parse
+pkcs7	pkcs7.PKCS7.VerifyWithChainAtTime	public	context-or-time	residue			2		R-foreign	parameter 1 truststore: struct x509.CertPool of another package has no registered builder	receiver: ctor Parse
+pkcs7	pkcs7.PKCS7.VerifyWithOpts	public	unexported-or-opaque-struct	residue			1		R-foreign	parameter 1 opts: struct x509.VerifyOptions of another package has no registered builder	receiver: ctor Parse
+jwt-v5	jwt.ClaimStrings.MarshalJSON	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	no-own-input			receiver: slice of seed string
+jwt-v5	jwt.MapClaims.GetAudience	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	json-any,no-own-input			receiver: map to any (json-decoded seed)
+jwt-v5	jwt.MapClaims.GetExpirationTime	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	json-any,no-own-input			receiver: map to any (json-decoded seed)
+jwt-v5	jwt.MapClaims.GetIssuedAt	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	json-any,no-own-input			receiver: map to any (json-decoded seed)
+jwt-v5	jwt.MapClaims.GetIssuer	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	json-any,no-own-input			receiver: map to any (json-decoded seed)
+jwt-v5	jwt.MapClaims.GetNotBefore	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	json-any,no-own-input			receiver: map to any (json-decoded seed)
+jwt-v5	jwt.MapClaims.GetSubject	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	json-any,no-own-input			receiver: map to any (json-decoded seed)
+jwt-v5	jwt.NewNumericDate	public	context-or-time	template	TIME	TIME	1				args: time from seed (Time)
+jwt-v5	jwt.NewParser	public	func-valued-param	template	CALLBACK	CALLBACK	1				args: variadic
+jwt-v5	jwt.NewValidator	public	func-valued-param	template	CALLBACK	CALLBACK	1				args: variadic
+jwt-v5	jwt.NumericDate.MarshalJSON	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor NewNumericDate
+jwt-v5	jwt.Parser.DecodeSegment	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor NewParser; args: seed string
+jwt-v5	jwt.Parser.Parse	public	func-valued-param	residue			2		R-callback-any	parameter 2 keyFunc: callback result of type any: concrete type known only from docs	receiver: ctor NewParser
+jwt-v5	jwt.Parser.ParseUnverified	public	interface-param	template	IFACE	IFACE,CHAIN,LITERAL	2	json-any			receiver: ctor NewParser; args: seed string, jwt.Claims impl MapClaims|RegisteredClaims (2 usable)
+jwt-v5	jwt.Parser.ParseWithClaims	public	func-valued-param	residue			3		R-callback-any	parameter 3 keyFunc: callback result of type any: concrete type known only from docs	receiver: ctor NewParser
+jwt-v5	jwt.RegisteredClaims.GetAudience	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: literal jwt.RegisteredClaims
+jwt-v5	jwt.RegisteredClaims.GetExpirationTime	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: literal jwt.RegisteredClaims
+jwt-v5	jwt.RegisteredClaims.GetIssuedAt	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: literal jwt.RegisteredClaims
+jwt-v5	jwt.RegisteredClaims.GetIssuer	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: literal jwt.RegisteredClaims
+jwt-v5	jwt.RegisteredClaims.GetNotBefore	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: literal jwt.RegisteredClaims
+jwt-v5	jwt.RegisteredClaims.GetSubject	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: literal jwt.RegisteredClaims
+jwt-v5	jwt.Token.SignedString	public	interface-param	residue			1		R-any	parameter 1 key: any: dynamic type known only from docs	receiver: ctor New
+jwt-v5	jwt.Token.SigningString	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor New
+jwt-v5	jwt.Validator.Validate	public	interface-param	template	IFACE	IFACE,CHAIN,LITERAL	1	json-any			receiver: ctor NewValidator; args: jwt.Claims impl MapClaims|RegisteredClaims (2 usable)
+jwt-v5	jwt.WithLeeway	public	context-or-time	template	TIME	TIME	1				args: time from seed (Duration)
+jwt-v5	jwt.WithTimeFunc	public	func-valued-param	template	CALLBACK	CALLBACK,TIME	1				args: recorder callback
+jwt-v5	request.ArgumentExtractor.ExtractToken	public	unexported-or-opaque-struct	template	STDLIB	STDLIB,LITERAL	1				receiver: slice of seed string; args: http.Request from seed (method, url, headers)
+jwt-v5	request.BearerExtractor.ExtractToken	public	unexported-or-opaque-struct	template	STDLIB	STDLIB,LITERAL	1				receiver: literal request.BearerExtractor; args: http.Request from seed (method, url, headers)
+jwt-v5	request.HeaderExtractor.ExtractToken	public	unexported-or-opaque-struct	template	STDLIB	STDLIB,LITERAL	1				receiver: slice of seed string; args: http.Request from seed (method, url, headers)
+jwt-v5	request.MultiExtractor.ExtractToken	public	unexported-or-opaque-struct	template	STDLIB	STDLIB,LITERAL	1				receiver: slice of request.Extractor impl ArgumentExtractor|BearerExtractor|HeaderExtractor|PostExtractionFilter (4 usable); args: http.Request from seed (method, url, headers)
+jwt-v5	request.ParseFromRequest	public	func-valued-param	residue			4		R-callback-any	parameter 3 keyFunc: callback result of type any: concrete type known only from docs	
+jwt-v5	request.ParseFromRequestWithClaims	public	func-valued-param	residue			4		R-callback-any	parameter 4 keyFunc: callback result of type any: concrete type known only from docs	
+jwt-v5	request.PostExtractionFilter.ExtractToken	public	unexported-or-opaque-struct	template	STDLIB	STDLIB,CHAIN	1				receiver: package var AuthorizationHeaderExtractor; args: http.Request from seed (method, url, headers)
+jwt-v5	request.WithClaims	public	interface-param	template	IFACE	IFACE,LITERAL	1	json-any			args: jwt.Claims impl MapClaims|RegisteredClaims (2 usable)
+jwt-v5	request.WithParser	public	unexported-or-opaque-struct	template	CHAIN	CHAIN	1				args: ctor NewParser
+jwt-v5	test.MakeSampleToken	test-support	interface-param	residue			3		R-any	parameter 3 key: any: dynamic type known only from docs	
+btree	btree.BTree.Ascend	public	func-valued-param	template	CALLBACK	CALLBACK,CHAIN	1				receiver: ctor New; args: recorder callback
+btree	btree.BTree.AscendGreaterOrEqual	public	func-valued-param	template	CALLBACK	CALLBACK,IFACE,CHAIN,LITERAL	2				receiver: ctor New; args: btree.Item impl Int (1 usable), recorder callback
+btree	btree.BTree.AscendLessThan	public	func-valued-param	template	CALLBACK	CALLBACK,IFACE,CHAIN,LITERAL	2				receiver: ctor New; args: btree.Item impl Int (1 usable), recorder callback
+btree	btree.BTree.AscendRange	public	func-valued-param	template	CALLBACK	CALLBACK,IFACE,CHAIN,LITERAL	3				receiver: ctor New; args: btree.Item impl Int (1 usable), btree.Item impl Int (1 usable), recorder callback
+btree	btree.BTree.Clear	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor New; args: seed bool
+btree	btree.BTree.Clone	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor New
+btree	btree.BTree.Delete	public	interface-param	template	IFACE	IFACE,CHAIN,LITERAL	1				receiver: ctor New; args: btree.Item impl Int (1 usable)
+btree	btree.BTree.DeleteMax	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor New
+btree	btree.BTree.DeleteMin	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor New
+btree	btree.BTree.Descend	public	func-valued-param	template	CALLBACK	CALLBACK,CHAIN	1				receiver: ctor New; args: recorder callback
+btree	btree.BTree.DescendGreaterThan	public	func-valued-param	template	CALLBACK	CALLBACK,IFACE,CHAIN,LITERAL	2				receiver: ctor New; args: btree.Item impl Int (1 usable), recorder callback
+btree	btree.BTree.DescendLessOrEqual	public	func-valued-param	template	CALLBACK	CALLBACK,IFACE,CHAIN,LITERAL	2				receiver: ctor New; args: btree.Item impl Int (1 usable), recorder callback
+btree	btree.BTree.DescendRange	public	func-valued-param	template	CALLBACK	CALLBACK,IFACE,CHAIN,LITERAL	3				receiver: ctor New; args: btree.Item impl Int (1 usable), btree.Item impl Int (1 usable), recorder callback
+btree	btree.BTree.Get	public	interface-param	template	IFACE	IFACE,CHAIN,LITERAL	1				receiver: ctor New; args: btree.Item impl Int (1 usable)
+btree	btree.BTree.Has	public	interface-param	template	IFACE	IFACE,CHAIN,LITERAL	1				receiver: ctor New; args: btree.Item impl Int (1 usable)
+btree	btree.BTree.Max	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor New
+btree	btree.BTree.Min	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor New
+btree	btree.BTree.ReplaceOrInsert	public	interface-param	template	IFACE	IFACE,CHAIN,LITERAL	1				receiver: ctor New; args: btree.Item impl Int (1 usable)
+btree	btree.BTreeG.Ascend	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN	1				instantiate with int; receiver: ctor NewOrderedG; args: recorder callback
+btree	btree.BTreeG.AscendGreaterOrEqual	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	2				instantiate with int; receiver: ctor NewOrderedG; args: seed int, recorder callback
+btree	btree.BTreeG.AscendLessThan	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	2				instantiate with int; receiver: ctor NewOrderedG; args: seed int, recorder callback
+btree	btree.BTreeG.AscendRange	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	3				instantiate with int; receiver: ctor NewOrderedG; args: seed int, seed int, recorder callback
+btree	btree.BTreeG.Clear	public	generic-type-param	template	GENERIC	GENERIC,CHAIN,LITERAL	1				instantiate with int; receiver: ctor NewOrderedG; args: seed bool
+btree	btree.BTreeG.Clone	public	generic-type-param	template	GENERIC	GENERIC,CHAIN	0	no-own-input,weak			instantiate with int; receiver: ctor NewOrderedG
+btree	btree.BTreeG.Delete	public	generic-type-param	template	GENERIC	GENERIC,CHAIN,LITERAL	1				instantiate with int; receiver: ctor NewOrderedG; args: seed int
+btree	btree.BTreeG.DeleteMax	public	generic-type-param	template	GENERIC	GENERIC,CHAIN	0	no-own-input,weak			instantiate with int; receiver: ctor NewOrderedG
+btree	btree.BTreeG.DeleteMin	public	generic-type-param	template	GENERIC	GENERIC,CHAIN	0	no-own-input,weak			instantiate with int; receiver: ctor NewOrderedG
+btree	btree.BTreeG.Descend	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN	1				instantiate with int; receiver: ctor NewOrderedG; args: recorder callback
+btree	btree.BTreeG.DescendGreaterThan	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	2				instantiate with int; receiver: ctor NewOrderedG; args: seed int, recorder callback
+btree	btree.BTreeG.DescendLessOrEqual	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	2				instantiate with int; receiver: ctor NewOrderedG; args: seed int, recorder callback
+btree	btree.BTreeG.DescendRange	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	3				instantiate with int; receiver: ctor NewOrderedG; args: seed int, seed int, recorder callback
+btree	btree.BTreeG.Get	public	generic-type-param	template	GENERIC	GENERIC,CHAIN,LITERAL	1				instantiate with int; receiver: ctor NewOrderedG; args: seed int
+btree	btree.BTreeG.Has	public	generic-type-param	template	GENERIC	GENERIC,CHAIN,LITERAL	1				instantiate with int; receiver: ctor NewOrderedG; args: seed int
+btree	btree.BTreeG.Len	public	generic-type-param	template	GENERIC	GENERIC,CHAIN	0	no-own-input,weak			instantiate with int; receiver: ctor NewOrderedG
+btree	btree.BTreeG.Max	public	generic-type-param	template	GENERIC	GENERIC,CHAIN	0	no-own-input,weak			instantiate with int; receiver: ctor NewOrderedG
+btree	btree.BTreeG.Min	public	generic-type-param	template	GENERIC	GENERIC,CHAIN	0	no-own-input,weak			instantiate with int; receiver: ctor NewOrderedG
+btree	btree.BTreeG.ReplaceOrInsert	public	generic-type-param	template	GENERIC	GENERIC,CHAIN,LITERAL	1				instantiate with int; receiver: ctor NewOrderedG; args: seed int
+btree	btree.Int.Less	public	interface-param	template	IFACE	IFACE,LITERAL	1				receiver: seed int; args: btree.Item impl Int (1 usable)
+btree	btree.Less	public	generic-type-param	template	GENERIC	GENERIC	0	no-own-input			instantiate with int; 
+btree	btree.NewFreeListG	public	generic-type-param	template	GENERIC	GENERIC,LITERAL	1				instantiate with int; args: seed int
+btree	btree.NewG	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	2				instantiate with int; args: seed int, callback from ctor Less
+btree	btree.NewOrderedG	public	generic-type-param	template	GENERIC	GENERIC,LITERAL	1				instantiate with int; args: seed int
+btree	btree.NewWithFreeList	public	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	2				args: seed int, ctor NewFreeList
+btree	btree.NewWithFreeListG	public	generic-type-param	template	GENERIC	GENERIC,CALLBACK,CHAIN,LITERAL	3				instantiate with int; args: seed int, callback from ctor Less, ctor NewFreeListG
+go-toml-v2	assert.Equal	internal	generic-type-param	residue			4		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.Error	internal	interface-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.False	internal	interface-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.NoError	internal	interface-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.NotZero	internal	generic-type-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.Panics	internal	func-valued-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.True	internal	interface-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	assert.Zero	internal	generic-type-param	residue			3		R-foreign	parameter 1 tb: interface testing.TB has unexported methods of another package	
+go-toml-v2	testsuite.CmpJSON	internal	interface-param	residue			4		R-foreign	parameter 1 t: struct testing.T of another package has no registered builder	
+go-toml-v2	testsuite.Marshal	internal	interface-param	residue			1		R-any	parameter 1 v: any: dynamic type known only from docs	
+go-toml-v2	testsuite.ValueToTaggedJSON	internal	interface-param	residue			1		R-any	parameter 1 doc: any: dynamic type known only from docs	
+go-toml-v2	toml.DecodeError.Key	public	needs-constructor-or-setup	unclear			0		U-zero-value	toml.DecodeError has unexported state and no constructor, producer or init method in the module: validity of a zero value is not decided by the types	
+go-toml-v2	toml.Encoder.EnableMarshalerInterface	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	no-own-input,weak			receiver: ctor NewEncoder
+go-toml-v2	toml.Encoder.Encode	public	interface-param	residue			1		R-any	parameter 1 v: any: dynamic type known only from docs	receiver: ctor NewEncoder
+go-toml-v2	toml.Encoder.SetArraysMultiline	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor NewEncoder; args: seed bool
+go-toml-v2	toml.Encoder.SetIndentSymbol	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor NewEncoder; args: seed string
+go-toml-v2	toml.Encoder.SetIndentTables	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor NewEncoder; args: seed bool
+go-toml-v2	toml.Encoder.SetMarshalJSONNumbers	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor NewEncoder; args: seed bool
+go-toml-v2	toml.Encoder.SetTablesInline	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1				receiver: ctor NewEncoder; args: seed bool
+go-toml-v2	toml.LocalDate.AsTime	public	context-or-time	template	TIME	TIME,LITERAL	1				receiver: literal toml.LocalDate; args: time from seed (Location)
+go-toml-v2	toml.LocalDate.MarshalText	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	no-own-input			receiver: literal toml.LocalDate
+go-toml-v2	toml.LocalDateTime.AsTime	public	context-or-time	template	TIME	TIME,LITERAL	1				receiver: literal toml.LocalDateTime; args: time from seed (Location)
+go-toml-v2	toml.LocalDateTime.MarshalText	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	no-own-input			receiver: literal toml.LocalDateTime
+go-toml-v2	toml.LocalTime.MarshalText	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	no-own-input			receiver: literal toml.LocalTime
+go-toml-v2	toml.Marshal	public	interface-param	residue			1		R-any	parameter 1 v: any: dynamic type known only from docs	
+go-toml-v2	toml.StrictMissingError.Unwrap	public	needs-constructor-or-setup	unclear			0		U-zero-value	field toml.StrictMissingError.Errors: toml.DecodeError has unexported state and no constructor, producer or init method in the module: validity of a zero value is not decided by the types	
+go-toml-v2	tracker.KeyTracker.Key	internal	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: zero value, then init method Pop
+go-toml-v2	tracker.KeyTracker.Pop	internal	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method Pop; args: producer method Parser.Expression
+go-toml-v2	tracker.KeyTracker.Push	internal	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method Pop; args: producer method Parser.Expression
+go-toml-v2	tracker.KeyTracker.UpdateArrayTable	internal	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method Pop; args: producer method Parser.Expression
+go-toml-v2	tracker.KeyTracker.UpdateTable	internal	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method Pop; args: producer method Parser.Expression
+go-toml-v2	tracker.SeenTracker.CheckExpression	internal	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method CheckArrayTable; args: producer method Parser.Expression
+go-toml-v2	tracker.SeenTracker.CheckValueUnder	internal	unexported-or-opaque-struct	template	CHAIN	CHAIN,LITERAL	2	zero-value,state-dependent-producer			receiver: zero value, then init method CheckArrayTable; args: seed int32, producer method Parser.Expression
+go-toml-v2	unstable.Iterator.Next	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Node.Children
+go-toml-v2	unstable.Iterator.Node	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Node.Children
+go-toml-v2	unstable.Node.Child	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Parser.Expression
+go-toml-v2	unstable.Node.Children	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Parser.Expression
+go-toml-v2	unstable.Node.Key	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Parser.Expression
+go-toml-v2	unstable.Node.Next	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Parser.Expression
+go-toml-v2	unstable.Node.Value	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,state-dependent-producer,no-own-input,weak			receiver: producer method Parser.Expression
+go-toml-v2	unstable.Parser.Data	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,no-own-input,weak			receiver: zero value, then init method Reset
+go-toml-v2	unstable.Parser.Error	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,no-own-input,weak			receiver: zero value, then init method Reset
+go-toml-v2	unstable.Parser.Expression	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,no-own-input,weak			receiver: zero value, then init method Reset
+go-toml-v2	unstable.Parser.NextExpression	public	needs-constructor-or-setup	template	CHAIN	CHAIN	0	zero-value,no-own-input,weak			receiver: zero value, then init method Reset
+go-toml-v2	unstable.Parser.Range	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1	zero-value			receiver: zero value, then init method Reset; args: slice of seed byte
+go-toml-v2	unstable.Parser.Raw	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method Reset; args: producer method Parser.Range
+go-toml-v2	unstable.Parser.Reset	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1	zero-value			receiver: zero value, then init method Reset; args: slice of seed byte
+go-toml-v2	unstable.Parser.Shape	public	needs-constructor-or-setup	template	CHAIN	CHAIN,LITERAL	1	zero-value,state-dependent-producer			receiver: zero value, then init method Reset; args: producer method Parser.Range
+go-toml-v2	unstable.RawMessage.MarshalTOML	public	needs-constructor-or-setup	template	LITERAL	LITERAL	0	no-own-input			receiver: slice of seed byte

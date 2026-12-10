@@ -1,0 +1,261 @@
+lib	id	kind	status	scope	primary_code	all_codes	detail
+pkcs7	pkcs7.DegenerateCertificate	func	fuzzable	public			
+pkcs7	pkcs7.Encrypt	func	fuzzable	public			
+pkcs7	pkcs7.EncryptUsingPSK	func	fuzzable	public			
+pkcs7	pkcs7.GetDigestOIDForSignatureAlgorithm	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+pkcs7	pkcs7.MessageDigestMismatchError.Error	method	not_fuzzable	public	other	other	accessor-no-input
+pkcs7	pkcs7.NewSignedData	func	fuzzable	public			
+pkcs7	pkcs7.PKCS7.Decrypt	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+pkcs7	pkcs7.PKCS7.DecryptUsingPSK	method	fuzzable	public			
+pkcs7	pkcs7.PKCS7.GetOnlySigner	method	fuzzable	public			
+pkcs7	pkcs7.PKCS7.UnmarshalSignedAttribute	method	fuzzable	public			
+pkcs7	pkcs7.PKCS7.Verify	method	fuzzable	public			
+pkcs7	pkcs7.PKCS7.VerifyWithChain	method	fuzzable	public			
+pkcs7	pkcs7.PKCS7.VerifyWithChainAtTime	method	not_fuzzable	public	context-or-time	context-or-time,unexported-or-opaque-struct	
+pkcs7	pkcs7.PKCS7.VerifyWithOpts	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+pkcs7	pkcs7.Parse	func	fuzzable	public			
+pkcs7	pkcs7.SignedData.AddCertificate	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.AddSigner	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.AddSignerChain	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.Detach	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.Finish	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.GetSignedData	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.RemoveAuthenticatedAttributes	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.RemoveUnauthenticatedAttributes	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.SetContentType	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.SetDigestAlgorithm	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.SetEncryptionAlgorithm	method	fuzzable	public			
+pkcs7	pkcs7.SignedData.SignWithoutAttr	method	fuzzable	public			
+pkcs7	pkcs7.asn1Primitive.EncodeTo	method	excluded	public			
+pkcs7	pkcs7.asn1Structured.EncodeTo	method	excluded	public			
+pkcs7	pkcs7.attributeSet.Attributes	method	excluded	public			
+pkcs7	pkcs7.attributeSet.Len	method	excluded	public			
+pkcs7	pkcs7.attributeSet.Less	method	excluded	public			
+pkcs7	pkcs7.attributeSet.Swap	method	excluded	public			
+pkcs7	pkcs7.attributes.Add	method	excluded	public			
+pkcs7	pkcs7.attributes.ForMarshalling	method	excluded	public			
+pkcs7	pkcs7.rawCertificates.Parse	method	excluded	public			
+pkcs7	pkcs7.signerInfo.SetUnauthenticatedAttributes	method	excluded	public			
+jwt-v5	jwt.ClaimStrings.MarshalJSON	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.ClaimStrings.UnmarshalJSON	method	fuzzable	public			
+jwt-v5	jwt.GetAlgorithms	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.GetSigningMethod	func	fuzzable	public			
+jwt-v5	jwt.MapClaims.GetAudience	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.MapClaims.GetExpirationTime	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.MapClaims.GetIssuedAt	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.MapClaims.GetIssuer	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.MapClaims.GetNotBefore	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.MapClaims.GetSubject	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.New	func	fuzzable	public			
+jwt-v5	jwt.NewNumericDate	func	not_fuzzable	public	context-or-time	context-or-time	
+jwt-v5	jwt.NewParser	func	not_fuzzable	public	func-valued-param	func-valued-param	
+jwt-v5	jwt.NewValidator	func	not_fuzzable	public	func-valued-param	func-valued-param	
+jwt-v5	jwt.NewWithClaims	func	fuzzable	public			
+jwt-v5	jwt.NumericDate.MarshalJSON	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.NumericDate.UnmarshalJSON	method	fuzzable	public			
+jwt-v5	jwt.Parse	func	fuzzable	public			
+jwt-v5	jwt.ParseECPrivateKeyFromPEM	func	fuzzable	public			
+jwt-v5	jwt.ParseECPublicKeyFromPEM	func	fuzzable	public			
+jwt-v5	jwt.ParseEdPrivateKeyFromPEM	func	fuzzable	public			
+jwt-v5	jwt.ParseEdPublicKeyFromPEM	func	fuzzable	public			
+jwt-v5	jwt.ParseRSAPrivateKeyFromPEM	func	fuzzable	public			
+jwt-v5	jwt.ParseRSAPrivateKeyFromPEMWithPassword	func	fuzzable	public			
+jwt-v5	jwt.ParseRSAPublicKeyFromPEM	func	fuzzable	public			
+jwt-v5	jwt.ParseWithClaims	func	fuzzable	public			
+jwt-v5	jwt.Parser.DecodeSegment	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.Parser.Parse	method	not_fuzzable	public	func-valued-param	func-valued-param,needs-constructor-or-setup	
+jwt-v5	jwt.Parser.ParseUnverified	method	not_fuzzable	public	interface-param	interface-param,needs-constructor-or-setup	
+jwt-v5	jwt.Parser.ParseWithClaims	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param,needs-constructor-or-setup	
+jwt-v5	jwt.RegisterSigningMethod	func	fuzzable	public			
+jwt-v5	jwt.RegisteredClaims.GetAudience	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.RegisteredClaims.GetExpirationTime	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.RegisteredClaims.GetIssuedAt	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.RegisteredClaims.GetIssuer	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.RegisteredClaims.GetNotBefore	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.RegisteredClaims.GetSubject	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.SigningMethodECDSA.Alg	method	not_fuzzable	public	other	other	accessor-no-input
+jwt-v5	jwt.SigningMethodECDSA.Sign	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodECDSA.Verify	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodEd25519.Alg	method	not_fuzzable	public	other	other	accessor-no-input
+jwt-v5	jwt.SigningMethodEd25519.Sign	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodEd25519.Verify	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodHMAC.Alg	method	not_fuzzable	public	other	other	accessor-no-input
+jwt-v5	jwt.SigningMethodHMAC.Sign	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodHMAC.Verify	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodRSA.Alg	method	not_fuzzable	public	other	other	accessor-no-input
+jwt-v5	jwt.SigningMethodRSA.Sign	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodRSA.Verify	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodRSAPSS.Sign	method	fuzzable	public			
+jwt-v5	jwt.SigningMethodRSAPSS.Verify	method	fuzzable	public			
+jwt-v5	jwt.Token.EncodeSegment	method	fuzzable	public			
+jwt-v5	jwt.Token.SignedString	method	not_fuzzable	public	interface-param	interface-param	
+jwt-v5	jwt.Token.SigningString	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+jwt-v5	jwt.Validator.Validate	method	not_fuzzable	public	interface-param	interface-param	
+jwt-v5	jwt.WithAllAudiences	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithAudience	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithExpirationRequired	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithIssuedAt	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithIssuer	func	fuzzable	public			
+jwt-v5	jwt.WithJSONNumber	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithLeeway	func	not_fuzzable	public	context-or-time	context-or-time	
+jwt-v5	jwt.WithNotBeforeRequired	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithPaddingAllowed	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithStrictDecoding	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithSubject	func	fuzzable	public			
+jwt-v5	jwt.WithTimeFunc	func	not_fuzzable	public	func-valued-param	func-valued-param	
+jwt-v5	jwt.WithValidMethods	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.WithoutClaimsValidation	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+jwt-v5	jwt.joinedError.Error	method	excluded	public			
+jwt-v5	jwt.joinedError.Unwrap	method	excluded	public			
+jwt-v5	jwt.signingMethodNone.Alg	method	excluded	public			
+jwt-v5	jwt.signingMethodNone.Sign	method	excluded	public			
+jwt-v5	jwt.signingMethodNone.Verify	method	excluded	public			
+jwt-v5	request.ArgumentExtractor.ExtractToken	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+jwt-v5	request.BearerExtractor.ExtractToken	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+jwt-v5	request.HeaderExtractor.ExtractToken	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+jwt-v5	request.MultiExtractor.ExtractToken	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+jwt-v5	request.ParseFromRequest	func	not_fuzzable	public	func-valued-param	func-valued-param,interface-param,unexported-or-opaque-struct	
+jwt-v5	request.ParseFromRequestWithClaims	func	not_fuzzable	public	func-valued-param	func-valued-param,interface-param,unexported-or-opaque-struct	
+jwt-v5	request.PostExtractionFilter.ExtractToken	method	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+jwt-v5	request.WithClaims	func	not_fuzzable	public	interface-param	interface-param	
+jwt-v5	request.WithParser	func	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+jwt-v5	test.LoadECPrivateKeyFromDisk	func	fuzzable	test-support			
+jwt-v5	test.LoadECPublicKeyFromDisk	func	fuzzable	test-support			
+jwt-v5	test.LoadRSAPrivateKeyFromDisk	func	fuzzable	test-support			
+jwt-v5	test.LoadRSAPublicKeyFromDisk	func	fuzzable	test-support			
+jwt-v5	test.MakeSampleToken	func	not_fuzzable	test-support	interface-param	interface-param	
+btree	btree.BTree.Ascend	method	not_fuzzable	public	func-valued-param	func-valued-param	
+btree	btree.BTree.AscendGreaterOrEqual	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param	
+btree	btree.BTree.AscendLessThan	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param	
+btree	btree.BTree.AscendRange	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param	
+btree	btree.BTree.Clear	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+btree	btree.BTree.Clone	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+btree	btree.BTree.Delete	method	not_fuzzable	public	interface-param	interface-param	
+btree	btree.BTree.DeleteMax	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+btree	btree.BTree.DeleteMin	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+btree	btree.BTree.Descend	method	not_fuzzable	public	func-valued-param	func-valued-param	
+btree	btree.BTree.DescendGreaterThan	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param	
+btree	btree.BTree.DescendLessOrEqual	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param	
+btree	btree.BTree.DescendRange	method	not_fuzzable	public	func-valued-param	func-valued-param,interface-param	
+btree	btree.BTree.Get	method	not_fuzzable	public	interface-param	interface-param	
+btree	btree.BTree.Has	method	not_fuzzable	public	interface-param	interface-param	
+btree	btree.BTree.Len	method	not_fuzzable	public	other	other	accessor-no-input
+btree	btree.BTree.Max	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+btree	btree.BTree.Min	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+btree	btree.BTree.ReplaceOrInsert	method	not_fuzzable	public	interface-param	interface-param	
+btree	btree.BTreeG.Ascend	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.AscendGreaterOrEqual	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.AscendLessThan	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.AscendRange	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Clear	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Clone	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Delete	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.DeleteMax	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.DeleteMin	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Descend	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.DescendGreaterThan	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.DescendLessOrEqual	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.DescendRange	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Get	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Has	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Len	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Max	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.Min	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.BTreeG.ReplaceOrInsert	method	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.Int.Less	method	not_fuzzable	public	interface-param	interface-param	
+btree	btree.Less	func	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.New	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+btree	btree.NewFreeList	func	not_fuzzable	public	other	other	scalar-only-or-no-input
+btree	btree.NewFreeListG	func	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.NewG	func	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.NewOrderedG	func	not_fuzzable	public	generic-type-param	generic-type-param	
+btree	btree.NewWithFreeList	func	not_fuzzable	public	unexported-or-opaque-struct	unexported-or-opaque-struct	
+btree	btree.NewWithFreeListG	func	not_fuzzable	public	generic-type-param	generic-type-param	
+go-toml-v2	assert.Equal	func	not_fuzzable	internal	generic-type-param	generic-type-param,interface-param	
+go-toml-v2	assert.Error	func	not_fuzzable	internal	interface-param	interface-param	
+go-toml-v2	assert.False	func	not_fuzzable	internal	interface-param	interface-param	
+go-toml-v2	assert.NoError	func	not_fuzzable	internal	interface-param	interface-param	
+go-toml-v2	assert.NotZero	func	not_fuzzable	internal	generic-type-param	generic-type-param,interface-param	
+go-toml-v2	assert.Panics	func	not_fuzzable	internal	func-valued-param	func-valued-param,interface-param	
+go-toml-v2	assert.True	func	not_fuzzable	internal	interface-param	interface-param	
+go-toml-v2	assert.Zero	func	not_fuzzable	internal	generic-type-param	generic-type-param,interface-param	
+go-toml-v2	cli.Program.Execute	method	not_fuzzable	internal	other	other	accessor-no-input
+go-toml-v2	ossfuzz.FuzzToml	func	fuzzable	public			
+go-toml-v2	testsuite.CmpJSON	func	not_fuzzable	internal	interface-param	interface-param,unexported-or-opaque-struct	
+go-toml-v2	testsuite.DecodeStdin	func	not_fuzzable	internal	other	other	scalar-only-or-no-input
+go-toml-v2	testsuite.EncodeStdin	func	not_fuzzable	internal	other	other	scalar-only-or-no-input
+go-toml-v2	testsuite.Marshal	func	not_fuzzable	internal	interface-param	interface-param	
+go-toml-v2	testsuite.Unmarshal	func	fuzzable	internal			
+go-toml-v2	testsuite.ValueToTaggedJSON	func	not_fuzzable	internal	interface-param	interface-param	
+go-toml-v2	toml.DecodeError.Error	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.DecodeError.Key	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.DecodeError.Position	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.DecodeError.String	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.Decoder.Decode	method	fuzzable	public			
+go-toml-v2	toml.Decoder.DisallowUnknownFields	method	fuzzable	public			
+go-toml-v2	toml.Decoder.EnableUnmarshalerInterface	method	fuzzable	public			
+go-toml-v2	toml.Encoder.EnableMarshalerInterface	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.Encoder.Encode	method	not_fuzzable	public	interface-param	interface-param	
+go-toml-v2	toml.Encoder.SetArraysMultiline	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.Encoder.SetIndentSymbol	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.Encoder.SetIndentTables	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.Encoder.SetMarshalJSONNumbers	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.Encoder.SetTablesInline	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.LocalDate.AsTime	method	not_fuzzable	public	context-or-time	context-or-time	
+go-toml-v2	toml.LocalDate.MarshalText	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.LocalDate.String	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.LocalDate.UnmarshalText	method	fuzzable	public			
+go-toml-v2	toml.LocalDateTime.AsTime	method	not_fuzzable	public	context-or-time	context-or-time	
+go-toml-v2	toml.LocalDateTime.MarshalText	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.LocalDateTime.String	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.LocalDateTime.UnmarshalText	method	fuzzable	public			
+go-toml-v2	toml.LocalTime.MarshalText	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.LocalTime.String	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.LocalTime.UnmarshalText	method	fuzzable	public			
+go-toml-v2	toml.Marshal	func	not_fuzzable	public	interface-param	interface-param	
+go-toml-v2	toml.NewDecoder	func	fuzzable	public			
+go-toml-v2	toml.NewEncoder	func	fuzzable	public			
+go-toml-v2	toml.StrictMissingError.Error	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.StrictMissingError.String	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	toml.StrictMissingError.Unwrap	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	toml.Unmarshal	func	fuzzable	public			
+go-toml-v2	toml.strict.EnterTable	method	excluded	public			
+go-toml-v2	toml.strict.Error	method	excluded	public			
+go-toml-v2	toml.strict.MissingField	method	excluded	public			
+go-toml-v2	toml.strict.MissingTable	method	excluded	public			
+go-toml-v2	toml.strict.Reset	method	excluded	public			
+go-toml-v2	toml.typeMismatchError.Error	method	excluded	public			
+go-toml-v2	tracker.KeyTracker.Key	method	not_fuzzable	internal	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	tracker.KeyTracker.Pop	method	not_fuzzable	internal	unexported-or-opaque-struct	unexported-or-opaque-struct	
+go-toml-v2	tracker.KeyTracker.Push	method	not_fuzzable	internal	unexported-or-opaque-struct	unexported-or-opaque-struct	
+go-toml-v2	tracker.KeyTracker.UpdateArrayTable	method	not_fuzzable	internal	unexported-or-opaque-struct	unexported-or-opaque-struct	
+go-toml-v2	tracker.KeyTracker.UpdateTable	method	not_fuzzable	internal	unexported-or-opaque-struct	unexported-or-opaque-struct	
+go-toml-v2	tracker.SeenTracker.CheckArrayTable	method	not_fuzzable	internal	other	other	slice-of-non-byte
+go-toml-v2	tracker.SeenTracker.CheckExpression	method	not_fuzzable	internal	unexported-or-opaque-struct	unexported-or-opaque-struct	
+go-toml-v2	tracker.SeenTracker.CheckKeyValue	method	not_fuzzable	internal	other	other	slice-of-non-byte
+go-toml-v2	tracker.SeenTracker.CheckTable	method	not_fuzzable	internal	other	other	slice-of-non-byte
+go-toml-v2	tracker.SeenTracker.CheckValueUnder	method	not_fuzzable	internal	unexported-or-opaque-struct	unexported-or-opaque-struct	
+go-toml-v2	tracker.SeenTracker.Reset	method	not_fuzzable	internal	other	other	accessor-no-input
+go-toml-v2	tracker.keyKind.String	method	excluded	internal			
+go-toml-v2	unstable.Iterator.IsLast	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	unstable.Iterator.Next	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Iterator.Node	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Kind.String	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	unstable.NewParserError	func	fuzzable	public			
+go-toml-v2	unstable.Node.Child	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Node.Children	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Node.Key	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Node.Next	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Node.Valid	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	unstable.Node.Value	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Data	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Error	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Expression	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.NextExpression	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Range	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Raw	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Reset	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.Parser.Shape	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.ParserError.Error	method	not_fuzzable	public	other	other	accessor-no-input
+go-toml-v2	unstable.RawMessage.MarshalTOML	method	not_fuzzable	public	needs-constructor-or-setup	needs-constructor-or-setup	
+go-toml-v2	unstable.RawMessage.UnmarshalTOML	method	fuzzable	public			
