@@ -57,6 +57,8 @@ Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves
 | `c-fault` | targets marked `cgo` | |
 | `c-sanitizer` | targets marked `cgo` | `quick --asan` |
 
+The `out-of-memory` guard collects once before it decides: when the heap is above the limit it runs a garbage collection and reports only if the heap is still above the limit, so it counts live memory, not garbage that the collector has not freed yet.
+
 An id names a check, not a finding class: both allocation checks report `unbounded-allocation`, and both cost checks report `superlinear-cost`. `oracle/oracle_test.go` compares the table with the generated harness, so add the row in the same change as the check.
 
 ## Cost oracle (superlinear growth)

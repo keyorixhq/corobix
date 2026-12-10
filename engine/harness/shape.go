@@ -14,4 +14,6 @@ package harness
 //	2  the receiver gets all of the input when no other parameter reads it (anyptr, nil,
 //	   ctx, func); the cost check does not judge starting inputs (it reports them
 //	   separately, as seed_cost, and the target is still fuzzed).
-const Shape = 2
+//	3  the out-of-memory guard collects once before it decides, so garbage that the
+//	   collector has not swept yet no longer counts as heap in use.
+const Shape = 3

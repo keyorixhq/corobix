@@ -6,7 +6,9 @@
 //
 //   - a watchdog: a call that runs longer than the limit, or a heap that grows
 //     past the limit during a call, stops the process with a clear message
-//     (otherwise the fuzzer just hangs or the OS kills it with no report);
+//     (otherwise the fuzzer just hangs or the OS kills it with no report); the
+//     heap is judged after one collection, so garbage that is not swept yet
+//     does not count;
 //   - bounded allocation per call;
 //   - a superlinear-cost check: on a sample of inputs the call is repeated on
 //     the input repeated k, 2k and 4k times. Allocation is read from the
@@ -82,7 +84,28 @@ func crbxfzWatchdog() {
 			panic(fmt.Sprintf("crbx-fz: timeout: %s was still running after %s", label, crbxfzCallLimit))
 		}
 		runtime.ReadMemStats(&ms)
-		if ms.HeapAlloc > uint64(crbxfzHeapMiB)<<20 {
+		limit := uint64(crbxfzHeapMiB) << 20
+		if ms.HeapAlloc <= limit {
+			continue
+		}
+		// HeapAlloc also counts objects that are already dead but not yet swept: on a
+		// busy machine the collector lags and short-lived garbage piles up above the
+		// limit. Collect once, then decide, so that only live memory is counted. A heap
+		// that is really above the limit stays above after the collection and still
+		// panics; the collection happens once, because the process then stops.
+		runtime.GC()
+		// The collection can be slow. Judge the call that was running when it began: if
+		// it has ended (or another has started) there is nothing to decide now, and if
+		// it ran out of time during the collection that is the finding, as in the check
+		// above.
+		if atomic.LoadInt64(&crbxfzStart) != st {
+			continue
+		}
+		if time.Since(time.Unix(0, st)) > crbxfzCallLimit {
+			panic(fmt.Sprintf("crbx-fz: timeout: %s was still running after %s", label, crbxfzCallLimit))
+		}
+		runtime.ReadMemStats(&ms)
+		if ms.HeapAlloc > limit {
 			panic(fmt.Sprintf("crbx-fz: out-of-memory guard: heap above %d MiB during %s", crbxfzHeapMiB, label))
 		}
 	}
