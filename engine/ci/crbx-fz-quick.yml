@@ -10,8 +10,8 @@
 #
 # Where crbx-fz comes from: install-crbx-fz.sh (next to this file; copy it into the repo as
 # .github/crbx-fz/install-crbx-fz.sh). It uses a crbx-fz already on PATH (a self-hosted runner that
-# has it), else builds the engine from the corobix-private repo with the read-only secret
-# CRBXFZ_SRC_TOKEN, else `go install`s the published module once CRBXFZ_MODULE_VERSION is set. Pin
+# has it), else clones CRBXFZ_SRC_REPO (default keyorixhq/corobix; the read-only secret
+# CRBXFZ_SRC_TOKEN is only needed when that repository is private) and builds the engine, else `go install`s the published module once CRBXFZ_MODULE_VERSION is set. Pin
 # CRBXFZ_SRC_REF to a tag (a full commit id does not work with the clone; use CRBXFZ_SRC_DIR for that).
 #
 # Runner: repository variable CRBXFZ_RUNS_ON (a label such as a self-hosted runner), default

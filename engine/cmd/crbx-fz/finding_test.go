@@ -33,7 +33,7 @@ func TestFindingGateAndConfirm(t *testing.T) {
 	}
 	out.Reset()
 	errb.Reset()
-	if rc := run0([]string{"finding", "confirm", "--by", "andrei", "--verdict", "library_defect", p}, &out, &errb); rc != 0 {
+	if rc := run0([]string{"finding", "confirm", "--by", "reviewer", "--verdict", "library_defect", p}, &out, &errb); rc != 0 {
 		t.Fatalf("confirm rc=%d %s", rc, errb.String())
 	}
 	if rc := run0([]string{"finding", "gate", p}, &out, &errb); rc != 0 {

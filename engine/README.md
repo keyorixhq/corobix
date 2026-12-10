@@ -1,6 +1,6 @@
 # engine/: crbx-fz stage tools
 
-**Development home: this private repo (keyorixhq/corobix-private) until the first release.** Only the first `discover` step was published (public corobix#71, 2026-12-07); everything after it is built here and moves to public corobix in one PR when it is ready. The module path stays `github.com/keyorixhq/corobix/engine` so that move is a plain copy.
+**Status: early development.** Only the first `discover` step is published so far (corobix#71, 2026-12-07); the other steps arrive together with the first release.
 
 Go module `github.com/keyorixhq/corobix/engine`. It adds the steps that come
 before and after the shell runner (`fuzz-runner.sh`): finding what is worth
@@ -43,7 +43,7 @@ Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves
 
 ## CI template
 
-`engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. The engine is not published yet, so the old `go install` step could not work. `engine/ci/install-crbx-fz.sh` replaces it: it uses a `crbx-fz` already on PATH, else builds from a corobix-private checkout (`CRBXFZ_SRC_DIR`), else clones it with the read-only secret `CRBXFZ_SRC_TOKEN` at `CRBXFZ_SRC_REF`, else `go install`s the published module (`CRBXFZ_MODULE_VERSION`, for after the first release). The runner is the repository variable `CRBXFZ_RUNS_ON` (default `ubuntu-latest`). `engine/ci/crbx-fz-selftest.yml` is a daily `crbx-fz selftest` (about 5 minutes of CPU): red means an oracle broke, so do not trust a clean `quick` until it is green.
+`engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. The engine is not published yet, so the old `go install` step could not work. `engine/ci/install-crbx-fz.sh` replaces it: it uses a `crbx-fz` already on PATH, else builds from a checkout that holds `engine/` (`CRBXFZ_SRC_DIR`), else clones `CRBXFZ_SRC_REPO` (default `keyorixhq/corobix`; with the read-only secret `CRBXFZ_SRC_TOKEN` when the repository is private) at `CRBXFZ_SRC_REF`, else `go install`s the published module (`CRBXFZ_MODULE_VERSION`, for after the first release). The runner is the repository variable `CRBXFZ_RUNS_ON` (default `ubuntu-latest`). `engine/ci/crbx-fz-selftest.yml` is a daily `crbx-fz selftest` (about 5 minutes of CPU): red means an oracle broke, so do not trust a clean `quick` until it is green.
 
 ## Which oracles apply to a target
 
@@ -68,8 +68,8 @@ The generated harness repeats a sampled input k, 2k and 4k times and compares co
 ## Registry record (`finding.json`)
 
 `crbx-fz quick --findings DIR` writes one JSON file per root cause into `DIR`, named by the signature, so a
-re-run overwrites its own file. It is the record the findings registry already keeps (`registry/findings/KFZ-*.json`
-in the data repo), not a second format: `title`, `module`, `class`, `severity`, `dates.found`, `repro`, `signature`,
+re-run overwrites its own file. It is the record the findings registry already keeps (one JSON file per finding),
+not a second format: `title`, `module`, `class`, `severity`, `dates.found`, `repro`, `signature`,
 `triage` use the registry's names. What the engine cannot know is left for intake: `id`, `scope`, `disposition`,
 `dates.reported` and later. `severity` is always `unrated` (a person rates it); the engine's own verdict is in `triage`.
 

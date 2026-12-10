@@ -358,7 +358,7 @@ func lookupKnown(url, module string, f fzrun.Finding) knownOut {
 
 // cmdConfirm measures kept inputs again without fuzzing: the same checks as
 // quick, for inputs that already exist (a finding from an earlier run, an
-// input in fuzz-corpus).
+// input kept in a corpus of earlier findings).
 func cmdConfirm(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("confirm", flag.ContinueOnError)
 	fs.SetOutput(stderr)

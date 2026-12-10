@@ -1,5 +1,5 @@
-// Package finding is the record crbx-fz hands to the corobix findings registry
-// (fuzz-corpus registry/findings/KFZ-*.json): one JSON file per root cause. It
+// Package finding is the record crbx-fz hands to the corobix findings registry:
+// one JSON file per root cause. It
 // is the same record the registry already keeps, not a second format: the field
 // names (title, module, class, severity, dates, repro, signature, triage) are
 // the registry's, and what only a person or the intake step can know (id,

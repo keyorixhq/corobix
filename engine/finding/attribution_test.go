@@ -53,10 +53,10 @@ func TestProposalIsNotReportable(t *testing.T) {
 	if err := Confirm(&r, "  ", VerdictLibraryDefect, time.Now()); err == nil {
 		t.Fatal("confirm needs a name")
 	}
-	if err := Confirm(&r, "andrei", VerdictUnresolved, time.Now()); err == nil {
+	if err := Confirm(&r, "reviewer", VerdictUnresolved, time.Now()); err == nil {
 		t.Fatal("cannot confirm unresolved")
 	}
-	if err := Confirm(&r, "andrei", VerdictLibraryDefect, time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)); err != nil {
+	if err := Confirm(&r, "reviewer", VerdictLibraryDefect, time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 	if err := Reportable(r); err != nil {
@@ -69,7 +69,7 @@ func TestProposalIsNotReportable(t *testing.T) {
 
 func TestConfirmedExpectedRejectionIsNotReportable(t *testing.T) {
 	r := New(withLabel("DEFECT", []triage.Frame{{File: "/mod/p/p.go", Line: 14}}), opts())
-	if err := Confirm(&r, "andrei", VerdictExpectedRejection, time.Now()); err != nil {
+	if err := Confirm(&r, "reviewer", VerdictExpectedRejection, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if Reportable(r) == nil {
@@ -116,7 +116,7 @@ func TestFileRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Confirm(&got, "andrei", VerdictLibraryDefect, time.Now()); err != nil {
+	if err := Confirm(&got, "reviewer", VerdictLibraryDefect, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	p := filepath.Join(t.TempDir(), "x.json")
