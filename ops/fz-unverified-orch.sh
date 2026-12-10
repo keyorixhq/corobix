@@ -63,7 +63,9 @@ while read -r project fn ts sig key b64; do
   t=\$(grep -rl --include='*_test.go' "^func \$fn(" "\$wt" 2>/dev/null | head -n1)
   [ -n "\$t" ] || { printf '%s\tNO_TARGET\t0/0\t%s\t-\n' "\$key" "\$sig"; continue; }
   pd=\$(dirname "\$t"); bin="\$d/bin/\$(printf '%s' "\$pd" | tr '/' '_').test"
-  [ -x "\$bin" ] || ( cd "\$pd" && go test -c -o "\$bin" . ) >/dev/null 2>"\$d/build.err" || { printf '%s\tERROR\t0/0\t%s\tbuild failed\n' "\$key" "\$sig"; continue; }
+  # a package inside a nested module (migrate/, ...) is not in the root go.work: build it with the workspace off
+  m=\$pd; while [ "\$m" != "\$wt" ] && [ ! -f "\$m/go.mod" ]; do m=\$(dirname "\$m"); done; gw=""; [ "\$m" != "\$wt" ] && gw="GOWORK=off"
+  [ -x "\$bin" ] || ( cd "\$pd" && env \$gw go test -c -o "\$bin" . ) >/dev/null 2>"\$d/build.err" || { printf '%s\tERROR\t0/0\t%s\tbuild failed\n' "\$key" "\$sig"; continue; }
   mkdir -p "\$pd/testdata/fuzz/\$fn"; name="uv_\$(printf '%s' "\$key" | sha256sum | cut -c1-12)"
   printf '%s' "\$b64" | base64 -d > "\$pd/testdata/fuzz/\$fn/\$name"
   out=\$(mktemp -d)
@@ -96,6 +98,13 @@ log "triaging on $FU_RUNNER ($FU_RUNS runs x $FU_PAR parallel per input, timeout
 run_r ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; timeout $FU_TIMEOUT bash \$HOME/fz-unverified/loop.sh" </dev/null > "$W/results.tsv" 2> "$W/run.err"
 rc=$?; log "runner exit $rc"
 awk -F'\t' '$2 != "ERROR" {print $1}' "$W/results.tsv" >> "$FU_STATE"   # ERROR (did not run) is retried next time; kept even when the run was cut short, so finished inputs are not redone
+# an input that is ERROR run after run is a problem of ours (build, environment), not noise: count the streak and say so at 3
+ERRS="$FU_STATE.err"; touch "$ERRS"
+awk -F'\t' -v OFS='\t' 'FNR==NR {c[$1]=$2; next} $2=="ERROR" {print $1, c[$1]+1}' "$ERRS" "$W/results.tsv" > "$ERRS.new"
+awk -F'\t' -v OFS='\t' 'FNR==NR {seen[$1]=1; next} !($1 in seen)' "$W/results.tsv" "$ERRS" >> "$ERRS.new"   # inputs this run did not reach keep their streak
+mv "$ERRS.new" "$ERRS"
+stuck=$(awk -F'\t' '$2>=3 {print $1}' "$ERRS")
+[ -z "$stuck" ] || notify 3 warning "fz-unverified $day: $(printf '%s\n' "$stuck" | grep -c .) input(s) ERROR in 3 runs in a row, needs a human (reason in the last column of results.tsv): $(printf '%s\n' "$stuck" | head -3 | tr '\n' ' ')"
 [ "$rc" -le 1 ] || die "the triage run was cut short (exit $rc): $(wc -l < "$W/results.tsv" | tr -d ' ')/$n inputs finished, the rest wait for the next run"
 rep=$(awk -F'\t' '$2=="REPRODUCES"' "$W/results.tsv" | grep -c .); nrep=$(awk -F'\t' '$2=="NOT-REPRODUCED"' "$W/results.tsv" | grep -c .)
 err=$(awk -F'\t' '$2!="REPRODUCES" && $2!="NOT-REPRODUCED"' "$W/results.tsv" | grep -c .)
