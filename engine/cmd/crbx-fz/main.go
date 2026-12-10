@@ -16,6 +16,10 @@
 //	    again outside fuzzing (package confirm); --against DIR repeats the check
 //	    on another tree, --newer on the newest module version in the local cache,
 //	    --known looks the finding up in OSV (network, module path only)
+//	crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest] | --against DIR) [--proxy URL] [--json] [DIR]
+//	    replay kept inputs on the pinned tree and on another version of the module
+//	    and report the inputs on which the two behave differently (leads, not
+//	    findings); offline unless --latest; exit 1 when an input differs
 //	crbx-fz check [--seeds] [--json] [DIR]
 //	    hand-written harnesses: every FuzzXxx needs a positive control in its
 //	    package; exit 1 if one is missing
@@ -63,6 +67,10 @@ usage:
                     [--asan] builds targets of cgo packages with AddressSanitizer (Linux only)
   crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer [--latest]] [--known] [--json] [DIR]
                     measure kept inputs again without fuzzing (same checks as quick)
+  crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest [--proxy URL]] | --against DIR) [--json] [DIR]
+                    replay kept inputs on the pinned tree and on another version of the module (--newer: newest in
+                    the local module cache, no network; --latest: ask the module proxy, USES THE NETWORK) and list
+                    the inputs on which the two behave differently; leads for a person, not findings; exit 1 if any
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
@@ -102,6 +110,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdQuick(args[1:], stdout, stderr)
 	case "confirm":
 		return cmdConfirm(args[1:], stdout, stderr)
+	case "vdiff":
+		return cmdVdiff(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":

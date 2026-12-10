@@ -49,6 +49,15 @@ func ConfirmName(t target.Target) string {
 //go:embed guard_cpu_other.go.txt
 var guardCPUOther string
 
+//go:embed vdiff.go.txt
+var vdiffSource string
+
+// VdiffName is the name of the generated test that prints one digest line per
+// kept input of t, for the version differential (see vdiff.go.txt and package vdiff).
+func VdiffName(t target.Target) string {
+	return "TestCrbxVdiff_" + strings.TrimPrefix(t.FuzzFunc, "FuzzCrbx_")
+}
+
 // Statuses of a target's harness.
 const (
 	StatusValidated = "validated"  // compiles, seeds run, a planted panic is seen
@@ -113,6 +122,9 @@ func Generate(root string, targets []target.Target, opt Options) error {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_confirm_test.go"), []byte(confirmSource), 0o644); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "crbxfz_vdiff_test.go"), []byte(vdiffSource), 0o644); err != nil {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "crbxfz_cpuclock_test.go"), []byte(guardCPUUnix), 0o644); err != nil {
@@ -201,10 +213,26 @@ func Render(t target.Target) (string, error) {
 		b.WriteString("\t\t" + l + "\n")
 	}
 	b.WriteString("\t})\n}\n")
+	// And once more with the results captured, for the version differential.
+	vbody, err := renderBodyMode(t, imports, true)
+	if err != nil {
+		return "", err
+	}
+	fmt.Fprintf(&b, "\nfunc %s(t *testing.T) {\n\tcrbxfzVdiff(t, %q, %q, %v, func(data []byte) {\n", VdiffName(t), t.ID, t.FuzzFunc, t.Pair == nil)
+	for _, l := range strings.Split(strings.TrimRight(vbody, "\n"), "\n") {
+		b.WriteString("\t\t" + l + "\n")
+	}
+	b.WriteString("\t})\n}\n")
 	return b.String(), nil
 }
 
 func renderBody(t target.Target, imp map[string]bool) (string, error) {
+	return renderBodyMode(t, imp, false)
+}
+
+// renderBodyMode renders the call of the target. With capture the results are
+// handed to crbxfzVdRes instead of being dropped.
+func renderBodyMode(t target.Target, imp map[string]bool, capture bool) (string, error) {
 	if t.Pair != nil {
 		return renderPair(t)
 	}
@@ -320,14 +348,24 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		fmt.Fprintf(&b, "%s := %s\n_ = %s\n", vars[i], e, vars[i])
 	}
 	emitProducer()
-	lhs := ""
-	if t.Returns > 0 {
-		lhs = strings.TrimSuffix(strings.Repeat("_, ", t.Returns), ", ") + " = "
-	}
 	args := append([]string(nil), vars...)
 	for i, p := range t.Params {
 		if p.Variadic {
 			args[i] += "..."
+		}
+	}
+	// emit writes the call. results is how many values the last call returns: they are
+	// dropped, or with capture handed to crbxfzVdRes (f(g()) takes all of g's results).
+	emit := func(expr string, results int) {
+		switch {
+		case capture && results > 0:
+			fmt.Fprintf(&b, "crbxfzVdRes(%s)\n", expr)
+		case capture:
+			fmt.Fprintf(&b, "%s\ncrbxfzVdRes()\n", expr)
+		case results > 0:
+			fmt.Fprintf(&b, "%s%s\n", strings.TrimSuffix(strings.Repeat("_, ", results), ", ")+" = ", expr)
+		default:
+			fmt.Fprintf(&b, "%s\n", expr)
 		}
 	}
 	if c := t.Chain; c != nil {
@@ -336,14 +374,10 @@ func renderBody(t target.Target, imp map[string]bool) (string, error) {
 		for _, s := range c.Steps {
 			path += "." + s + "()"
 		}
-		lhs = ""
-		if c.FinalResults > 0 {
-			lhs = strings.TrimSuffix(strings.Repeat("_, ", c.FinalResults), ", ") + " = "
-		}
-		fmt.Fprintf(&b, "%s%s(%s)%s.%s(%s)\n", lhs, call, strings.Join(args, ", "), path, c.Final, in)
+		emit(fmt.Sprintf("%s(%s)%s.%s(%s)", call, strings.Join(args, ", "), path, c.Final, in), c.FinalResults)
 		return b.String(), nil
 	}
-	fmt.Fprintf(&b, "%s%s(%s)\n", lhs, call, strings.Join(args, ", "))
+	emit(fmt.Sprintf("%s(%s)", call, strings.Join(args, ", ")), t.Returns)
 	return b.String(), nil
 }
 

@@ -58,7 +58,7 @@ func TestDiscoverTextAndJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tg := range raw.Targets {
-		if tg["id"] == nil || tg["pkg_path"] == nil || !strings.Contains(string(tg["oracles"]), `"panic"`) || string(tg["available"]) != "[]" {
+		if tg["id"] == nil || tg["pkg_path"] == nil || !strings.Contains(string(tg["oracles"]), `"panic"`) || !strings.Contains(string(tg["available"]), `"version-differential"`) {
 			t.Errorf("target fields: id=%s oracles=%s available=%s", tg["id"], tg["oracles"], tg["available"])
 		}
 	}

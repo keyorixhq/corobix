@@ -51,6 +51,7 @@ var Table = []Oracle{
 	{ID: "sibling", Description: "two forms of one entry point disagree on the same input", Applies: sibling},
 	{ID: "c-fault", Description: "a fatal signal inside C code, with no Go panic", Applies: cgo},
 	{ID: "c-sanitizer", Description: "a sanitizer reports a memory error in C code (quick only; Linux amd64, arm64, loong64)", Option: "--asan", Applies: cgo},
+	{ID: "version-differential", Description: "the pinned and a newer version of the module behave differently on kept inputs (a lead for a person, not a finding; offline unless --latest)", Option: "vdiff", Applies: always},
 }
 
 // For returns the checks applied to t by default and those an option would add.

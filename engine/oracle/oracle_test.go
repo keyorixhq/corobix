@@ -42,6 +42,16 @@ var inHarness = map[string]evidence{
 	"sibling":                  {calls: []string{"crbxfzSiblingFail"}, message: "crbx-fz: ORACLE-MISMATCH: sibling:"},
 }
 
+// optIn: the opt-in checks the generated harness carries, found from the test
+// that serves them rather than from the fuzz function (the differential does not
+// run while fuzzing). entry names the generated function to start from.
+var optIn = map[string]struct {
+	entry func(target.Target) string
+	evidence
+}{
+	"version-differential": {entry: harness.VdiffName, evidence: evidence{calls: []string{"crbxfzVdiff"}}},
+}
+
 // cCrash is what go test prints when C code crashes. The C-side checks are not
 // in the harness: they are in how the runner builds a cgo target and in how
 // triage reads the output.
@@ -198,6 +208,12 @@ func TestTableAgreesWithGeneratedHarness(t *testing.T) {
 			}
 			if (run.Options{ASan: true}).UsesASan(tg) && !(run.Options{}).UsesASan(tg) {
 				wantAvailable = append(wantAvailable, oracle.Available{ID: "c-sanitizer", Option: "--asan"})
+			}
+			for id, o := range optIn {
+				calls, texts := reachable(t, harness.Dir(root, tg), o.entry(tg))
+				if o.found(calls, texts) {
+					wantAvailable = append(wantAvailable, oracle.Available{ID: id, Option: "vdiff"})
+				}
 			}
 
 			applied, available := oracle.For(tg)
