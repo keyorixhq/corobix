@@ -35,6 +35,9 @@ func TestDiscoverTextAndJSON(t *testing.T) {
 	if !strings.Contains(out.String(), "lib.Parse") {
 		t.Errorf("text output lacks lib.Parse:\n%s", out.String())
 	}
+	if !strings.Contains(out.String(), "oracles: panic, ") {
+		t.Errorf("text output lacks the oracles line:\n%s", out.String())
+	}
 
 	out.Reset()
 	if rc := run([]string{"discover", "--json", dir}, &out, &errb); rc != 0 {
@@ -46,6 +49,18 @@ func TestDiscoverTextAndJSON(t *testing.T) {
 	}
 	if got.Module != "example.com/m" || len(got.Targets) == 0 {
 		t.Errorf("unexpected result: %+v", got)
+	}
+	// the new fields sit next to the old ones in each target, as arrays even when empty
+	var raw struct {
+		Targets []map[string]json.RawMessage `json:"targets"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &raw); err != nil {
+		t.Fatal(err)
+	}
+	for _, tg := range raw.Targets {
+		if tg["id"] == nil || tg["pkg_path"] == nil || !strings.Contains(string(tg["oracles"]), `"panic"`) || string(tg["available"]) != "[]" {
+			t.Errorf("target fields: id=%s oracles=%s available=%s", tg["id"], tg["oracles"], tg["available"])
+		}
 	}
 	// nothing may be written into the module being scanned
 	entries, _ := os.ReadDir(dir)

@@ -37,6 +37,7 @@ import (
 
 	"github.com/keyorixhq/corobix/engine/discover"
 	"github.com/keyorixhq/corobix/engine/harness"
+	"github.com/keyorixhq/corobix/engine/oracle"
 	"github.com/keyorixhq/corobix/engine/selftest"
 	"github.com/keyorixhq/corobix/engine/target"
 )
@@ -120,12 +121,44 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 type discoverOut struct {
-	Module   string          `json:"module"`
-	Packages int             `json:"packages"`
-	Funcs    int             `json:"funcs"`
-	Targets  []target.Target `json:"targets"`
-	Overflow []target.Target `json:"overflow,omitempty"`
-	Near     []target.Target `json:"near,omitempty"`
+	Module   string           `json:"module"`
+	Packages int              `json:"packages"`
+	Funcs    int              `json:"funcs"`
+	Targets  []discoverTarget `json:"targets"`
+	Overflow []discoverTarget `json:"overflow,omitempty"`
+	Near     []target.Target  `json:"near,omitempty"`
+}
+
+// discoverTarget is a target as discover prints it: its own fields, plus the
+// checks that apply to it and those an option would add (package oracle). Near
+// misses are not driven, so they carry neither.
+type discoverTarget struct {
+	target.Target
+	Oracles   []string           `json:"oracles"`
+	Available []oracle.Available `json:"available"`
+}
+
+func withOracles(ts []target.Target) []discoverTarget {
+	out := make([]discoverTarget, 0, len(ts))
+	for _, t := range ts {
+		applied, available := oracle.For(t)
+		out = append(out, discoverTarget{t, applied, available})
+	}
+	return out
+}
+
+// oracleLine is the text form of the same: one line per target.
+func oracleLine(t target.Target) string {
+	applied, available := oracle.For(t)
+	s := "oracles: " + strings.Join(applied, ", ")
+	for i, a := range available {
+		sep := ", "
+		if i == 0 {
+			sep = "; available: "
+		}
+		s += sep + a.ID + " (" + a.Option + ")"
+	}
+	return s
 }
 
 func cmdDiscover(args []string, stdout, stderr io.Writer) int {
@@ -177,7 +210,7 @@ func cmdDiscover(args []string, stdout, stderr io.Writer) int {
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
-		if err := enc.Encode(discoverOut{res.Module, res.Packages, res.Funcs, res.Targets, res.Overflow, res.Near}); err != nil {
+		if err := enc.Encode(discoverOut{res.Module, res.Packages, res.Funcs, withOracles(res.Targets), withOracles(res.Overflow), res.Near}); err != nil {
 			fmt.Fprintln(stderr, "crbx-fz discover:", err)
 			return 2
 		}
@@ -193,6 +226,7 @@ func cmdDiscover(args []string, stdout, stderr io.Writer) int {
 		for _, r := range t.Reasons {
 			fmt.Fprintf(stdout, "       + %s\n", r)
 		}
+		fmt.Fprintf(stdout, "       %s\n", oracleLine(t))
 	}
 	if len(res.Near) > 0 {
 		fmt.Fprintf(stdout, "\nnot driven (%d):\n", len(res.Near))

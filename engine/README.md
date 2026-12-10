@@ -45,6 +45,20 @@ Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves
 
 `engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. The engine is not published yet, so the old `go install` step could not work. `engine/ci/install-crbx-fz.sh` replaces it: it uses a `crbx-fz` already on PATH, else builds from a corobix-private checkout (`CRBXFZ_SRC_DIR`), else clones it with the read-only secret `CRBXFZ_SRC_TOKEN` at `CRBXFZ_SRC_REF`, else `go install`s the published module (`CRBXFZ_MODULE_VERSION`, for after the first release). The runner is the repository variable `CRBXFZ_RUNS_ON` (default `ubuntu-latest`). `engine/ci/crbx-fz-selftest.yml` is a daily `crbx-fz selftest` (about 5 minutes of CPU): red means an oracle broke, so do not trust a clean `quick` until it is green.
 
+## Which oracles apply to a target
+
+`crbx-fz discover` says which checks each target gets. In `--json`, every entry of `targets` and `overflow` has `oracles` (ids applied by default) and `available` (checks that would apply with an option, each as `{"id": ..., "option": ...}`); both are always arrays. The text output shows the same in one `oracles:` line per target. The table is `oracle/oracle.go`:
+
+| id | applies to | option |
+|---|---|---|
+| `panic`, `stack-overflow`, `timeout`, `out-of-memory`, `allocation-limit`, `allocation-amplification`, `superlinear-cost`, `nesting-cost` | every target | |
+| `round-trip` | encode/decode pairs | |
+| `sibling` | sibling pairs | |
+| `c-fault` | targets marked `cgo` | |
+| `c-sanitizer` | targets marked `cgo` | `quick --asan` |
+
+An id names a check, not a finding class: both allocation checks report `unbounded-allocation`, and both cost checks report `superlinear-cost`. `oracle/oracle_test.go` compares the table with the generated harness, so add the row in the same change as the check.
+
 ## Cost oracle (superlinear growth)
 
 The generated harness repeats a sampled input k, 2k and 4k times and compares cost per doubling. Two arms: allocation (bytes and count, deterministic runtime counters) and CPU time (process CPU clock, best of three, never wall time, because wall time inflates with load). The time arm is judged only when the largest variant costs at least 3 ms of CPU and the smallest at least 50 us, and it fires when the log-log slope of the three points gives more than 3x per doubling (linear is about 2x, quadratic about 4x). The design follows Keyorix `internal/fuzzutil/boundedwork`; the CPU clock needs linux or darwin, elsewhere only the allocation arm runs.
