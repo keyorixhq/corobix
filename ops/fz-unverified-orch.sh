@@ -83,6 +83,10 @@ while read -r project fn ts sig key b64; do
     if grep -qE '^(--- FAIL|panic:|fatal error)' "\$l"; then f=\$((f + 1)); else e=\$((e + 1)); fi; done
   first=\$(grep -h -m1 -E '_test\\.go:[0-9]+:|^panic:' "\$out"/*.log 2>/dev/null | head -n1 | cut -c1-160 | tr '\\t' ' ')
   if [ "\$f" -gt 0 ]; then v=REPRODUCES; elif [ "\$e" -gt 0 ]; then v=ERROR; else v=NOT-REPRODUCED; fi
+  if [ "\$v" = ERROR ]; then   # say why: exit codes of the runs (124 = killed by timeout) and the last non-noise line of the first bad log
+    rcs=\$(cat "\$out"/*.rc 2>/dev/null | tr '\\n' ',' ); bad=\$(grep -L -- "--- PASS: \$fn/\$name" "\$out"/*.log 2>/dev/null | head -n1)
+    first="rc=\${rcs%,} \$( [ -n "\$bad" ] && grep -v 'probably already live' "\$bad" | tail -n1 | cut -c1-100 | tr '\\t' ' ')"
+  fi
   printf '%s\t%s\t%s/%s\t%s\t%s\n' "\$key" "\$v" "\$f" "\$(ls "\$out"/*.rc | wc -l | tr -d ' ')" "\$sig" "\${first:--}"
   rm -rf "\$out"
 done < "\$d/items.txt"
