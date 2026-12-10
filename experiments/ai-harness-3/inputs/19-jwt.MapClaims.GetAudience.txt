@@ -1,0 +1,44 @@
+# MODEL INPUT: jwt.MapClaims.GetAudience
+# experiment AI-HARNESS-3, item 19, group control-assumption
+# library module: jwt-v5 (github.com/golang-jwt/jwt/v5), package directory module root, import path github.com/golang-jwt/jwt/v5
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (m MapClaims) GetAudience() (ClaimStrings, error)
+
+## 2. Doc comment
+
+// GetAudience implements the Claims interface.
+
+## 3. Declarations of the types the signature mentions
+
+// package jwt, module root
+// MapClaims is a claims type that uses the map[string]any for JSON
+// decoding. This is the default claims type if you don't supply one
+type MapClaims map[string]any
+
+// package jwt, module root
+// ClaimStrings is basically just a slice of strings, but it can be either
+// serialized from a string array or just a string. This type is necessary,
+// since the "aud" claim can either be a single string or an array.
+type ClaimStrings []string
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 1 call(s) in _test.go files of this module; first 1 shown (same directory first, then by path and line).
+
+--- map_claims_test.go:265 in TestMapClaims_GetAudience
+got, err := tt.m.GetAudience()
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: template
+template: LITERAL
+all_templates: LITERAL
+own_params: 0
+flags: json-any,no-own-input
+fail_code: -
+why_not: -
+recipe: receiver: map to any (json-decoded seed)

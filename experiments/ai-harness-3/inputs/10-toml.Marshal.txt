@@ -1,0 +1,58 @@
+# MODEL INPUT: toml.Marshal
+# experiment AI-HARNESS-3, item 10, group residue
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory module root, import path github.com/pelletier/go-toml/v2
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func Marshal(v interface{}) ([]byte, error)
+
+## 2. Doc comment
+
+// Marshal serializes a Go value as a TOML document.
+// 
+// It is a shortcut for Encoder.Encode() with the default options.
+
+## 3. Declarations of the types the signature mentions
+
+(the signature mentions only predeclared types)
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by package-qualified or unqualified name resolved through the file's imports.
+Found 103 call(s) in _test.go files of this module; first 8 shown (same directory first, then by path and line).
+
+--- audit_flags_test.go:51 in TestAuditStructTagFormsEquivalent
+a, err := toml.Marshal(comma)
+
+--- audit_flags_test.go:53 in TestAuditStructTagFormsEquivalent
+b, err := toml.Marshal(standalone)
+
+--- audit_flags_test.go:70 in TestAuditStructTagFormsEquivalent
+a, err := toml.Marshal(comma)
+
+--- audit_flags_test.go:72 in TestAuditStructTagFormsEquivalent
+b, err := toml.Marshal(standalone)
+
+--- audit_flags_test.go:87 in TestAuditStructTagFormsEquivalent
+a, err := toml.Marshal(comma)
+
+--- audit_flags_test.go:89 in TestAuditStructTagFormsEquivalent
+b, err := toml.Marshal(standalone)
+
+--- audit_flags_test.go:156 in TestAuditNoCommentInsideInlineTable
+out, err := toml.Marshal(v)
+
+--- audit_flags_test.go:218 in TestAuditOmitemptyTime
+epoch, err := toml.Marshal(S{G: time.Unix(0, 0).UTC(), N: 1})
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: residue
+template: -
+all_templates: -
+own_params: 1
+flags: -
+fail_code: R-any
+why_not: parameter 1 v: any: dynamic type known only from docs
+recipe: -

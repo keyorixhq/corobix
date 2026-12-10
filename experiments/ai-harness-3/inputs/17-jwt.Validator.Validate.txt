@@ -1,0 +1,209 @@
+# MODEL INPUT: jwt.Validator.Validate
+# experiment AI-HARNESS-3, item 17, group control-assumption
+# library module: jwt-v5 (github.com/golang-jwt/jwt/v5), package directory module root, import path github.com/golang-jwt/jwt/v5
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (v *Validator) Validate(claims Claims) error
+
+## 2. Doc comment
+
+// Validate validates the given claims. It will also perform any custom
+// validation if claims implements the [ClaimsValidator] interface.
+// 
+// Note: It will NOT perform any *signature verification* on the token that
+// contains the claims and expects that the [Claim] was already successfully
+// verified.
+
+## 3. Declarations of the types the signature mentions
+
+// package jwt, module root
+// Validator is the core of the new Validation API. It is automatically used by
+// a [Parser] during parsing and can be modified with various parser options.
+//
+// The [NewValidator] function should be used to create an instance of this
+// struct.
+type Validator struct {
+	// leeway is an optional leeway that can be provided to account for clock skew.
+	leeway time.Duration
+
+	// timeFunc is used to supply the current time that is needed for
+	// validation. If unspecified, this defaults to time.Now.
+	timeFunc func() time.Time
+
+	// requireExp specifies whether the exp claim is required
+	requireExp bool
+
+	// requireNbf specifies whether the nbf claim is required
+	requireNbf bool
+
+	// verifyIat specifies whether the iat (Issued At) claim will be verified.
+	// According to https://www.rfc-editor.org/rfc/rfc7519#section-4.1.6 this
+	// only specifies the age of the token, but no validation check is
+	// necessary. However, if wanted, it can be checked if the iat is
+	// unrealistic, i.e., in the future.
+	verifyIat bool
+
+	// expectedAud contains the audience this token expects. Supplying an empty
+	// slice will disable aud checking.
+	expectedAud []string
+
+	// expectAllAud specifies whether all expected audiences must be present in
+	// the token. If false, only one of the expected audiences must be present.
+	expectAllAud bool
+
+	// expectedIss contains the issuer this token expects. Supplying an empty
+	// string will disable iss checking.
+	expectedIss string
+
+	// expectedSub contains the subject this token expects. Supplying an empty
+	// string will disable sub checking.
+	expectedSub string
+}
+
+// package jwt, module root
+// Claims represent any form of a JWT Claims Set according to
+// https://datatracker.ietf.org/doc/html/rfc7519#section-4. In order to have a
+// common basis for validation, it is required that an implementation is able to
+// supply at least the claim names provided in
+// https://datatracker.ietf.org/doc/html/rfc7519#section-4.1 namely `exp`,
+// `iat`, `nbf`, `iss`, `sub` and `aud`.
+type Claims interface {
+	GetExpirationTime() (*NumericDate, error)
+	GetIssuedAt() (*NumericDate, error)
+	GetNotBefore() (*NumericDate, error)
+	GetIssuer() (string, error)
+	GetSubject() (string, error)
+	GetAudience() (ClaimStrings, error)
+}
+
+// standard library "time"
+// A Duration represents the elapsed time between two instants
+// as an int64 nanosecond count. The representation limits the
+// largest representable duration to approximately 290 years.
+type Duration int64
+
+// standard library "time"
+// A Time represents an instant in time with nanosecond precision.
+//
+// Programs using times should typically store and pass them as values,
+// not pointers. That is, time variables and struct fields should be of
+// type [time.Time], not *time.Time.
+//
+// A Time value can be used by multiple goroutines simultaneously except
+// that the methods [Time.GobDecode], [Time.UnmarshalBinary], [Time.UnmarshalJSON] and
+// [Time.UnmarshalText] are not concurrency-safe.
+//
+// Time instants can be compared using the [Time.Before], [Time.After], and [Time.Equal] methods.
+// The [Time.Sub] method subtracts two instants, producing a [Duration].
+// The [Time.Add] method adds a Time and a Duration, producing a Time.
+//
+// The zero value of type Time is January 1, year 1, 00:00:00.000000000 UTC.
+// As this time is unlikely to come up in practice, the [Time.IsZero] method gives
+// a simple way of detecting a time that has not been initialized explicitly.
+//
+// Each time has an associated [Location]. The methods [Time.Local], [Time.UTC], and Time.In return a
+// Time with a specific Location. Changing the Location of a Time value with
+// these methods does not change the actual instant it represents, only the time
+// zone in which to interpret it.
+//
+// Representations of a Time value saved by the [Time.GobEncode], [Time.MarshalBinary], [Time.AppendBinary],
+// [Time.MarshalJSON], [Time.MarshalText] and [Time.AppendText] methods store the [Time.Location]'s offset,
+// but not the location name. They therefore lose information about Daylight Saving Time.
+//
+// In addition to the required “wall clock” reading, a Time may contain an optional
+// reading of the current process's monotonic clock, to provide additional precision
+// for comparison or subtraction.
+// See the “Monotonic Clocks” section in the package documentation for details.
+//
+// Note that the Go == operator compares not just the time instant but also the
+// Location and the monotonic clock reading. Therefore, Time values should not
+// be used as map or database keys without first guaranteeing that the
+// identical Location has been set for all values, which can be achieved
+// through use of the UTC or Local method, and that the monotonic clock reading
+// has been stripped by setting t = t.Round(0). In general, prefer t.Equal(u)
+// to t == u, since t.Equal uses the most accurate comparison available and
+// correctly handles the case when only one of its arguments has a monotonic
+// clock reading.
+type Time struct {
+	// wall and ext encode the wall time seconds, wall time nanoseconds,
+	// and optional monotonic clock reading in nanoseconds.
+	//
+	// From high to low bit position, wall encodes a 1-bit flag (hasMonotonic),
+	// a 33-bit seconds field, and a 30-bit wall time nanoseconds field.
+	// The nanoseconds field is in the range [0, 999999999].
+	// If the hasMonotonic bit is 0, then the 33-bit field must be zero
+	// and the full signed 64-bit wall seconds since Jan 1 year 1 is stored in ext.
+	// If the hasMonotonic bit is 1, then the 33-bit field holds a 33-bit
+	// unsigned wall seconds since Jan 1 year 1885, and ext holds a
+	// signed 64-bit monotonic clock reading, nanoseconds since process start.
+	wall uint64
+	ext  int64
+
+	// loc specifies the Location that should be used to
+	// determine the minute, hour, month, day, and year
+	// that correspond to this Time.
+	// The nil location means UTC.
+	// All UTC times are represented with loc==nil, never loc==&utcLoc.
+	loc *Location
+}
+
+// package jwt, module root
+// NumericDate represents a JSON numeric date value, as referenced at
+// https://datatracker.ietf.org/doc/html/rfc7519#section-2.
+type NumericDate struct {
+	time.Time
+}
+
+// package jwt, module root
+// ClaimStrings is basically just a slice of strings, but it can be either
+// serialized from a string array or just a string. This type is necessary,
+// since the "aud" claim can either be a single string or an array.
+type ClaimStrings []string
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 9 call(s) in _test.go files of this module; first 8 shown (same directory first, then by path and line).
+
+--- map_claims_test.go:74 in TestVerifyAud
+got := validator.Validate(test.MapClaims)
+
+--- map_claims_test.go:88 in TestMapclaimsVerifyIssuedAtInvalidTypeString
+got := NewValidator(WithIssuedAt()).Validate(mapClaims)
+
+--- map_claims_test.go:99 in TestMapclaimsVerifyNotBeforeInvalidTypeString
+got := NewValidator().Validate(mapClaims)
+
+--- map_claims_test.go:110 in TestMapclaimsVerifyExpiresAtInvalidTypeString
+got := NewValidator().Validate(mapClaims)
+
+--- map_claims_test.go:123 in TestMapClaimsVerifyExpiresAtExpire
+got := NewValidator(WithTimeFunc(func() time.Time {
+	return exp
+})).Validate(mapClaims)
+
+--- map_claims_test.go:130 in TestMapClaimsVerifyExpiresAtExpire
+got = NewValidator(WithTimeFunc(func() time.Time {
+	return exp.Add(1 * time.Second)
+})).Validate(mapClaims)
+
+--- map_claims_test.go:138 in TestMapClaimsVerifyExpiresAtExpire
+got = NewValidator(WithTimeFunc(func() time.Time {
+	return exp.Add(-1 * time.Second)
+})).Validate(mapClaims)
+
+--- map_claims_test.go:210 in TestMapClaims_GetExpirationTime_ZeroIsExpired
+err := NewValidator().Validate(claims)
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: template
+template: IFACE
+all_templates: IFACE,CHAIN,LITERAL
+own_params: 1
+flags: json-any
+fail_code: -
+why_not: -
+recipe: receiver: ctor NewValidator; args: jwt.Claims impl MapClaims|RegisteredClaims (2 usable)

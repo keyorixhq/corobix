@@ -1,0 +1,76 @@
+# MODEL INPUT: test.MakeSampleToken
+# experiment AI-HARNESS-3, item 13, group residue
+# library module: jwt-v5 (github.com/golang-jwt/jwt/v5), package directory test, import path github.com/golang-jwt/jwt/v5/test
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func MakeSampleToken(c jwt.Claims, method jwt.SigningMethod, key any) string
+
+## 2. Doc comment
+
+// MakeSampleToken creates and returns a encoded JWT token that has been signed with the specified cryptographic key.
+
+## 3. Declarations of the types the signature mentions
+
+// package jwt, module root
+// Claims represent any form of a JWT Claims Set according to
+// https://datatracker.ietf.org/doc/html/rfc7519#section-4. In order to have a
+// common basis for validation, it is required that an implementation is able to
+// supply at least the claim names provided in
+// https://datatracker.ietf.org/doc/html/rfc7519#section-4.1 namely `exp`,
+// `iat`, `nbf`, `iss`, `sub` and `aud`.
+type Claims interface {
+	GetExpirationTime() (*NumericDate, error)
+	GetIssuedAt() (*NumericDate, error)
+	GetNotBefore() (*NumericDate, error)
+	GetIssuer() (string, error)
+	GetSubject() (string, error)
+	GetAudience() (ClaimStrings, error)
+}
+
+// package jwt, module root
+// SigningMethod can be used add new methods for signing or verifying tokens. It
+// takes a decoded signature as an input in the Verify function and produces a
+// signature in Sign. The signature is then usually base64 encoded as part of a
+// JWT.
+type SigningMethod interface {
+	Verify(signingString string, sig []byte, key any) error // Returns nil if signature is valid
+	Sign(signingString string, key any) ([]byte, error)     // Returns signature or error
+	Alg() string                                            // returns the alg identifier for this method (example: 'HS256')
+}
+
+// package jwt, module root
+// NumericDate represents a JSON numeric date value, as referenced at
+// https://datatracker.ietf.org/doc/html/rfc7519#section-2.
+type NumericDate struct {
+	time.Time
+}
+
+// package jwt, module root
+// ClaimStrings is basically just a slice of strings, but it can be either
+// serialized from a string array or just a string. This type is necessary,
+// since the "aud" claim can either be a single string or an array.
+type ClaimStrings []string
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by package-qualified or unqualified name resolved through the file's imports.
+Found 2 call(s) in _test.go files of this module; first 2 shown (same directory first, then by path and line).
+
+--- parser_test.go:510 in signToken
+return test.MakeSampleToken(claims, signingMethod, privateKey)
+
+--- request/request_test.go:68 in TestParseRequest
+tokenString := test.MakeSampleToken(data.claims, jwt.SigningMethodRS256, privateKey)
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: residue
+template: -
+all_templates: -
+own_params: 3
+flags: -
+fail_code: R-any
+why_not: parameter 3 key: any: dynamic type known only from docs
+recipe: -
