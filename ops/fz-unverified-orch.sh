@@ -2,11 +2,15 @@
 # fz-unverified-orch.sh — triage the reproducers that a fuzz rig quarantined as "unverified" (they failed once during
 # live fuzzing and replayed clean). Orchestrated from fz-orch, EXECUTED on fz-runner, same split as fz-inputs-orch.sh.
 #   1. for each rig in ops/deploy/fz/unverified.conf, list FINDINGS_DIR/<fn>/unverified-<ts>/ over ssh (read only) and pull the
-#      small input files (base64); skip the ones already triaged (state file)
+#      small input files (base64); skip the ones already triaged (state file); then pick at most FU_MAX of them FAIRLY: round
+#      robin over the fuzz functions (oldest quarantine first inside a function, at most FU_PER_FN per function and run), so a
+#      function with dozens of entries, or one that always ends ERROR, cannot starve the others
 #   2. ship them to the runner: build the test binary of the target package once, then replay each input UV_RUNS times
-#      with UV_PAR copies at once (CPU load is what exposes timing-dependent failures)
+#      with UV_PAR copies at once (CPU load is what exposes timing-dependent failures); a package that uses the shared
+#      Postgres (see pg=1 in loop.sh) is replayed one copy at a time, because parallel copies reset each other's project
 #   3. verdict per input: REPRODUCES (failed at least once) | NOT-REPRODUCED (0 failures in all runs) | ERROR (did not run)
-#   4. one ntfy line: REPRODUCES -> priority 4 (a real, load-dependent failure), otherwise priority 1 (nothing to do)
+#   4. one ntfy line: REPRODUCES -> priority 4 (a real, load-dependent failure), otherwise priority 1 (nothing to do);
+#      it also says how many functions with new quarantined inputs this run reached and names the ones it did not
 # Nothing is written to the registry or to any repo; the state file is the only side effect.
 # Exit: 0 done, 1 the run itself failed, 2 at least one REPRODUCES.
 # shellcheck disable=SC2016
@@ -21,6 +25,10 @@ FU_NTFY_FILE=${FU_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
 FU_RUNS=${FU_RUNS:-12}          # replays per input
 FU_PAR=${FU_PAR:-6}             # concurrent replays (load)
 FU_MAX=${FU_MAX:-40}            # inputs per run; the rest wait for the next run
+FU_PER_FN=${FU_PER_FN:-3}       # at most this many inputs of one fuzz function per run (round robin over functions)
+FU_ROTATE=${FU_ROTATE:-$((10#$(date -u +%j)))}   # which function the round robin starts with: moves by one per day, so with more functions than FU_MAX every one is reached
+FU_WT_KEYORIX=${FU_WT_KEYORIX:-/home/bench/fu/wt-main}        # checkouts on the runner in which the target test packages are found
+FU_WT_DASHDIAG=${FU_WT_DASHDIAG:-/home/bench/fu/wt-dd-main}
 FU_TIMEOUT=${FU_TIMEOUT:-150m}
 FU_HEAVY_SECS=${FU_HEAVY_SECS:-20}   # a probe run slower than this marks the fuzz function heavy (its own setup is slow): fewer, longer replays
 FU_PG_DSN_FILE=${FU_PG_DSN_FILE:-/home/bench/.fu_su_dsn}
@@ -33,8 +41,8 @@ notify() { local url; url=$(cat "$FU_NTFY_FILE" 2>/dev/null) || return 0
   [ -n "$url" ] && curl -s -m 15 -H "Title: fz-unverified" -H "Priority: $1" -H "Tags: $2" -d "$3" "$url" >/dev/null 2>&1 || true; }
 die() { log "$*"; notify 4 warning "fz-unverified $day FAILED: $*"; exit 1; }
 
-mkdir -p "$FU_WORK"; touch "$FU_STATE"; rm -rf "$W"; mkdir -p "$W/ship"; : > "$W/ship/items.txt"
-n=0
+mkdir -p "$FU_WORK"; touch "$FU_STATE"; rm -rf "$W"; mkdir -p "$W/ship"; : > "$W/ship/items.txt"; : > "$W/cand.tsv"
+nc=0
 # conf: <rig ssh alias>  <project: keyorix|dashdiag>  <FINDINGS_DIR on the rig>
 while read -r rig project fdir; do
   case "$rig" in ''|'#'*) continue ;; esac
@@ -44,12 +52,30 @@ while read -r rig project fdir; do
     [ -n "$fn" ] || continue
     [[ "$fn" =~ ^Fuzz[A-Za-z0-9_]{0,80}$ ]] || continue
     key="$rig/$fn/$ts/$b"; grep -qxF "$key" "$FU_STATE" && continue
-    [ "$n" -lt "$FU_MAX" ] || continue
-    printf '%s %s %s %s %s %s\n' "$project" "$fn" "$ts" "$(printf '%s' "$sig" | tr ' ' '_')" "$key" "$b64" >> "$W/ship/items.txt"
-    n=$((n + 1))
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$project" "$fn" "$ts" "$(printf '%s' "$sig" | tr ' ' '_')" "$key" "$b64" >> "$W/cand.tsv"
+    nc=$((nc + 1))
   done <<< "$listing"
 done < "$FU_CONF"
-log "$n new unverified input(s) to triage"
+# fair pick: candidates oldest quarantine first (stable), then round r takes the r-th oldest of every function (project+function),
+# starting at function number FU_ROTATE, until FU_MAX; no function gets more than FU_PER_FN rounds. fns.tsv: function, new inputs, taken.
+LC_ALL=C sort -s -t $'\t' -k3,3 "$W/cand.tsv" > "$W/cand.sorted.tsv"
+awk -F'\t' -v max="$FU_MAX" -v per="$FU_PER_FN" -v rot="$FU_ROTATE" -v fns="$W/fns.tsv" '
+  { g = $1 " " $2; if (!(g in cnt)) order[++ng] = g; cnt[g]++; item[g, cnt[g]] = $1 " " $2 " " $3 " " $4 " " $5 " " $6 }
+  END {
+    for (r = 1; r <= per; r++)
+      for (k = 0; k < ng; k++) { g = order[(rot + k) % ng + 1]; if (cnt[g] >= r && n < max) { print item[g, r]; n++; took[g]++ } }
+    for (k = 1; k <= ng; k++) { g = order[k]; split(g, a, " "); print a[2] "\t" cnt[g] "\t" took[g] + 0 > fns }
+  }' "$W/cand.sorted.tsv" > "$W/ship/items.txt"
+n=$(grep -c . "$W/ship/items.txt")
+nfn=$(grep -c . "$W/fns.tsv" 2>/dev/null); nfn=${nfn:-0}
+nreach=$(awk -F'\t' '$3 > 0' "$W/fns.tsv" 2>/dev/null | grep -c .)
+miss=$(awk -F'\t' '$3 == 0 {print $1}' "$W/fns.tsv" 2>/dev/null)
+cover="reached $nreach of $nfn function(s) with new quarantined inputs"
+if [ -n "$miss" ]; then
+  nmiss=$(printf '%s\n' "$miss" | grep -c .)
+  cover="$cover; not reached ($nmiss): $(printf '%s\n' "$miss" | head -8 | tr '\n' ' ')$([ "$nmiss" -gt 8 ] && echo "and $((nmiss - 8)) more")"
+fi
+log "$nc new unverified input(s), $n picked to triage ($FU_PER_FN per function at most): $cover"
 [ "$n" -gt 0 ] || exit 0
 
 cat > "$W/ship/loop.sh" <<LOOP
@@ -59,7 +85,7 @@ export CR_PG_DSN_FILE=$FU_PG_DSN_FILE
 export GOFLAGS='' GOTOOLCHAIN=local
 d=\$(cd "\$(dirname "\$0")" && pwd); mkdir -p "\$d/bin"
 while read -r project fn ts sig key b64; do
-  case "\$project" in keyorix) wt=/home/bench/fu/wt-main ;; dashdiag) wt=/home/bench/fu/wt-dd-main ;; *) continue ;; esac
+  case "\$project" in keyorix) wt=$FU_WT_KEYORIX ;; dashdiag) wt=$FU_WT_DASHDIAG ;; *) continue ;; esac
   t=\$(grep -rl --include='*_test.go' "^func \$fn(" "\$wt" 2>/dev/null | head -n1)
   [ -n "\$t" ] || { printf '%s\tNO_TARGET\t0/0\t%s\t-\n' "\$key" "\$sig"; continue; }
   pd=\$(dirname "\$t"); bin="\$d/bin/\$(printf '%s' "\$pd" | tr '/' '_').test"
@@ -71,12 +97,16 @@ while read -r project fn ts sig key b64; do
   out=\$(mktemp -d)
   # a heavy fuzz function spends minutes in its own setup before the input runs, so a fixed 120 s kill reads as ERROR; probe once, remember per function
   runs=$FU_RUNS; par=$FU_PAR; tmo=120; first_n=1
+  # a package that uses the shared Postgres (the DSN exported above: it reads KEYORIX_TEST_PG_DSN / CR_PG_DSN itself or imports a
+  # testutil helper that does) is replayed one copy at a time: parallel copies reset each other's project and end ERROR
+  pg=0; grep -qsE 'KEYORIX_TEST_PG_DSN|CR_PG_DSN|testutil/(pgdsn|fuzzworld|pgcanary)"' "\$pd"/*.go && pg=1
   if [ -f "\$d/dt.\$fn" ]; then dt=\$(cat "\$d/dt.\$fn")
   else
     t0=\$(date +%s); ( cd "\$pd" && timeout 900 "\$bin" -test.v -test.run "^\$fn\\\$/^\$name\\\$" -test.count=1 >"\$out/0.log" 2>&1; echo \$? >"\$out/0.rc" )
     dt=\$(( \$(date +%s) - t0 )); echo "\$dt" > "\$d/dt.\$fn"; first_n=2
   fi
   if [ "\$dt" -gt $FU_HEAVY_SECS ]; then runs=3; par=3; tmo=\$(( dt * 3 + 60 )); fi
+  [ "\$pg" = 1 ] && par=1
   ( cd "\$pd" && seq \$first_n \$runs | xargs -P \$par -I{} sh -c "timeout \$tmo '\$bin' -test.v -test.run '^\$fn\\\$/^\$name\\\$' -test.count=1 >'\$out/{}.log' 2>&1; echo \\\$? >'\$out/{}.rc'" )
   rm -f "\$pd/testdata/fuzz/\$fn/\$name"
   f=0; e=0
@@ -94,7 +124,7 @@ while read -r project fn ts sig key b64; do
 done < "\$d/items.txt"
 LOOP
 tar -C "$W/ship" -czf - . | run_r 'rm -rf "$HOME/fz-unverified" && mkdir -p "$HOME/fz-unverified" && tar xzf - -C "$HOME/fz-unverified"' || die "inputs did not reach the runner"
-log "triaging on $FU_RUNNER ($FU_RUNS runs x $FU_PAR parallel per input, timeout $FU_TIMEOUT)"
+log "triaging $n input(s) on $FU_RUNNER ($FU_RUNS runs x $FU_PAR parallel per input, one at a time for Postgres packages, timeout $FU_TIMEOUT)"
 run_r ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; timeout $FU_TIMEOUT bash \$HOME/fz-unverified/loop.sh" </dev/null > "$W/results.tsv" 2> "$W/run.err"
 rc=$?; log "runner exit $rc"
 awk -F'\t' '$2 != "ERROR" {print $1}' "$W/results.tsv" >> "$FU_STATE"   # ERROR (did not run) is retried next time; kept even when the run was cut short, so finished inputs are not redone
@@ -111,7 +141,7 @@ err=$(awk -F'\t' '$2!="REPRODUCES" && $2!="NOT-REPRODUCED"' "$W/results.tsv" | g
 cat "$W/results.tsv"
 if [ "$rep" -gt 0 ]; then
   list=$(awk -F'\t' '$2=="REPRODUCES" {print $1, $3, $6}' "$W/results.tsv" | head -8 | tr '\n' ';')
-  notify 4 warning "fz-unverified $day: $rep input(s) REPRODUCE under load ($nrep did not, $err not run): $list"; exit 2
+  notify 4 warning "fz-unverified $day: $rep input(s) REPRODUCE under load ($nrep did not, $err not run; $cover): $list"; exit 2
 fi
-notify 1 white_check_mark "fz-unverified $day: $n unverified input(s) replayed under load, none reproduced ($err not run)"
+notify 1 white_check_mark "fz-unverified $day: $n unverified input(s) replayed under load, none reproduced ($err not run); $cover"
 exit 0
