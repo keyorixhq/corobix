@@ -1,6 +1,8 @@
 package plant
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -78,9 +80,77 @@ func seedsOutcome(class string) (outcome, detail string) {
 // seedsDefect is the planted run of one defect in seeds mode, in a working
 // copy that already holds the library and the harness.
 func (r *runner) seedsDefect(wd, name string, d Defect) Result {
-	class, _ := r.seedsRun(wd, name, r.packagesArg(), "", 15*time.Minute)
+	class, log := r.seedsRun(wd, name, r.packagesArg(), "", 15*time.Minute)
 	o, det := seedsOutcome(class)
+	if class == classFail {
+		o, det = r.judgeMarker(d, log, r.controlLog)
+	}
 	return Result{Defect: d, Outcome: o, Detail: det}
+}
+
+// markersMatch ports oh_markers_match: every part of markers (separated by
+// " || ", fixed strings) occurs in log. No marker never matches.
+func markersMatch(log, markers string) bool {
+	if markers == "" {
+		return false
+	}
+	for rest := markers; rest != ""; {
+		m := rest
+		if i := strings.Index(rest, " || "); i >= 0 {
+			m, rest = rest[:i], rest[i+len(" || "):]
+		} else {
+			rest = ""
+		}
+		if !strings.Contains(log, m) {
+			return false
+		}
+	}
+	return true
+}
+
+// judgeMarker is the rule for a failed planted run of a defect with a marker,
+// in the order oracle-health.sh applies it (the planted run has already
+// happened: a harness that stays green never gets here, so a blind harness is
+// survived, not wrong-marker):
+//  1. the failure must print every part of the marker, else wrong-marker;
+//  2. if the unmodified, green control run already prints every part, the
+//     marker cannot name the planted defect (it is generic): wrong-marker,
+//     unless the defect is on the exemption list;
+//  3. otherwise killed-by-seeds.
+//
+// A defect with no marker is not checked. The detail names the marker, which
+// comes from the defects file, never text of a run.
+func (r *runner) judgeMarker(d Defect, planted, control string) (string, string) {
+	if d.Marker == "" {
+		return KilledBySeeds, "-"
+	}
+	switch {
+	case !markersMatch(planted, d.Marker):
+		return WrongMarker, cleanField("failed without: " + d.Marker)
+	case !r.o.GenericExempt[d.ID] && markersMatch(control, d.Marker):
+		return WrongMarker, cleanField("every marker already in the passing control log: " + d.Marker)
+	}
+	return KilledBySeeds, "-"
+}
+
+// LoadExempt reads the generic-marker exemption list: one defect id per line,
+// blank lines and lines starting with '#' ignored. A directory is read as its
+// file generic-markers-exempt.
+func LoadExempt(path string) (map[string]bool, error) {
+	if st, err := os.Stat(path); err == nil && st.IsDir() {
+		path = filepath.Join(path, "generic-markers-exempt")
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			out[l] = true
+		}
+	}
+	return out, nil
 }
 
 func (r *runner) packagesArg() []string {

@@ -12,8 +12,11 @@ import (
 )
 
 // Defect is one row of defects.tsv.
+//
+// The optional column marker is text a failing seeds run must print (seeds.go).
 type Defect struct {
 	ID, Target, Lib, Difficulty string
+	Marker                      string // " || " separates parts that must all be printed
 }
 
 var safeName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
@@ -48,7 +51,7 @@ func readDefects(path string) ([]Defect, error) {
 			}
 			return ""
 		}
-		d := Defect{ID: get("id"), Target: get("target"), Lib: get("lib"), Difficulty: get("difficulty")}
+		d := Defect{ID: get("id"), Target: get("target"), Lib: get("lib"), Difficulty: get("difficulty"), Marker: get("marker")}
 		// The id names the patch file, the logs and the working copy.
 		if !safeName.MatchString(d.ID) {
 			return nil, fmt.Errorf("%s line %d: id %q is not a plain name", path, n+2, d.ID)

@@ -83,3 +83,98 @@ func TestUnknownMode(t *testing.T) {
 		t.Error("an unknown mode was accepted")
 	}
 }
+
+func TestMarkersMatch(t *testing.T) {
+	for _, c := range []struct {
+		log, markers string
+		want         bool
+	}{
+		{"alpha beta", "alpha", true},
+		{"alpha beta", "alpha || beta", true},
+		{"alpha beta", "alpha || gamma", false}, // every part, not any
+		{"alpha", "", false},                    // no marker never matches
+		{"a || b", "a || b", true},              // the separator is not a regexp
+		{"x.y", "x.y", true},
+		{"xzy", "x.y", false}, // fixed string
+	} {
+		if got := markersMatch(c.log, c.markers); got != c.want {
+			t.Errorf("markersMatch(%q, %q) = %v", c.log, c.markers, got)
+		}
+	}
+}
+
+func TestLoadExempt(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "generic-markers-exempt"), "# why\nA1\n\n  B2  \n")
+	for _, p := range []string{dir, filepath.Join(dir, "generic-markers-exempt")} {
+		got, err := LoadExempt(p)
+		if err != nil || len(got) != 2 || !got["A1"] || !got["B2"] {
+			t.Errorf("LoadExempt(%s) = %v, %v", p, got, err)
+		}
+	}
+	if _, err := LoadExempt(filepath.Join(dir, "nope")); err == nil {
+		t.Error("a missing list was accepted")
+	}
+}
+
+// markerFixture: D1 fails on every seed (patchSeeded), D2 only under fuzzing
+// (patchDeep, so it survives in seeds mode). The marker column is set per id.
+func markerFixture(t *testing.T, markers map[string]string, exempt ...string) Report {
+	t.Helper()
+	f := newFixture(t, fixtureHarness, nil, nil)
+	tsv := "id\ttarget\tlib\tdifficulty\tmarker\n"
+	for id, m := range markers {
+		patch := patchSeeded
+		if strings.HasPrefix(id, "B") {
+			patch = patchDeep // a blind harness: the seeds do not see it
+		}
+		tsv += id + "\ttiny.Count\ttiny\teasy\t" + m + "\n"
+		write(t, filepath.Join(f.defects, "patches", id+".patch"), patch)
+	}
+	write(t, filepath.Join(f.defects, "defects.tsv"), tsv)
+	ex := map[string]bool{}
+	for _, id := range exempt {
+		ex[id] = true
+	}
+	rep, err := Run(Options{Lib: f.lib, Defects: f.defects, Harness: f.harness, Out: f.out, Mode: ModeSeeds, GenericExempt: ex})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rep
+}
+
+func TestMarkerRule(t *testing.T) {
+	rep := markerFixture(t, map[string]string{
+		"A1": marker,                   // printed by the failure, not by the green control
+		"A2": "NoSuchText",             // the failure does not print it
+		"A3": "FuzzCount",              // the green control prints it already: generic
+		"A4": "FuzzCount",              // the same, but exempt
+		"A5": marker + " || FuzzCount", // all parts needed in the failure; the control lacks one
+		"A6": marker + " || NoSuchText",
+		"A7": "",          // no marker: any failure kills
+		"B1": "FuzzCount", // blind harness, generic marker: survived, not wrong-marker
+		"B2": "NoSuchText",
+	}, "A4")
+	want := map[string]string{
+		"A1": KilledBySeeds, "A2": WrongMarker, "A3": WrongMarker, "A4": KilledBySeeds, "A5": KilledBySeeds,
+		"A6": WrongMarker, "A7": KilledBySeeds, "B1": Survived, "B2": Survived,
+	}
+	got := map[string]Result{}
+	for _, r := range rep.Results {
+		got[r.Defect.ID] = r
+	}
+	for id, w := range want {
+		if got[id].Outcome != w {
+			t.Errorf("%s: %s %q, want %s", id, got[id].Outcome, got[id].Detail, w)
+		}
+	}
+	if d := got["A3"].Detail; !strings.HasPrefix(d, "every marker already in the passing control log") {
+		t.Errorf("A3 detail %q", d)
+	}
+	if d := got["A2"].Detail; d != "failed without: NoSuchText" {
+		t.Errorf("A2 detail %q", d)
+	}
+	if _, valid, _ := rep.Score(); valid != len(want) {
+		t.Errorf("valid %d", valid)
+	}
+}

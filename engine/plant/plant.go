@@ -57,6 +57,9 @@ type Options struct {
 	// judged as oracle-health.sh judges it (see seeds.go). Its runs are not
 	// repeated on harness-error.
 	Mode string
+	// GenericExempt lists defect ids that are not held to the generic-marker
+	// rule (seeds.go); see LoadExempt. Their marker must still be printed.
+	GenericExempt map[string]bool
 	// CarryCache keeps one Go cache (the caller's GOCACHE, fuzz corpus
 	// included) for all runs: what one defect's fuzzing stored can then change
 	// the next defect's outcome, so results depend on the order. Off by
@@ -122,6 +125,9 @@ type runner struct {
 	goCache  string   // GOCACHE of the harness runs
 	modCache string   // GOMODCACHE of the harness runs
 	home     string   // HOME of the harness runs: an empty temp dir
+	// controlLog is the log of the control run (seeds mode): the marker rule
+	// compares the planted run against it.
+	controlLog string
 }
 
 // testRunHook replaces runOne in tests (nil in production).
@@ -239,7 +245,8 @@ func Run(o Options) (Report, error) {
 	done := r.record("plant-control", rep.Gen+"/"+rep.Lib)
 	var outcome, detail string
 	if r.o.Mode == ModeSeeds {
-		class, _ := r.seedsRun(wd, name, r.packagesArg(), "", 15*time.Minute)
+		var class string
+		class, r.controlLog = r.seedsRun(wd, name, r.packagesArg(), "", 15*time.Minute)
 		outcome, detail = seedsOutcome(class)
 		if class == classFail {
 			outcome = KilledBySeeds
