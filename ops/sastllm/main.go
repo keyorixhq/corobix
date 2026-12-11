@@ -15,7 +15,7 @@ import (
 )
 
 const usage = `usage: sastllm run --candidates FILE --module DIR --out NEWDIR --model-cmd PROG [--model-arg A]...
-              --model-name N --model-version V --temperature T [--window 40] [--timeout 120s]
+              --model-name N --model-version V --temperature T [--window 40] [--passes N] [--timeout 120s]
               [--max-reply 65536] [--price-in P] [--price-out P] [--json]
        sastllm eval --candidates FILE [--candidates FILE]... --defects DIR [--window 0] [--json]
 `
@@ -60,13 +60,14 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	fs.Float64Var(&m.PriceIn, "price-in", 0, "price per million input tokens")
 	fs.Float64Var(&m.PriceOut, "price-out", 0, "price per million output tokens")
 	window := fs.Int("window", 40, "source lines each side of the finding")
+	passes := fs.Int("passes", 1, "independent model calls per finding; a drop needs all of them to drop, any keep keeps, otherwise unsure")
 	asJSON := fs.Bool("json", false, "summary as JSON")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	m.Args = margs
 	if fs.NArg() != 0 || *cand == "" || *module == "" || *out == "" || m.Cmd == "" ||
-		m.Name == "" || m.Version == "" || m.Temperature == "" || *window < 0 || m.Timeout <= 0 || m.MaxReply <= 0 {
+		m.Name == "" || m.Version == "" || m.Temperature == "" || *window < 0 || *passes < 1 || *passes > 9 || m.Timeout <= 0 || m.MaxReply <= 0 {
 		fmt.Fprint(stderr, usage)
 		return 2
 	}
@@ -75,7 +76,7 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "sastllm run:", err)
 		return 1
 	}
-	s, err := Process(cs, Options{Module: *module, Window: *window, Model: m}, *out)
+	s, err := Process(cs, Options{Module: *module, Window: *window, Model: m, Passes: *passes}, *out)
 	if err != nil {
 		fmt.Fprintln(stderr, "sastllm run:", err)
 		return 1
@@ -85,6 +86,9 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	} else {
 		fmt.Fprintf(stdout, "reviewed %d: keep %d, drop %d, unsure %d (of which reply rejected or no context: %d); tokens in %d out %d, cost %.4f\n",
 			s.Total, s.Keep, s.Drop, s.Unsure, s.Rejected, s.TokensIn, s.TokensOut, s.Cost)
+		if *passes > 1 {
+			fmt.Fprintf(stdout, "passes %d: %d findings with differing verdicts\n", *passes, s.Disagree)
+		}
 	}
 	return 0
 }

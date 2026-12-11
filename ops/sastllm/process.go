@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const maxCandidatesBytes = 64 << 20
@@ -32,15 +33,10 @@ func ReadCandidates(path string) ([]Cand, error) {
 	return cs, nil
 }
 
-// Audit is the record kept per finding.
-type Audit struct {
-	Index       int     `json:"index"`
-	Signature   string  `json:"signature"`
-	Prompt      string  `json:"prompt,omitempty"`
-	PromptSHA   string  `json:"prompt_sha256,omitempty"`
+// AuditPass is one model call of a finding when --passes is greater than 1.
+type AuditPass struct {
 	Reply       string  `json:"reply"`
 	ReplySHA    string  `json:"reply_sha256,omitempty"`
-	Model       *Model  `json:"model"`
 	TokensIn    int     `json:"tokens_in"`
 	TokensOut   int     `json:"tokens_out"`
 	TokensKnown bool    `json:"tokens_known"`
@@ -50,18 +46,80 @@ type Audit struct {
 	Rejected    string  `json:"rejected,omitempty"`
 }
 
-// Summary of one run.
+// Audit is the record kept per finding. With one pass the reply fields are
+// that pass; with several, Passes holds every call and TokensIn/TokensOut/
+// Cost/WallMS are the sums.
+type Audit struct {
+	Index       int         `json:"index"`
+	Signature   string      `json:"signature"`
+	Prompt      string      `json:"prompt,omitempty"`
+	PromptSHA   string      `json:"prompt_sha256,omitempty"`
+	Reply       string      `json:"reply"`
+	ReplySHA    string      `json:"reply_sha256,omitempty"`
+	Model       *Model      `json:"model"`
+	TokensIn    int         `json:"tokens_in"`
+	TokensOut   int         `json:"tokens_out"`
+	TokensKnown bool        `json:"tokens_known"`
+	Cost        float64     `json:"cost"`
+	WallMS      int64       `json:"wall_ms"`
+	Verdict     string      `json:"verdict"`
+	Rejected    string      `json:"rejected,omitempty"`
+	Passes      []AuditPass `json:"passes,omitempty"`
+}
+
+// Summary of one run. Disagree counts findings whose passes did not all give
+// the same verdict (always 0 with one pass).
 type Summary struct {
 	Total, Keep, Drop, Unsure, Rejected int
+	Disagree                            int
 	Cost                                float64
 	TokensIn, TokensOut                 int
 }
 
-// Options of Process.
+// Options of Process. Passes is the number of independent model calls per
+// finding (0 or 1: one).
 type Options struct {
 	Module string
 	Window int
 	Model  *Model
+	Passes int
+}
+
+// pass is the outcome of one model call.
+type pass struct {
+	verdict, reason, rejected string
+	path                      []Step
+}
+
+// combine applies the consensus rule to the passes of one finding: a drop
+// needs every pass to be a valid drop; otherwise a keep from any pass keeps
+// the finding; otherwise it is unsure. With one pass it is that pass.
+func combine(ps []pass) (verdict, reason, rejected string, path []Step) {
+	if len(ps) == 1 {
+		return ps[0].verdict, ps[0].reason, ps[0].rejected, ps[0].path
+	}
+	allDrop := true
+	for _, p := range ps {
+		if p.verdict != Drop || p.rejected != "" {
+			allDrop = false
+		}
+	}
+	if allDrop {
+		return Drop, ps[0].reason, "", ps[0].path
+	}
+	for _, p := range ps {
+		if p.verdict == Keep && p.rejected == "" {
+			return Keep, p.reason, "", p.path
+		}
+	}
+	names := make([]string, len(ps))
+	for i, p := range ps {
+		names[i] = p.verdict
+		if p.rejected != "" && rejected == "" {
+			rejected = p.rejected
+		}
+	}
+	return Unsure, "passes: " + strings.Join(names, ", "), rejected, nil
 }
 
 // Process reviews every candidate and writes a new directory `out`:
@@ -69,6 +127,10 @@ type Options struct {
 // audit/NNNN.json and summary.json. The input file is only read.
 func Process(cs []Cand, o Options, out string) (Summary, error) {
 	var s Summary
+	n := o.Passes
+	if n < 1 {
+		n = 1
+	}
 	if err := os.Mkdir(out, 0o700); err != nil {
 		return s, fmt.Errorf("output directory must be new: %v", err)
 	}
@@ -90,21 +152,44 @@ func Process(cs []Cand, o Options, out string) (Summary, error) {
 		} else {
 			a.Prompt = pk.Prompt()
 			a.PromptSHA = sum([]byte(a.Prompt))
-			call := o.Model.Run(a.Prompt)
-			a.Reply, a.ReplySHA = clipUTF8(call.Reply), sum(call.Reply)
-			a.TokensIn, a.TokensOut, a.TokensKnown = call.TokensIn, call.TokensOut, call.HaveUsage
-			a.Cost, a.WallMS = o.Model.Cost(call), call.Wall.Milliseconds()
-			s.Cost += a.Cost
-			s.TokensIn += call.TokensIn
-			s.TokensOut += call.TokensOut
-			if call.Err != nil {
-				c.Verdict, c.Rejected = Unsure, call.Err.Error()
-			} else if v, r, p, err := ParseReply(call.Reply, o.Module); err != nil {
-				c.Verdict, c.Rejected = Unsure, "reply rejected: "+err.Error()
-			} else {
-				c.Verdict, c.Reason, c.DataPath = v, r, p
+			var ps []pass
+			for k := 0; k < n; k++ {
+				call := o.Model.Run(a.Prompt)
+				ap := AuditPass{Reply: clipUTF8(call.Reply), ReplySHA: sum(call.Reply), TokensIn: call.TokensIn,
+					TokensOut: call.TokensOut, TokensKnown: call.HaveUsage, Cost: o.Model.Cost(call), WallMS: call.Wall.Milliseconds()}
+				s.Cost += ap.Cost
+				s.TokensIn += call.TokensIn
+				s.TokensOut += call.TokensOut
+				var p pass
+				if call.Err != nil {
+					p.verdict, p.rejected = Unsure, call.Err.Error()
+				} else if v, r, dp, err := ParseReply(call.Reply, o.Module); err != nil {
+					p.verdict, p.rejected = Unsure, "reply rejected: "+err.Error()
+				} else {
+					p.verdict, p.reason, p.path = v, r, dp
+				}
+				ap.Verdict, ap.Rejected = p.verdict, p.rejected
+				ps = append(ps, p)
+				if n == 1 {
+					a.Reply, a.ReplySHA = ap.Reply, ap.ReplySHA
+					a.TokensIn, a.TokensOut, a.TokensKnown, a.Cost, a.WallMS = ap.TokensIn, ap.TokensOut, ap.TokensKnown, ap.Cost, ap.WallMS
+				} else {
+					a.Passes = append(a.Passes, ap)
+					a.TokensIn += ap.TokensIn
+					a.TokensOut += ap.TokensOut
+					a.TokensKnown = a.TokensKnown || ap.TokensKnown
+					a.Cost += ap.Cost
+					a.WallMS += ap.WallMS
+				}
 			}
+			c.Verdict, c.Reason, c.Rejected, c.DataPath = combine(ps)
 			a.Rejected = c.Rejected
+			for _, p := range ps[1:] {
+				if p.verdict != ps[0].verdict {
+					s.Disagree++
+					break
+				}
+			}
 		}
 		a.Verdict = c.Verdict
 		s.Total++
