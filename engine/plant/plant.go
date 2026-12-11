@@ -24,7 +24,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
@@ -48,7 +47,12 @@ type Options struct {
 	Gen      string        // label of the gen column ("" = base name of Harness)
 	Out      string        // result directory; must not exist
 	FuzzTime time.Duration // per fuzz function; 0 runs the seeds only
-	Progress io.Writer     // one line per finished run (nil = none)
+	// CarryCache keeps one Go cache (the caller's GOCACHE, fuzz corpus
+	// included) for all runs: what one defect's fuzzing stored can then change
+	// the next defect's outcome, so results depend on the order. Off by
+	// default: every run starts from an empty fuzz cache.
+	CarryCache bool
+	Progress   io.Writer // one line per finished run (nil = none)
 	// Telemetry gets a start and end event and a result per run (nil = none).
 	Telemetry *telemetry.Writer
 }
@@ -58,6 +62,11 @@ type Result struct {
 	Defect  Defect
 	Outcome string
 	Detail  string
+	// Rerun is set when the first run ended in harness-error and the run was
+	// repeated once; Outcome and Detail are then those of the second run and
+	// First is the outcome of the first.
+	Rerun bool
+	First string
 }
 
 // Report is what a run found.
@@ -99,7 +108,13 @@ type runner struct {
 	lib      string
 	patches  string
 	packages []string // names of the aiharness* directories
+	goCache  string   // GOCACHE of the harness runs
+	modCache string   // GOMODCACHE of the harness runs
+	home     string   // HOME of the harness runs: an empty temp dir
 }
+
+// testRunHook replaces runOne in tests (nil in production).
+var testRunHook func(r *runner, wd, name string) (string, string)
 
 // Run runs the control and then every defect of the library. An error means the
 // run could not be carried out; what the harness did is in the Report.
@@ -182,7 +197,10 @@ func Run(o Options) (Report, error) {
 		return rep, err
 	}
 
-	results, err := newTSV(filepath.Join(r.o.Out, "results.tsv"), "defect", "gen", "lib", "outcome", "detail")
+	if err := r.setupEnv(); err != nil {
+		return rep, err
+	}
+	results, err := newTSV(filepath.Join(r.o.Out, "results.tsv"), "defect", "gen", "lib", "outcome", "detail", "rerun", "first")
 	if err != nil {
 		return rep, err
 	}
@@ -200,7 +218,7 @@ func Run(o Options) (Report, error) {
 		return rep, err
 	}
 	done := r.record("plant-control", rep.Gen+"/"+rep.Lib)
-	outcome, detail := r.runOne(wd, name)
+	outcome, detail := r.run(wd, name)
 	rep.ControlResult, rep.ControlDetail = ControlOK, detail
 	if outcome != Survived {
 		rep.ControlResult = "control-FAIL(" + outcome + ")"
@@ -221,13 +239,28 @@ func Run(o Options) (Report, error) {
 			return rep, err
 		}
 		done := r.record("plant-defect", d.ID)
-		outcome, detail := HarnessError, "patch does not apply"
+		res := Result{Defect: d, Outcome: HarnessError, Detail: "patch does not apply"}
 		if r.applyPatch(wd, name, d.ID) {
-			outcome, detail = r.runOne(wd, name)
+			res.Outcome, res.Detail = r.run(wd, name)
+			if res.Outcome == HarnessError {
+				// Rerun once, on a fresh copy; only this outcome is repeated.
+				res.First, res.Rerun = HarnessError, true
+				wd, err = r.prepare(name)
+				if err != nil {
+					return rep, err
+				}
+				if r.applyPatch(wd, name, d.ID) {
+					res.Outcome, res.Detail = r.run(wd, name)
+				}
+			}
 		}
-		done(outcome)
-		rep.Results = append(rep.Results, Result{d, outcome, detail})
-		if err := r.line(results, d.ID, rep.Gen, rep.Lib, outcome, detail); err != nil {
+		done(res.Outcome)
+		rep.Results = append(rep.Results, res)
+		rerun, first := "-", "-"
+		if res.Rerun {
+			rerun, first = "rerun", res.First
+		}
+		if err := r.line(results, d.ID, rep.Gen, rep.Lib, res.Outcome, res.Detail, rerun, first); err != nil {
 			return rep, err
 		}
 	}
@@ -271,6 +304,9 @@ func newTSV(path string, header ...string) (*os.File, error) {
 // packages at its root, so they can import it by its module path.
 func (r *runner) prepare(name string) (string, error) {
 	wd := filepath.Join(r.o.Out, "w", name)
+	if err := os.RemoveAll(wd); err != nil { // a rerun starts from a fresh copy
+		return "", err
+	}
 	if err := copyTree(r.lib, wd, true); err != nil {
 		return "", fmt.Errorf("copying the library: %w", err)
 	}
@@ -319,7 +355,7 @@ func (r *runner) goRun(wd, logName string, limit time.Duration, args ...string) 
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir, cmd.Env = wd, goEnv(wd)
+	cmd.Dir, cmd.Env = wd, r.goEnv(wd)
 	cmd.Stdout, cmd.Stderr = f, f
 	runErr := cmd.Run()
 	if ctx.Err() != nil {
@@ -332,16 +368,86 @@ func (r *runner) goRun(wd, logName string, limit time.Duration, args ...string) 
 	return string(out), runErr
 }
 
-func goEnv(wd string) []string {
-	return append(harness.GoEnv(), "GOWORK=off", "GOPROXY=off", "PWD="+wd)
+// setupEnv fixes the Go caches and HOME of the harness runs. The harness is
+// untrusted code: it gets an allow-listed environment (see goEnv), a HOME that
+// is an empty directory under --out, and by default a private GOCACHE.
+func (r *runner) setupEnv() error {
+	r.home = filepath.Join(r.o.Out, "home")
+	if err := os.MkdirAll(r.home, 0o700); err != nil {
+		return err
+	}
+	r.goCache = filepath.Join(r.o.Out, "gocache")
+	if r.o.CarryCache {
+		r.goCache = callerGo("GOCACHE")
+	}
+	if err := os.MkdirAll(r.goCache, 0o700); err != nil {
+		return err
+	}
+	r.modCache = callerGo("GOMODCACHE")
+	return nil
+}
+
+// callerGo returns a Go setting as the caller sees it (environment, then the
+// go env file). It is read here because HOME is replaced for the harness.
+func callerGo(name string) string {
+	if v := os.Getenv(name); v != "" {
+		return v
+	}
+	out, err := exec.Command("go", "env", name).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// cleanFuzzCache gives a run an empty fuzz cache (it is a subdirectory of the
+// private GOCACHE) unless the caller asked to carry it over.
+func (r *runner) cleanFuzzCache() {
+	if !r.o.CarryCache {
+		_ = os.RemoveAll(filepath.Join(r.goCache, "fuzz"))
+	}
+}
+
+// run is one run of the harness against wd, from a clean fuzz cache.
+func (r *runner) run(wd, name string) (string, string) {
+	r.cleanFuzzCache()
+	if testRunHook != nil {
+		return testRunHook(r, wd, name)
+	}
+	return r.runOne(wd, name)
+}
+
+// goEnv is the whole environment of a harness subprocess: an allow-list. Tokens,
+// proxy credentials and SSH_AUTH_SOCK of the caller never reach it.
+func (r *runner) goEnv(wd string) []string {
+	env := []string{
+		"PATH=" + os.Getenv("PATH"),
+		"HOME=" + r.home,
+		"GOCACHE=" + r.goCache,
+		"GOFLAGS=-p=2",
+		"GOTOOLCHAIN=local",
+		"GOMAXPROCS=2",
+		"GOWORK=off",
+		"GOPROXY=off",
+		"PWD=" + wd,
+	}
+	if r.modCache != "" {
+		env = append(env, "GOMODCACHE="+r.modCache)
+	}
+	for _, k := range []string{"LANG", "TMPDIR"} {
+		if v := os.Getenv(k); v != "" {
+			env = append(env, k+"="+v)
+		}
+	}
+	return env
 }
 
 // goLines runs a go query and returns the lines of its standard output.
-func goLines(wd string, args ...string) ([]string, error) {
+func (r *runner) goLines(wd string, args ...string) ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir, cmd.Env = wd, goEnv(wd)
+	cmd.Dir, cmd.Env = wd, r.goEnv(wd)
 	cmd.WaitDelay = 10 * time.Second
 	out, err := cmd.Output()
 	return strings.Fields(string(out)), err
@@ -349,7 +455,12 @@ func goLines(wd string, args ...string) ([]string, error) {
 
 var (
 	testFailed = regexp.MustCompile(`(?m)--- FAIL|^FAIL\s`)
-	notRun     = regexp.MustCompile(`\[build failed\]|\[setup failed\]|cannot find package|undefined:`)
+	// notRun matches what the go tool itself prints when nothing ran: the
+	// summary line of a package that did not build or set up, or a missing
+	// package, always at the start of a line. Compiler text such as
+	// "undefined: x" is not looked at: a failing test's message is indented
+	// and may say anything, and a real build failure has the summary line.
+	notRun     = regexp.MustCompile(`(?m)^FAIL\s+\S+\s+\[(build|setup) failed\]|^(\S+:\d+(:\d+)?: )?cannot find package`)
 	fuzzFailed = regexp.MustCompile(`Failing input written|--- FAIL: Fuzz`)
 	fuzzName   = regexp.MustCompile(`^Fuzz[\p{L}\p{N}_]{0,100}$`)
 )
@@ -378,14 +489,14 @@ func (r *runner) runOne(wd, name string) (outcome, detail string) {
 		}
 		return seedOutcome(log)
 	}
-	paths, err := goLines(wd, append([]string{"list", "-f", "{{.ImportPath}}"}, pkgs...)...)
+	paths, err := r.goLines(wd, append([]string{"list", "-f", "{{.ImportPath}}"}, pkgs...)...)
 	if err != nil {
 		return HarnessError, "go list failed"
 	}
 	ran := 0
 	for _, pk := range paths {
 		base := pk[strings.LastIndex(pk, "/")+1:]
-		names, err := goLines(wd, "test", "-list", "^Fuzz", pk)
+		names, err := r.goLines(wd, "test", "-list", "^Fuzz", pk)
 		if err != nil {
 			return HarnessError, "listing fuzz functions failed"
 		}
