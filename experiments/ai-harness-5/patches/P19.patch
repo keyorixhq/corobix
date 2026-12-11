@@ -1,0 +1,10 @@
+--- a/marshaler.go
++++ b/marshaler.go
+@@ -224,7 +224,6 @@
+ 	e.Encoder = enc
+ 	e.marshalerOn = enc.marshalerInterface
+ 	e.buf = e.buf[:0]
+-	e.keyStack = e.keyStack[:0]
+ 	e.lastWasHeader = false
+ 
+ 	err := e.encodeRoot(v)

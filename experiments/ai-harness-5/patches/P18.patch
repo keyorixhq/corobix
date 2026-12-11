@@ -1,0 +1,10 @@
+--- a/marshaler.go
++++ b/marshaler.go
+@@ -715,7 +715,6 @@
+ 			if err != nil {
+ 				return err
+ 			}
+-			e.keyStack = e.keyStack[:len(e.keyStack)-1]
+ 			continue
+ 		}
+ 

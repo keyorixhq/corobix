@@ -1,0 +1,12 @@
+--- a/decrypt.go
++++ b/decrypt.go
+@@ -79,8 +79,7 @@
+ 		!alg.Equal(OIDEncryptionAlgorithmDESEDE3CBC) &&
+ 		!alg.Equal(OIDEncryptionAlgorithmAES256CBC) &&
+ 		!alg.Equal(OIDEncryptionAlgorithmAES128CBC) &&
+-		!alg.Equal(OIDEncryptionAlgorithmAES128GCM) &&
+-		!alg.Equal(OIDEncryptionAlgorithmAES256GCM) {
++		!alg.Equal(OIDEncryptionAlgorithmAES128GCM) {
+ 		fmt.Printf("Unsupported Content Encryption Algorithm: %s\n", alg)
+ 		return nil, ErrUnsupportedAlgorithm
+ 	}

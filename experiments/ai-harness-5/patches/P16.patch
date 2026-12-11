@@ -1,0 +1,11 @@
+--- a/validator.go
++++ b/validator.go
+@@ -116,7 +116,7 @@
+ 	// We always need to check not-before, but usage of the claim itself is
+ 	// OPTIONAL by default. requireNbf overrides this behavior and makes
+ 	// the nbf claim mandatory.
+-	if err = v.verifyNotBefore(claims, now, v.requireNbf); err != nil {
++	if err = v.verifyNotBefore(claims, now, v.requireExp); err != nil {
+ 		errs = append(errs, err)
+ 	}
+ 

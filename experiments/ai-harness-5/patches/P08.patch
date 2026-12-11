@@ -1,0 +1,11 @@
+--- a/verify.go
++++ b/verify.go
+@@ -137,7 +137,7 @@
+ 		err = unmarshalAttribute(signer.AuthenticatedAttributes, OIDAttributeSigningTime, &signingTime)
+ 		if err == nil {
+ 			// signing time found, performing validity check
+-			if signingTime.After(ee.NotAfter) || signingTime.Before(ee.NotBefore) {
++			if signingTime.After(ee.NotAfter) {
+ 				return fmt.Errorf("pkcs7: signing time %q is outside of certificate validity %q to %q",
+ 					signingTime.Format(time.RFC3339),
+ 					ee.NotBefore.Format(time.RFC3339),
