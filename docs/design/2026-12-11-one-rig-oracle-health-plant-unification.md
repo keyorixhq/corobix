@@ -1,0 +1,65 @@
+# One rig for all fuzz projects: plan, and the design for unifying oracle-health and `plant`
+
+Status: proposal, 2026-12-11. Nothing here is built except where marked. Decision owner: Andrei.
+
+## Goal
+
+Maintain one fuzz rig for every project (keyorix, dashdiag, libraries) instead of two overlapping ones. The `Fuzz*` functions and their oracles stay with the code they test. What becomes shared is the rig around them: run record and telemetry, finding records, target description, and the check that an oracle can still see a defect.
+
+## Steps
+
+| Step | What | Risk |
+|---|---|---|
+| 1 | Shared data schema: run record and telemetry (`manifest`, `host.jsonl`, `events.jsonl`, `results.jsonl`) in `engine/telemetry`, and a thin bash writer for keyorix `fuzz-runner.sh` and oracle-health (ENG-TELEM-2) | low |
+| 2 | `crbx-fz` reads the target description keyorix already has (`fuzz.conf` `[target:<id>]`) as a `target.yaml` (ENG-RIG-2); nothing in keyorix is rewritten | low |
+| 3 | One check for "can the oracle still see a defect": this document | medium, needs a parity gate |
+| 4 | `fuzz-runner.sh` becomes a thin wrapper over `crbx-fz run` | high; decided only on data from steps 1 to 3 |
+
+## Step 3: the two mechanisms today
+
+Both answer one question: if this known-bad variant of the code exists, does the harness fail?
+
+| | keyorix oracle-health (bash, `scripts/fuzzing/oracle-health/`) | corobix `crbx-fz plant` (Go, `engine/plant`) | corobix `crbx-fz health` (Go) |
+|---|---|---|---|
+| Defect source | hand-written patch per entry (`entries.d/ID.conf` + `ID.patch`), 1341 files today | hand-written patch per defect (`defects.tsv` + `patches/ID.patch`) | generated: comparison/condition operators through `go test -overlay` |
+| Control | harness on the clean tree must pass | harness on the clean library must pass (`control-ok`) | control run on the unchanged code |
+| Run mode | seed corpus replay only, deterministic, no fuzzing time (`HEAVY` entries for the nightly host) | seeds, then fuzz for `--fuzztime` | fuzz for `--time` per copy |
+| Failure check | the FAIL must carry the entry's marker text; a marker that the green control already prints is `WRONG-MARKER` | any failure counts (killed-by-seeds / killed-by-fuzz); `harness-error` says nothing | any failure counts |
+| Other outcomes | `SKIP` (no Postgres, no superuser), `KNOWN-BLIND`, `--strict` | `survived`, `harness-error` | survivors with `reach` |
+| Isolation | throwaway tree copy | copy + `--isolated` | overlay |
+
+## Proposed unified model
+
+A defect record, whatever its source (hand patch or generated):
+
+`id, target, lib|pkg, patch, difficulty, mode (seeds|fuzz), marker (optional), heavy (bool), requires (optional: postgres, ...), family`
+
+One outcome vocabulary for every checker: `killed-by-seeds`, `killed-by-fuzz`, `survived`, `harness-error`, `control-failed`, `wrong-marker`, `skip`, `known-blind`. One result row, written in the shared `results.jsonl` (step 1).
+
+Engine changes, in order:
+
+1. `plant` learns the oracle-health semantics it lacks: `--mode seeds` (replay only), `marker` check with the `WRONG-MARKER` rule, `skip` and `heavy`. No behaviour change for existing runs.
+2. A read-only adapter loads keyorix `entries.d` (`.conf` + `.patch`) into defect records. It never writes to keyorix.
+3. **Parity gate before anything is replaced:** run `oracle-health.sh` and `crbx-fz plant --mode seeds` on the same entries and compare outcomes row by row. Every difference is classified (bug in the engine, bug in the script, or documented difference). Replacement is considered only when the gate is clean on all non-heavy entries, and the nightly keeps the bash script until the heavy entries have also been compared once.
+4. Only then: oracle-health.sh calls the engine; the bash file stays as a fallback for one release.
+
+`health` stays a separate command (generated defects, different question: how many generated variants are caught). Its outcome words and result rows move to the same vocabulary.
+
+## Non-goals
+
+- Rewriting the 1341 entries or the patches.
+- Merging `health`-style generated defects with hand-written ones.
+- Replacing the bash runner (step 4) before steps 1 to 3 have run in production.
+- Changing what a keyorix PR must pass today.
+
+## Risks
+
+- The script has behaviour that is easy to miss in a port: replay generators, entry `DESC`/`PKG`/`TIMEOUT`, `check-patches.sh`, per-dashdiag entries (`dashdiag.d`), `--root` for other Go repos. The parity gate exists to find these.
+- Two implementations of the result writer (Go, bash) can drift: one shared test vector (same events through both writers, same lines).
+- Plant runs execute harness code: engine mode `--isolated` stays mandatory; the keyorix adapter runs inside the same isolation as today.
+
+## Open questions for Andrei
+
+1. Is `fuzz.conf` the long-term target description, or should keyorix move to `target.yaml` at some point?
+2. Do dashdiag's `dashdiag.d` entries join the same registry model now, or after keyorix?
+3. Is the first parity run allowed on pve01 (needs `GATE=ALLOW`), or only on a rented server?
