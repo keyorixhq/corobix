@@ -26,6 +26,9 @@
 //	crbx-fz targets --conf PATH [--budget PATH] [--json]
 //	    list the [target:<id>] sections of a fuzz.conf; read only, nothing in
 //	    the file is run; unknown keys are warnings; exit 2 on a malformed section
+//	crbx-fz entries --dir DIR [--json]
+//	    count and list keyorix oracle-health entries; read only, nothing an entry
+//	    names is run; exit 2 with every broken entry
 //	crbx-fz check [--seeds] [--json] [DIR]
 //	    hand-written harnesses: every FuzzXxx needs a positive control in its
 //	    package; exit 1 if one is missing
@@ -90,6 +93,10 @@ usage:
   crbx-fz targets --conf PATH [--budget PATH] [--json]
                     list the [target:<id>] sections of a fuzz.conf (id, pkg, func, run, timeout, tags); the file is
                     only read, nothing in it is run; unknown keys are warnings; exit 2 on a malformed section
+  crbx-fz entries --dir DIR [--json]
+                    count and list keyorix oracle-health entries (entries.d: ID.conf and patches) by kind, needs,
+                    heavy and known-blind; the files are only read, nothing in them is run; exit 2 with every
+                    broken entry, and then nothing is listed
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
@@ -147,6 +154,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdExportFeatures(args[1:], stdout, stderr)
 	case "targets":
 		return cmdTargets(args[1:], stdout, stderr)
+	case "entries":
+		return cmdEntries(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":
