@@ -1,0 +1,6 @@
+{"summary":"seen 3 of 5","window":0,"results":[
+{"id":"D1","verdict":"SEEN","hits":[{"tool":"gosec","rule":"G104","file":"a.go","line":10}]},
+{"id":"D2","verdict":"SEEN","hits":[{"tool":"semgrep","rule":"r1","file":"a.go","line":30}]},
+{"id":"D3","verdict":"SEEN","hits":[{"tool":"gosec","rule":"G401","file":"b.go","line":5}]},
+{"id":"D4","verdict":"NOT-SEEN"},
+{"id":"D5","verdict":"NOT-SEEN"}]}

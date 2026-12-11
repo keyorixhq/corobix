@@ -1,0 +1,7 @@
+{"Window":0,"TP":{"Keep":1,"Drop":1,"Unsure":1,"NoVerdict":0},"Unlabelled":{"Keep":4,"Drop":9,"Unsure":0,"NoVerdict":0},"Total":{"Keep":5,"Drop":10,"Unsure":1,"NoVerdict":0},
+"Defects":[
+{"id":"D1","findings":{"Keep":1,"Drop":0,"Unsure":0,"NoVerdict":0},"lost":false},
+{"id":"D2","findings":{"Keep":0,"Drop":1,"Unsure":0,"NoVerdict":0},"lost":true},
+{"id":"D3","findings":{"Keep":0,"Drop":0,"Unsure":1,"NoVerdict":0},"lost":false},
+{"id":"D4","findings":{"Keep":0,"Drop":0,"Unsure":0,"NoVerdict":0},"lost":false},
+{"id":"D5","findings":{"Keep":0,"Drop":0,"Unsure":0,"NoVerdict":0},"lost":false}]}

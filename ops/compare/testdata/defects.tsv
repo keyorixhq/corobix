@@ -1,0 +1,6 @@
+id	target	lib	file:line	difficulty	description
+D1	t.A	lib	a.go:10	easy	first
+D2	t.A	lib	a.go:30	medium	second
+D3	t.B	lib	b.go:5	medium	third
+D4	t.B	lib	b.go:50	hard	fourth
+D5	t.C	lib	c.go:7	hard	fifth
