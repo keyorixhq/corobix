@@ -29,13 +29,18 @@ type Outcome struct {
 
 // Report sums up a health run for one target.
 type Report struct {
-	Target   string    `json:"target"`
-	Mutants  int       `json:"mutants"` // changed copies that were run (compiled)
-	Killed   int       `json:"killed"`
-	Survived int       `json:"survived"`
-	NotBuilt int       `json:"not_built"`
-	Unsure   int       `json:"inconclusive"`
-	Results  []Outcome `json:"results"`
+	Target   string `json:"target"`
+	Mutants  int    `json:"mutants"` // changed copies that were run (compiled)
+	Killed   int    `json:"killed"`
+	Survived int    `json:"survived"`
+	NotBuilt int    `json:"not_built"`
+	Unsure   int    `json:"inconclusive"`
+	// Control is the verdict of the harness on the unchanged code, run before any
+	// changed copy: "ok", or why it is not (a harness that fails or does not build
+	// on the original says nothing about changed copies, so none are run).
+	Control string    `json:"control"`
+	Callees bool      `json:"callees,omitempty"` // functions the target calls were changed too
+	Results []Outcome `json:"results"`
 	// Note says what the numbers do not cover. It is always set.
 	Note string `json:"note"`
 }
@@ -48,13 +53,35 @@ func (r Report) KillRate() float64 {
 	return float64(r.Killed) / float64(r.Mutants)
 }
 
+// Options tunes Run.
+type Options struct {
+	// Callees also changes the functions of the same package that the target calls
+	// directly (one level). For a thin wrapper with no condition of its own this is
+	// what gives it any changed copy at all.
+	Callees bool
+	// NoControl skips the run on the unchanged code.
+	NoControl bool
+}
+
+const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. A survivor is either a change that does not alter behaviour (an equivalent mutant) or a place the harness would not notice a real bug: read it before deciding which."
+
 const note = "Only the target function itself is changed, not the code it calls. A survivor is either a change that does not alter behaviour (an equivalent mutant) or a place the harness would not notice a real bug: read it before deciding which."
 
 // Run changes the function of t one small step at a time and fuzzes the target's harness
 // against each changed copy for per. root is the module root the harness was written
 // under. Targets that are not a single function or method are refused.
 func Run(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{})) (Report, error) {
-	rep := Report{Target: t.ID, Note: note}
+	return RunWith(root, t, per, max, logf, Options{})
+}
+
+// RunWith is Run with options. Unless NoControl is set, the harness is first run on the
+// unchanged code; if that does not pass, the report says so in Control and has no changed
+// copies, because a harness that already fails (or does not build) would "catch" every one.
+func RunWith(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{}), opt Options) (Report, error) {
+	rep := Report{Target: t.ID, Note: note, Callees: opt.Callees}
+	if opt.Callees {
+		rep.Note = noteCallees
+	}
 	if t.Pair != nil {
 		return rep, fmt.Errorf("%s is a pair of functions; health changes one function, pick a single-function target", t.ID)
 	}
@@ -69,22 +96,53 @@ func Run(root string, t target.Target, per time.Duration, max int, logf func(str
 	if err != nil {
 		return rep, err
 	}
-	ms, err := Mutants(file, src, t.Name, t.Recv, max)
-	if err != nil {
-		return rep, err
+	var ms []Mutant
+	if opt.Callees {
+		own, err := Mutants(file, src, t.Name, t.Recv, 0)
+		if err != nil {
+			return rep, err
+		}
+		cal, err := CalleeMutants(file, src, t.Name, t.Recv, 0)
+		if err != nil {
+			return rep, err
+		}
+		ms = spread(append(own, cal...), max)
+	} else {
+		ms, err = Mutants(file, src, t.Name, t.Recv, max)
+		if err != nil {
+			return rep, err
+		}
 	}
 	tmp, err := os.MkdirTemp("", "crbxfz-health")
 	if err != nil {
 		return rep, err
 	}
 	defer os.RemoveAll(tmp)
+	if !opt.NoControl && len(ms) > 0 {
+		logf("control: the harness on the unchanged code")
+		rep.Control = control(fzrun.FuzzOneWith(root, t, per, fzrun.Options{NoMinimize: true}))
+		if rep.Control != ControlOK {
+			logf("control failed: %s; no changed copy is run", rep.Control)
+			return rep, nil
+		}
+	} else if opt.NoControl {
+		rep.Control = "skipped"
+	}
 	for i, m := range ms {
+		repl := file
+		if m.File != "" {
+			if r, err := filepath.EvalSymlinks(m.File); err == nil {
+				repl = r
+			} else {
+				repl = m.File
+			}
+		}
 		changed := filepath.Join(tmp, fmt.Sprintf("m%d.go", i))
 		if err := os.WriteFile(changed, m.Source, 0o644); err != nil {
 			return rep, err
 		}
 		ov := filepath.Join(tmp, fmt.Sprintf("overlay%d.json", i))
-		b, _ := json.Marshal(map[string]map[string]string{"Replace": {file: changed}})
+		b, _ := json.Marshal(map[string]map[string]string{"Replace": {repl: changed}})
 		if err := os.WriteFile(ov, b, 0o644); err != nil {
 			return rep, err
 		}
@@ -109,6 +167,22 @@ func Run(root string, t target.Target, per time.Duration, max int, logf func(str
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
 	return rep, nil
+}
+
+// ControlOK is the Control of a harness that passes on the unchanged code.
+const ControlOK = "ok"
+
+// control turns the run on the unchanged code into a Control string.
+func control(o fzrun.Outcome) string {
+	switch {
+	case notBuilt(o.Output):
+		return "not-built: the harness does not build on the unchanged code"
+	case o.Class != "":
+		return "failed: the harness fails on the unchanged code (" + o.Class + ")"
+	case o.Note != "":
+		return "inconclusive: " + o.Note
+	}
+	return ControlOK
 }
 
 // notBuilt reports a go test output of a copy that did not compile or set up.
