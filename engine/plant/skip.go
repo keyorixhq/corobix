@@ -2,10 +2,13 @@ package plant
 
 import "os"
 
-// skipReason says why a defect is not run, or "". The order is that of
-// oracle-health.sh: heavy first, then what the defect requires. The reason
+// skipReason says why a defect is not run, or "". What the engine cannot run is first,
+// then the order of oracle-health.sh: heavy, then what the defect requires. The reason
 // names a variable, never its value.
 func (r *runner) skipReason(d Defect) string {
+	if d.Unsupported != "" {
+		return d.Unsupported
+	}
 	if d.Heavy && !r.o.Heavy {
 		return "heavy entry, pass --heavy"
 	}

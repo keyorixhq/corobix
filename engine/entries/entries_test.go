@@ -82,11 +82,31 @@ func TestDefect(t *testing.T) {
 		ID: "canary-echo-pg", Target: "FuzzHTTPPGRequestEchoCanary", Pkg: "./server/http",
 		Patch: []string{filepath.Join(samples, "echo-identity-quote.patch")}, Mode: "seeds",
 		Marker: "CANARY LEAK", Requires: []string{"postgres-superuser"}, Family: "http-request-echo-canary",
+		Run: "^FuzzHTTPPGRequestEchoCanary$", ModuleDir: ".", Timeout: 600,
 	}
 	if !reflect.DeepEqual(got["canary-echo-pg"], want) {
 		t.Errorf("got  %+v\nwant %+v", got["canary-echo-pg"], want)
 	}
 	if d := got["authzdiff-plants"]; !d.Heavy || d.Requires != nil || d.Patch != nil || d.Mode != "seeds" || d.Difficulty != "" {
+		t.Errorf("%+v", d)
+	}
+	// What the engine does not run is marked, with a fixed word.
+	for _, c := range []struct {
+		e    Entry
+		want string
+	}{
+		{Entry{Kind: KindSelftest, ModuleDir: "."}, "selftest-not-supported"},
+		{Entry{Kind: KindPlant, ModuleDir: ".", ReplayGen: "x.sh"}, "replay-gen-not-supported"},
+		{Entry{Kind: KindPlant, ModuleDir: "../x"}, "module-dir-not-local"},
+		{Entry{Kind: KindPlant, ModuleDir: ".", Pkg: "-race"}, "pkg-not-a-package-path"},
+		{Entry{Kind: KindPlant, ModuleDir: ".", ReplayDir: "../r", Dir: "/e"}, "replay-dir-not-local"},
+		{Entry{Kind: KindPlant, ModuleDir: ".", Pkg: "./p"}, ""},
+	} {
+		if d := c.e.Defect(); d.Unsupported != c.want {
+			t.Errorf("%+v: unsupported %q, want %q", c.e, d.Unsupported, c.want)
+		}
+	}
+	if d := (Entry{Kind: KindPlant, ModuleDir: ".", ReplayDir: "seeds", Dir: "/e"}).Defect(); d.ReplayDir != "/e/seeds" || d.Unsupported != "" {
 		t.Errorf("%+v", d)
 	}
 	if d := (Entry{Needs: NeedsPG}).Defect(); !reflect.DeepEqual(d.Requires, []string{"postgres"}) {
