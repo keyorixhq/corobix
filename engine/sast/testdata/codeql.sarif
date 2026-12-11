@@ -1,0 +1,9 @@
+{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"CodeQL","rules":[{"id":"go/sql-injection","defaultConfiguration":{"level":"warning"}},{"id":"go/path-injection"}]}},
+"results":[
+{"ruleIndex":1,"message":{"text":"path from user input"},
+ "locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/tiny.go","uriBaseId":"%SRCROOT%","index":0},"region":{"startLine":20,"startColumn":3,"endColumn":9}}}],
+ "codeFlows":[{"threadFlows":[{"locations":[{"location":{"message":{"text":"SECRET_SOURCE_BYTES()"}}}]}]}]},
+{"ruleId":"go/sql-injection","message":{"text":"query built from input"},
+ "rule":{"id":"go/sql-injection","index":0},
+ "locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/other.go"},"region":{"startLine":9}}}]}
+]}]}

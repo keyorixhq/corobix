@@ -1,0 +1,17 @@
+--- a/lib/tiny.go
++++ b/lib/tiny.go
+@@ -4,5 +4,7 @@
+ 	a
+ 	b
++	x1
++	x2
+ 	c
+ 	d
+ 	e
+@@ -38,5 +40,5 @@
+ 	p
+ 	q
+-	r
++	r2
+ 	s
+ 	t

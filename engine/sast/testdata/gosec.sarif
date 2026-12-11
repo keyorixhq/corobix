@@ -1,0 +1,7 @@
+{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gosec","rules":[{"id":"G104"},{"id":"G401","defaultConfiguration":{"level":"error"}}]}},
+"results":[
+{"ruleId":"G104","level":"warning","message":{"text":"Errors unhandled."},
+ "locations":[{"physicalLocation":{"artifactLocation":{"uri":"file://{ROOT}/lib/tiny.go"},"region":{"startLine":"12","endLine":"12","snippet":{"text":"SECRET_SOURCE_BYTES()"},"startColumn":"2"}}}]},
+{"ruleId":"G401","message":{"text":"Use of weak\ncryptographic primitive in {ROOT}/lib/tiny.go"},
+ "locations":[{"physicalLocation":{"artifactLocation":{"uri":"{ROOT}/lib/other.go"},"region":{"startLine":"30-32"}}}]}
+]}]}
