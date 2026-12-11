@@ -13,10 +13,16 @@ import (
 
 // Defect is one row of defects.tsv.
 //
-// The optional column marker is text a failing seeds run must print (seeds.go).
+// The optional columns marker (text a failing seeds run must print, seeds.go),
+// heavy (1), requires (comma separated names) and known_blind (free text)
+// carry the oracle-health rules (skip.go).
 type Defect struct {
 	ID, Target, Lib, Difficulty string
 	Marker                      string // " || " separates parts that must all be printed
+
+	Heavy      bool     // skipped unless Options.Heavy
+	Requires   []string // requirement names; each needs an Options.RequireEnv entry whose variable is set
+	KnownBlind string   // non-empty: a known blind spot, the text says which
 }
 
 var safeName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
@@ -46,12 +52,18 @@ func readDefects(path string) ([]Defect, error) {
 		}
 		f := strings.Split(line, "\t")
 		get := func(name string) string {
-			if i := col[name]; i < len(f) {
+			if i, ok := col[name]; ok && i < len(f) {
 				return f[i]
 			}
 			return ""
 		}
-		d := Defect{ID: get("id"), Target: get("target"), Lib: get("lib"), Difficulty: get("difficulty"), Marker: get("marker")}
+		d := Defect{ID: get("id"), Target: get("target"), Lib: get("lib"), Difficulty: get("difficulty"), Marker: get("marker"), KnownBlind: get("known_blind")}
+		d.Heavy = get("heavy") == "1"
+		for _, q := range strings.Split(get("requires"), ",") {
+			if q = strings.TrimSpace(q); q != "" {
+				d.Requires = append(d.Requires, q)
+			}
+		}
 		// The id names the patch file, the logs and the working copy.
 		if !safeName.MatchString(d.ID) {
 			return nil, fmt.Errorf("%s line %d: id %q is not a plain name", path, n+2, d.ID)

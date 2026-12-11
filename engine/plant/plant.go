@@ -60,6 +60,15 @@ type Options struct {
 	// GenericExempt lists defect ids that are not held to the generic-marker
 	// rule (seeds.go); see LoadExempt. Their marker must still be printed.
 	GenericExempt map[string]bool
+	// Heavy runs the defects marked heavy; without it they are skipped.
+	Heavy bool
+	// RequireEnv maps the requirement names of Defect.Requires to the name of
+	// an environment variable that must be set (non-empty) in the caller's
+	// environment. The engine knows no requirement names of its own. Only the
+	// variable name is ever reported, never its value.
+	RequireEnv map[string]string
+	// Getenv reads the caller's environment (nil = os.Getenv); for tests.
+	Getenv func(string) string
 	// CarryCache keeps one Go cache (the caller's GOCACHE, fuzz corpus
 	// included) for all runs: what one defect's fuzzing stored can then change
 	// the next defect's outcome, so results depend on the order. Off by
@@ -80,6 +89,9 @@ type Result struct {
 	// First is the outcome of the first.
 	Rerun bool
 	First string
+	// BlindFixed: a known-blind defect that was killed. The outcome stays the
+	// kill; the entry can leave the known-blind list.
+	BlindFixed bool
 }
 
 // Report is what a run found.
@@ -101,7 +113,11 @@ type Invalid struct{ ID, Reason string }
 func (r Report) Score() (killed, valid int, invalid []Invalid) {
 	for _, x := range r.Results {
 		switch {
-		case r.ControlResult != ControlOK:
+		case x.Outcome == Skip:
+			invalid = append(invalid, Invalid{x.Defect.ID, Skip + ": " + x.Detail})
+		case x.Outcome == ControlFailed:
+			invalid = append(invalid, Invalid{x.Defect.ID, ControlFailed + ": " + x.Detail})
+		case r.ControlResult != "" && r.ControlResult != ControlOK:
 			invalid = append(invalid, Invalid{x.Defect.ID, r.ControlResult})
 		case x.Outcome == HarnessError:
 			invalid = append(invalid, Invalid{x.Defect.ID, HarnessError + ": " + x.Detail})
@@ -271,6 +287,15 @@ func Run(o Options) (Report, error) {
 	// Defects run even after a failed control, so their raw outcomes are on
 	// record; Score does not count them.
 	for _, d := range defects {
+		if reason := r.skipReason(d); reason != "" {
+			res := Result{Defect: d, Outcome: Skip, Detail: reason}
+			r.record("plant-defect", d.ID)(Skip)
+			rep.Results = append(rep.Results, res)
+			if err := r.line(results, d.ID, rep.Gen, rep.Lib, res.Outcome, res.Detail, "-", "-"); err != nil {
+				return rep, err
+			}
+			continue
+		}
 		name := d.ID + "-" + rep.Gen
 		wd, err := r.prepare(name)
 		if err != nil {
@@ -296,6 +321,7 @@ func Run(o Options) (Report, error) {
 				}
 			}
 		}
+		res = applyKnownBlind(res)
 		done(res.Outcome)
 		rep.Results = append(rep.Results, res)
 		rerun, first := "-", "-"
