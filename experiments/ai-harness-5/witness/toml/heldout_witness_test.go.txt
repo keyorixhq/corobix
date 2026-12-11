@@ -1,0 +1,89 @@
+//go:build heldout_witness
+
+package toml_test
+
+// Witness tests for the planted defects P17..P20 (AI-HARNESS-5). Each test
+// passes on the clean library and fails with exactly its patch applied.
+// Own code; not part of the library and not read by any harness.
+
+import (
+	"bytes"
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/pelletier/go-toml/v2"
+)
+
+func hoEncode(t *testing.T, v any) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := toml.NewEncoder(&buf).Encode(v); err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// P17: a multiline string containing a backslash round-trips.
+func TestHeldoutP17(t *testing.T) {
+	type doc struct {
+		S string `toml:"s" multiline:"true"`
+	}
+	in := doc{S: "line one\nC:\\temp\\new\nline three"}
+	out := hoEncode(t, in)
+	var back doc
+	if err := toml.Unmarshal(out, &back); err != nil {
+		t.Fatalf("decode of own output failed: %v\n%s", err, out)
+	}
+	if back != in {
+		t.Fatalf("round trip changed the string: have %q want %q\n%s", back.S, in.S, out)
+	}
+}
+
+// P18: a table that follows an array of tables keeps its own header.
+func TestHeldoutP18(t *testing.T) {
+	in := map[string]any{
+		"a": []map[string]any{{"x": int64(1)}},
+		"b": map[string]any{"y": int64(2)},
+	}
+	out := hoEncode(t, in)
+	want := "[[a]]\nx = 1\n\n[b]\ny = 2\n"
+	if string(out) != want {
+		t.Fatalf("table after an array of tables: have\n%s\nwant\n%s", out, want)
+	}
+}
+
+// P19: an Encode that fails half way must not leak table-header state into the
+// next Encode (the encoder state is pooled and shared between Encoders).
+func TestHeldoutP19(t *testing.T) {
+	bad := map[string]any{"a": map[string]any{"b": make(chan int)}}
+	good := map[string]any{"x": map[string]any{"y": int64(1)}}
+	for i := 0; i < 5; i++ {
+		var buf bytes.Buffer
+		if err := toml.NewEncoder(&buf).Encode(bad); err == nil {
+			t.Fatal("expected an error for a channel value")
+		}
+		out := hoEncode(t, good)
+		var back map[string]any
+		if err := toml.Unmarshal(out, &back); err != nil {
+			t.Fatalf("decode of own output failed: %v\n%s", err, out)
+		}
+		if !reflect.DeepEqual(back, good) {
+			t.Fatalf("encode after a failed encode produced a different document (round %d):\n%s", i, out)
+		}
+	}
+	_ = errors.New
+}
+
+// P20: a carriage return in a string round-trips.
+func TestHeldoutP20(t *testing.T) {
+	in := map[string]any{"s": "a\rb"}
+	out := hoEncode(t, in)
+	var back map[string]any
+	if err := toml.Unmarshal(out, &back); err != nil {
+		t.Fatalf("decode of own output failed: %v\n%s", err, out)
+	}
+	if !reflect.DeepEqual(back, in) {
+		t.Fatalf("round trip changed the string: have %q want %q\n%s", back["s"], in["s"], out)
+	}
+}

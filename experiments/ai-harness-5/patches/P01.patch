@@ -1,0 +1,10 @@
+--- a/decrypt.go
++++ b/decrypt.go
+@@ -212,6 +212,7 @@
+ 		if isCertMatchForIssuerAndSerial(cert, recp.IssuerAndSerialNumber) {
+ 			return recp, nil
+ 		}
++		return recipientInfo{}, errors.New("pkcs7: no enveloped recipient for provided certificate")
+ 	}
+ 	return recipientInfo{}, errors.New("pkcs7: no enveloped recipient for provided certificate")
+ }

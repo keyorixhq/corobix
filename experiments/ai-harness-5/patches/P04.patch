@@ -1,0 +1,11 @@
+--- a/decrypt.go
++++ b/decrypt.go
+@@ -180,7 +180,7 @@
+ 	// Scan the entire final block regardless of the padding length or contents.
+ 	// CBC still requires caller-side authentication to prevent padding oracles.
+ 	padlen := int(data[len(data)-1])
+-	valid := subtle.ConstantTimeLessOrEq(1, padlen) & subtle.ConstantTimeLessOrEq(padlen, blocklen)
++	valid := subtle.ConstantTimeLessOrEq(padlen, blocklen)
+ 	for i := 0; i < blocklen; i++ {
+ 		inPadding := subtle.ConstantTimeLessOrEq(i+1, padlen)
+ 		equal := subtle.ConstantTimeByteEq(data[len(data)-1-i], byte(padlen))

@@ -1,0 +1,11 @@
+--- a/parser.go
++++ b/parser.go
+@@ -242,7 +242,7 @@
+ 
+ 	if p.decodePaddingAllowed {
+ 		if l := len(seg) % 4; l > 0 {
+-			seg += strings.Repeat("=", 4-l)
++			seg += strings.Repeat("=", l)
+ 		}
+ 		encoding = base64.URLEncoding
+ 	}

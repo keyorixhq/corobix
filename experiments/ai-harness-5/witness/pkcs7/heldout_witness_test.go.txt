@@ -1,0 +1,309 @@
+//go:build heldout_witness
+
+package pkcs7
+
+// Witness tests for the planted defects P01..P08 (AI-HARNESS-5). Each test
+// passes on the clean library and fails with exactly its patch applied.
+// Own code; not part of the library and not read by any harness.
+
+import (
+	"bytes"
+	"crypto"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/des"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/asn1"
+	"math/big"
+	"testing"
+	"time"
+)
+
+type hoCert struct {
+	cert *x509.Certificate
+	key  crypto.Signer
+}
+
+func hoCA(t *testing.T) hoCert {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "ho-root"},
+		NotBefore:             now.Add(-5 * 365 * 24 * time.Hour),
+		NotAfter:              now.Add(5 * 365 * 24 * time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hoCert{c, key}
+}
+
+func hoLeaf(t *testing.T, ca hoCert, serial int64, nb, na time.Time, eku []x509.ExtKeyUsage) hoCert {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(serial),
+		Subject:      pkix.Name{CommonName: "ho-leaf"},
+		NotBefore:    nb,
+		NotAfter:     na,
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  eku,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, ca.cert, &key.PublicKey, ca.key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hoCert{c, key}
+}
+
+func hoSign(t *testing.T, content []byte, cfg SignerInfoConfig, signers ...hoCert) *PKCS7 {
+	t.Helper()
+	sd, err := NewSignedData(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sd.SetDigestAlgorithm(OIDDigestAlgorithmSHA256)
+	for _, s := range signers {
+		if err := sd.AddSigner(s.cert, s.key, cfg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	der, err := sd.Finish()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p7, err := Parse(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p7
+}
+
+func hoRSA(t *testing.T, serial int64, cn string) (*x509.Certificate, *rsa.PrivateKey) {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(serial),
+		Subject:      pkix.Name{CommonName: cn},
+		NotBefore:    now.Add(-time.Hour),
+		NotAfter:     now.Add(24 * time.Hour),
+		KeyUsage:     x509.KeyUsageKeyEncipherment,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c, key
+}
+
+func hoWithAlg(t *testing.T, alg int) {
+	t.Helper()
+	old := ContentEncryptionAlgorithm
+	ContentEncryptionAlgorithm = alg
+	t.Cleanup(func() { ContentEncryptionAlgorithm = old })
+}
+
+func hoSigningTime(at time.Time) SignerInfoConfig {
+	return SignerInfoConfig{ExtraSignedAttributes: []Attribute{{Type: OIDAttributeSigningTime, Value: at}}}
+}
+
+// ---- Decrypt ----------------------------------------------------------------
+
+// P01: the recipient is not the first one in the EnvelopedData.
+func TestHeldoutP01(t *testing.T) {
+	hoWithAlg(t, EncryptionAlgorithmAES256CBC)
+	certA, _ := hoRSA(t, 11, "ho-a")
+	certB, keyB := hoRSA(t, 12, "ho-b")
+	msg := []byte("second recipient must be found")
+	der, err := Encrypt(msg, []*x509.Certificate{certA, certB})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p7, err := Parse(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p7.Decrypt(certB, keyB)
+	if err != nil {
+		t.Fatalf("decrypt as second recipient: %v", err)
+	}
+	if !bytes.Equal(got, msg) {
+		t.Fatalf("plaintext mismatch: %q", got)
+	}
+}
+
+// P02: ICVLen in the GCM parameters disagrees with the tag size.
+func TestHeldoutP02(t *testing.T) {
+	hoWithAlg(t, EncryptionAlgorithmAES128GCM)
+	cert, key := hoRSA(t, 21, "ho-gcm")
+	msg := []byte("gcm parameter check")
+	der, err := Encrypt(msg, []*x509.Certificate{cert})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p7, err := Parse(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := p7.Decrypt(cert, key); err != nil || !bytes.Equal(got, msg) {
+		t.Fatalf("baseline decrypt failed: %v", err)
+	}
+	pb := p7.raw.(envelopedData).EncryptedContentInfo.ContentEncryptionAlgorithm.Parameters.Bytes
+	if n := len(pb); n < 3 || pb[n-3] != 0x02 || pb[n-2] != 0x01 || pb[n-1] != 0x10 {
+		t.Fatalf("unexpected GCM parameter encoding: % x", pb)
+	}
+	pb[len(pb)-1] = 0x0c // ICVLen 12, but the tag is 16 bytes
+	if got, err := p7.Decrypt(cert, key); err == nil {
+		t.Fatalf("decrypt accepted ICVLen 12 for a 16-byte tag, returned %d bytes", len(got))
+	}
+}
+
+// P03: AES-256-GCM content.
+func TestHeldoutP03(t *testing.T) {
+	hoWithAlg(t, EncryptionAlgorithmAES256GCM)
+	cert, key := hoRSA(t, 31, "ho-gcm256")
+	msg := []byte("aes-256-gcm round trip")
+	der, err := Encrypt(msg, []*x509.Certificate{cert})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p7, err := Parse(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p7.Decrypt(cert, key)
+	if err != nil {
+		t.Fatalf("decrypt AES-256-GCM: %v", err)
+	}
+	if !bytes.Equal(got, msg) {
+		t.Fatalf("plaintext mismatch: %q", got)
+	}
+}
+
+// P04: CBC plaintext whose last byte (pad length) is 0 is not valid padding.
+func TestHeldoutP04(t *testing.T) {
+	key := []byte("12345678")
+	iv := []byte("abcdefgh")
+	block, err := des.NewCipher(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pt := append(bytes.Repeat([]byte{'A'}, 7), 0x00)
+	ct := make([]byte, len(pt))
+	cipher.NewCBCEncrypter(block, iv).CryptBlocks(ct, pt)
+	eci := encryptedContentInfo{
+		ContentType: OIDData,
+		ContentEncryptionAlgorithm: pkix.AlgorithmIdentifier{
+			Algorithm:  OIDEncryptionAlgorithmDESCBC,
+			Parameters: asn1.RawValue{Bytes: iv},
+		},
+		EncryptedContent: asn1.RawValue{Bytes: ct},
+	}
+	if got, err := eci.decrypt(key); err == nil {
+		t.Fatalf("pad length 0 accepted, plaintext % x", got)
+	}
+	// sanity: the same machinery accepts proper padding
+	good := append(bytes.Repeat([]byte{'A'}, 7), 0x01)
+	cipher.NewCBCEncrypter(block, iv).CryptBlocks(ct, good)
+	eci.EncryptedContent = asn1.RawValue{Bytes: ct}
+	if got, err := eci.decrypt(key); err != nil || string(got) != "AAAAAAA" {
+		t.Fatalf("sanity decrypt failed: %q %v", got, err)
+	}
+	_ = aes.BlockSize
+}
+
+// ---- VerifyWithOpts -----------------------------------------------------------
+
+// P05: signer cert expired now, but valid at the signing time carried in the
+// signed attributes; chain building must use the signing time.
+func TestHeldoutP05(t *testing.T) {
+	ca := hoCA(t)
+	now := time.Now()
+	leaf := hoLeaf(t, ca, 51, now.Add(-400*24*time.Hour), now.Add(-35*24*time.Hour), nil)
+	p7 := hoSign(t, []byte("signed in the past"), hoSigningTime(now.Add(-100*24*time.Hour)), leaf)
+	roots := x509.NewCertPool()
+	roots.AddCert(ca.cert)
+	if err := p7.VerifyWithChain(roots); err != nil {
+		t.Fatalf("signature made while the certificate was valid was rejected: %v", err)
+	}
+}
+
+// P06: signer cert limited to code signing; default key usage must be Any.
+func TestHeldoutP06(t *testing.T) {
+	ca := hoCA(t)
+	now := time.Now()
+	leaf := hoLeaf(t, ca, 61, now.Add(-time.Hour), now.Add(24*time.Hour), []x509.ExtKeyUsage{x509.ExtKeyUsageCodeSigning})
+	p7 := hoSign(t, []byte("code signing cert"), SignerInfoConfig{}, leaf)
+	roots := x509.NewCertPool()
+	roots.AddCert(ca.cert)
+	if err := p7.VerifyWithChain(roots); err != nil {
+		t.Fatalf("code-signing signer rejected under default key usages: %v", err)
+	}
+}
+
+// P07: two signers, the second signature is corrupt.
+func TestHeldoutP07(t *testing.T) {
+	ca := hoCA(t)
+	now := time.Now()
+	a := hoLeaf(t, ca, 71, now.Add(-time.Hour), now.Add(24*time.Hour), nil)
+	b := hoLeaf(t, ca, 72, now.Add(-time.Hour), now.Add(24*time.Hour), nil)
+	p7 := hoSign(t, []byte("two signers"), SignerInfoConfig{}, a, b)
+	if err := p7.Verify(); err != nil {
+		t.Fatalf("baseline with two good signers: %v", err)
+	}
+	if len(p7.Signers) != 2 {
+		t.Fatalf("want 2 signers, have %d", len(p7.Signers))
+	}
+	p7.Signers[1].EncryptedDigest[len(p7.Signers[1].EncryptedDigest)-1] ^= 0xff
+	if err := p7.Verify(); err == nil {
+		t.Fatal("corrupt second signature accepted")
+	}
+}
+
+// P08: signing time earlier than the certificate's NotBefore, CurrentTime set.
+func TestHeldoutP08(t *testing.T) {
+	ca := hoCA(t)
+	now := time.Now()
+	leaf := hoLeaf(t, ca, 81, now.Add(-24*time.Hour), now.Add(24*time.Hour), nil)
+	early := hoSign(t, []byte("signed before the cert existed"), hoSigningTime(now.Add(-72*time.Hour)), leaf)
+	if err := early.VerifyWithChainAtTime(nil, now); err == nil {
+		t.Fatal("signing time before NotBefore accepted")
+	}
+	ok := hoSign(t, []byte("signed inside validity"), hoSigningTime(now.Add(-time.Hour)), leaf)
+	if err := ok.VerifyWithChainAtTime(nil, now); err != nil {
+		t.Fatalf("baseline rejected: %v", err)
+	}
+}
