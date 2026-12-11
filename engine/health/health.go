@@ -15,7 +15,7 @@ import (
 // Verdicts of one changed copy.
 const (
 	Killed       = "killed"       // the harness failed on it
-	Survived     = "survived"     // the harness passed: equivalent change or a blind spot
+	Survived     = "survived"     // the harness passed; Reach says whether its seeds get to the change
 	NotBuilt     = "not-built"    // the changed copy does not compile (a type error): not counted
 	Inconclusive = "inconclusive" // the fuzz worker died and the input could not be reproduced
 )
@@ -25,6 +25,7 @@ type Outcome struct {
 	Mutant
 	Verdict string `json:"verdict"`
 	Class   string `json:"class,omitempty"` // how the harness reported it, when killed
+	Reach   string `json:"reach,omitempty"` // survivors only: reached, not-reached or unknown
 }
 
 // Report sums up a health run for one target.
@@ -41,6 +42,12 @@ type Report struct {
 	Control string    `json:"control"`
 	Callees bool      `json:"callees,omitempty"` // functions the target calls were changed too
 	Results []Outcome `json:"results"`
+	// The survivors split by whether the seeds of the harness execute the changed line.
+	SurvivedReached      int `json:"survived_reached"`
+	SurvivedNotReached   int `json:"survived_not_reached"`
+	SurvivedReachUnknown int `json:"survived_reach_unknown"`
+	// ReachError says why coverage could not be measured at all.
+	ReachError string `json:"reach_error,omitempty"`
 	// Note says what the numbers do not cover. It is always set.
 	Note string `json:"note"`
 }
@@ -63,9 +70,11 @@ type Options struct {
 	NoControl bool
 }
 
-const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. A survivor is either a change that does not alter behaviour (an equivalent mutant) or a place the harness would not notice a real bug: read it before deciding which."
+const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
 
-const note = "Only the target function itself is changed, not the code it calls. A survivor is either a change that does not alter behaviour (an equivalent mutant) or a place the harness would not notice a real bug: read it before deciding which."
+const note = "Only the target function itself is changed, not the code it calls. " + noteReach
+
+const noteReach = "Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of && or ||) or that any value differed."
 
 // Run changes the function of t one small step at a time and fuzzes the target's harness
 // against each changed copy for per. root is the module root the harness was written
@@ -128,6 +137,15 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	} else if opt.NoControl {
 		rep.Control = "skipped"
 	}
+	// Measured before the first changed copy: a caught copy adds to testdata/fuzz.
+	var cov coverage
+	if len(ms) > 0 {
+		logf("coverage: what the seeds of the harness execute")
+		cov = measureReach(root, t, file, tmp)
+		if cov.err != nil {
+			logf("coverage not measured: %v", cov.err)
+		}
+	}
 	for i, m := range ms {
 		repl := file
 		if m.File != "" {
@@ -166,6 +184,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		rep.Results = append(rep.Results, out)
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
+	labelReach(&rep, cov, file)
 	return rep, nil
 }
 
