@@ -29,8 +29,7 @@ type coverage struct {
 
 // measureReach runs the seeds of t on the unchanged code with coverage of the package
 // that holds file. The target file and the callees --callees changes are all in it.
-// It must run before any changed copy: a copy that is caught leaves its failing input
-// in testdata/fuzz, which would then count as a seed.
+// It runs before any changed copy, so the seeds are those the harness came with.
 func measureReach(root string, t target.Target, file, tmp string) coverage {
 	if r, err := filepath.EvalSymlinks(root); err == nil {
 		root = r
