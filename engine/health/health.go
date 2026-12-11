@@ -1,11 +1,15 @@
 package health
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	fzrun "github.com/keyorixhq/corobix/engine/run"
@@ -83,10 +87,21 @@ func Run(root string, t target.Target, per time.Duration, max int, logf func(str
 	return RunWith(root, t, per, max, logf, Options{})
 }
 
+// ErrInterrupted is returned when SIGINT or SIGTERM arrives during a run.
+var ErrInterrupted = errors.New("interrupted; the failing inputs written by changed copies were removed")
+
+// fuzzOne runs one harness. Tests replace it.
+var fuzzOne = fzrun.FuzzOneWith
+
 // RunWith is Run with options. Unless NoControl is set, the harness is first run on the
 // unchanged code; if that does not pass, the report says so in Control and has no changed
 // copies, because a harness that already fails (or does not build) would "catch" every one.
-func RunWith(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{}), opt Options) (Report, error) {
+//
+// The failing input go saves for a caught copy is removed when that copy is finished, so
+// every copy starts from the same seed files. While it runs, SIGINT and SIGTERM do not end
+// the process at once: the current copy is waited for, its files are removed and
+// ErrInterrupted is returned. A second signal ends the process the usual way.
+func RunWith(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{}), opt Options) (_ Report, retErr error) {
 	rep := Report{Target: t.ID, Note: note, Callees: opt.Callees}
 	if opt.Callees {
 		rep.Note = noteCallees
@@ -127,9 +142,15 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		return rep, err
 	}
 	defer os.RemoveAll(tmp)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	context.AfterFunc(ctx, stop) // after the first signal, the next one is not caught
 	if !opt.NoControl && len(ms) > 0 {
 		logf("control: the harness on the unchanged code")
-		rep.Control = control(fzrun.FuzzOneWith(root, t, per, fzrun.Options{NoMinimize: true}))
+		rep.Control = control(fuzzOne(root, t, per, fzrun.Options{NoMinimize: true}))
+		if ctx.Err() != nil {
+			return rep, ErrInterrupted
+		}
 		if rep.Control != ControlOK {
 			logf("control failed: %s; no changed copy is run", rep.Control)
 			return rep, nil
@@ -137,7 +158,17 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	} else if opt.NoControl {
 		rep.Control = "skipped"
 	}
-	// Measured before the first changed copy: a caught copy adds to testdata/fuzz.
+	// Taken after the control, before the first changed copy. The deferred restore covers
+	// every way out of the loop below, a panic included.
+	seeds, err := snapshotCorpus(root, t)
+	if err != nil {
+		return rep, err
+	}
+	defer func() {
+		if err := seeds.restore(); err != nil {
+			retErr = errors.Join(retErr, err)
+		}
+	}()
 	var cov coverage
 	if len(ms) > 0 {
 		logf("coverage: what the seeds of the harness execute")
@@ -147,6 +178,9 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		}
 	}
 	for i, m := range ms {
+		if ctx.Err() != nil {
+			return rep, ErrInterrupted
+		}
 		repl := file
 		if m.File != "" {
 			if r, err := filepath.EvalSymlinks(m.File); err == nil {
@@ -165,7 +199,15 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			return rep, err
 		}
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
-		o := fzrun.FuzzOneWith(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true})
+		o := fuzzOne(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true})
+		// The copy is finished, its replay included, so what it saved can go. A file that
+		// cannot be removed would be a seed of the next copy: stop instead.
+		if err := seeds.restore(); err != nil {
+			return rep, err
+		}
+		if ctx.Err() != nil {
+			return rep, ErrInterrupted
+		}
 		out := Outcome{Mutant: m}
 		switch {
 		case notBuilt(o.Output):
