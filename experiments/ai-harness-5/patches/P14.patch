@@ -1,0 +1,19 @@
+--- a/validator.go
++++ b/validator.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"fmt"
+ 	"slices"
++	"strings"
+ 	"time"
+ )
+ 
+@@ -286,7 +287,7 @@
+ 		return errorIfRequired(required, "iss")
+ 	}
+ 
+-	return errorIfFalse(iss == cmp, ErrTokenInvalidIssuer)
++	return errorIfFalse(strings.EqualFold(iss, cmp), ErrTokenInvalidIssuer)
+ }
+ 
+ // verifySubject compares the sub claim against cmp.

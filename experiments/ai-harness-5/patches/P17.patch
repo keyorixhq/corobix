@@ -1,0 +1,12 @@
+--- a/marshaler.go
++++ b/marshaler.go
+@@ -1657,9 +1657,6 @@
+ 				b = append(b, s[i:j]...)
+ 				i = j
+ 			}
+-		case c == '\\':
+-			b = append(b, '\\', '\\')
+-			i++
+ 		case c == '\n':
+ 			b = append(b, '\n')
+ 			i++

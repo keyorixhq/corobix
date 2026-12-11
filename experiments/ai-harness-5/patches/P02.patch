@@ -1,0 +1,12 @@
+--- a/decrypt.go
++++ b/decrypt.go
+@@ -141,9 +141,6 @@
+ 		if len(params.Nonce) != gcm.NonceSize() {
+ 			return nil, errors.New("pkcs7: encryption algorithm parameters are incorrect")
+ 		}
+-		if params.ICVLen != gcm.Overhead() {
+-			return nil, errors.New("pkcs7: encryption algorithm parameters are incorrect")
+-		}
+ 
+ 		plaintext, err := gcm.Open(nil, params.Nonce, cyphertext, nil)
+ 		if err != nil {

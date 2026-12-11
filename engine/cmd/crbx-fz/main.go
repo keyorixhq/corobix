@@ -20,6 +20,9 @@
 //	    replay kept inputs on the pinned tree and on another version of the module
 //	    and report the inputs on which the two behave differently (leads, not
 //	    findings); offline unless --latest; exit 1 when an input differs
+//	crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
+//	    one row per kept crashing input (sha256, length, class, oracle, target,
+//	    found_at, defect_id), never the bytes; exit 1 if the guard refuses
 //	crbx-fz check [--seeds] [--json] [DIR]
 //	    hand-written harnesses: every FuzzXxx needs a positive control in its
 //	    package; exit 1 if one is missing
@@ -27,6 +30,9 @@
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
 //	    and a planted panic in the target function is seen (red proof)
+//	crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] --isolated
+//	    apply planted defects to copies of a clean library and report how many a
+//	    hand- or AI-written harness kills; runs untrusted code, isolated zone only
 package main
 
 import (
@@ -71,6 +77,9 @@ usage:
                     replay kept inputs on the pinned tree and on another version of the module (--newer: newest in
                     the local module cache, no network; --latest: ask the module proxy, USES THE NETWORK) and list
                     the inputs on which the two behave differently; leads for a person, not findings; exit 1 if any
+  crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
+                    one row per kept crashing input under PATH (sha256, length, class, oracle, target, found_at,
+                    defect_id), never the bytes; nothing is run; exit 1 if the guard refuses the output
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
@@ -90,6 +99,11 @@ usage:
                     shifted, a condition negated), copy by copy, and counts the copies the harness catches;
                     survivors are listed for a person to read; --harness measures a hand-written harness
                     (a package under DIR) instead of the generated one
+  crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] --isolated
+                    does a harness find planted defects? applies each patch of --defects to a copy of the
+                    clean library and runs the harness (tests and seeds, then fuzzing); a harness that fails on
+                    the clean library counts for nothing (exit 1). RUNS UNTRUSTED CODE: isolated zone only
+                    (no secrets, no network); logs may contain crash inputs
   crbx-fz version
 `
 
@@ -113,12 +127,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdConfirm(args[1:], stdout, stderr)
 	case "vdiff":
 		return cmdVdiff(args[1:], stdout, stderr)
+	case "export-features":
+		return cmdExportFeatures(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":
 		return cmdCheck(args[1:], stdout, stderr)
 	case "health":
 		return cmdHealth(args[1:], stdout, stderr)
+	case "plant":
+		return cmdPlant(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0

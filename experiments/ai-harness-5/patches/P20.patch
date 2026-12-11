@@ -1,0 +1,11 @@
+--- a/marshaler.go
++++ b/marshaler.go
+@@ -1613,7 +1613,7 @@
+ 			b = append(b, '\\', 'n')
+ 			i++
+ 		case c == '\r':
+-			b = append(b, '\\', 'r')
++			b = append(b, '\\', 'n')
+ 			i++
+ 		case c == '\t':
+ 			b = append(b, '\\', 't')

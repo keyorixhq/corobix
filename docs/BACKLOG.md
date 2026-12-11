@@ -12,6 +12,9 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 | Item | State | Next step |
 |---|---|---|
+| corobix-private #77 AI-HARNESS-4 stronger oracles for h01, h03, h05, h09, h17 | OPEN draft, branch `ai-harness-4/oracles`, head 8a0e138 (includes the h01 fix); stacked on the branch of #75 | decide draft vs ready; add the phase C result (64/64 on the same mutants, NOT held-out) to the PR text |
+| corobix-private #79 AI-HARNESS-5 held-out planted defects P01-P20 (blind, witness-proven) | OPEN draft, branch `ai-harness-5/planted`, head 8a368f5 | add the held-out result when analysed (see section 2) |
+| corobix-private #80 `health`: control run, no duplicate copies, `--callees` (ENG-4, ENG-6, ENG-1 done) | OPEN draft, branch `engine/health-controls-dedup-callee`, pushed 2026-12-11 | review; not run end to end on a real harness yet (planned on the isolated runner) |
 | keyorix #4522 V5EXT..V5EXT3 (authz model, core suspended-actor guards) | OPEN | review, merge |
 | pve01 local clone `v5ext3` (7 commits never pushed, branch `clean/v5ext3`) | verified 2026-11-20: byte-identical to #4522's current tip on the shared files (`access_review_campaign.go` diff is empty; `ops_v5ext3_test.go`/`actor_active_entrypoints_test.go` differ only cosmetically) | do not push — stale duplicate, no new content vs #4522 |
 | keyorix #4523 V5EXT4 (bulk.rotate, MFA step-up, SCIM) | OPEN, stacked on #4522 | retarget to main after #4522 merges |
@@ -63,6 +66,9 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 | LICENSE-1 lawyer review of the engine license (`engine/LICENSE`, FSL-1.1-ALv2) before the engine is published under it | not started | short review by a lawyer: CLA or DCO plus grant before any outside contribution; consultancies running the engine for clients; code written with an AI tool; trademark "Corobix"; whether the licensor should move from Andrei Beshkov to Keyorix S.L. Questions: `docs/spec/licensing.md` |
 
 ## 2. Running or unreported work (not re-verified unless noted)
+
+- **Held-out run of AI-HARNESS-5 on Scaleway** (started 2026-12-11 11:32 UTC): server `heldout-bench` (POP2-8C-32G, fr-par-1, project keyorix-bench, EUR 0.29/h, id and IP in `~/proj/work/AI-HARNESS-5/scaleway-resources.txt`), results in `/home/bench/run1` on it. Controls: AI-3 toml control FAILS (killed by seeds), so AI-3 toml defects P17-P20 are excluded for AI-3 per the pre-registration; the other five controls ok. To do: copy results to the Mac (storage only, no replay), analyse derived features on pve, judge against the thresholds in `experiments/ai-harness-5/README.md`, then ask the owner "готово, удалять?". **The server and security group are deleted only on his explicit "да".**
+- AI-HARNESS-3/4 measured so far (health on the engine fixed by #76): AI-4 oracles kill 64/64 on the mutants they were written against, 9/64 before; not held-out. h02, h04, h08, h15, h19 are unmeasured (wrappers): see ENG-1 `--callees` check below.
 
 - TRIAGE1 (fuzz-corpus#153/156/157/171/173/175) **launched 2026-11-21 on pve01**, keyorix repo,
   branch `fuzz/triage1-corpus-issues-repro`. Triage-only (repro + classify + write-up, no
@@ -230,12 +236,33 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 | Id | What | Priority | Notes |
 |---|---|---|---|
+| ENG-5 | `crbx-fz health`: classify survivors (equivalent / reachable but unobserved / not reached, using coverage) so the 35 distinct AI-4 survivors need no manual read | should be done | first of the engine items; order below is the working order; brief SESSION-ENG-SURVIVORS-1 (stacked on #80) |
+| ENG-CLEAN | `health` leaves the killing input of each caught changed copy in the harness's `testdata/fuzz`, so later copies and runs see it as a seed (found by ENG-SURVIVORS-1, reproduced 3 of 3): snapshot the directory after the control and delete only new files after each copy; test that the verdict of a copy does not depend on the order | done in draft PR #83 (stacked on #81) | affects the AI-HARNESS-3/4 health numbers (kills could be helped by inputs left by earlier copies): re-measure after the fix |
+| ENG-2 | Planted defects in the engine: apply patches like AI-HARNESS-5 P01-P20 and report the kill rate as one command (today `experiments/ai-harness-5/*.sh`) | done in draft PR #85 (`crbx-fz plant`); leftovers below (ENG-PLANT-2) | makes held-out runs repeatable; needed to measure ENG-10/11; brief SESSION-ENG-PLANTED-1 |
+| ENG-PLANT-2 | Leftovers of `crbx-fz plant` (PR #85): fuzz-cache carry-over between defects (order dependence, as in the script); rerun-once on harness-error is missing; `undefined:` in a test message turns a seed kill into harness-error; the harness inherits the caller env, so scrub it | should be done | small; needed before plant results are cited |
+| ENG-EXP | `crbx-fz export-features` (one row per kept crashing input, no bytes) | done in draft PR #84 | |
+| ENG-10 | SAST stage (gosec / Semgrep / CodeQL) as a candidate source into the triage loop | should be done | measure on the planted defects: which SAST sees, which only fuzzing sees. Idea from the NDC Security workshop agenda (Feb 2027) |
+| ENG-11 | LLM post-processing of SAST output (drop false positives, show the data path) with more code context around the finding | should be done | after ENG-10; judged by FP/FN on planted defects |
+| ENG-12 | Comparison SAST vs LLM review vs fuzzing on one defect set | should be done | material for the talks |
+| ENG-7 | Features-only export of runs (hash, length, class, oracle, time, defect id), never crash bytes | should be done | registry rule: no crash bytes in reports; brief SESSION-ENG-EXPORT-1 |
+| ENG-3 | `--jobs N` for `health`/`quick` | not urgent | after the 2/4/8-core scaling test on the Scaleway run (2026-12-11) |
+| ENG-8 | Run telemetry in the engine (execs/s, time to kill, CPU/memory) | not urgent | today only the Scaleway driver script collects it |
+| ENG-9 | Minimization time in `quick` as a setting | not urgent | measure first; `health` already runs without minimization |
+| ENG-13 | Remediation with verification: a patch counts only if the harness failed before it and passes after | not urgent | after ENG-11 |
+| ENG-1V | Check `health --callees` end to end on a real harness (h02, h04, h08, h15, h19) on the isolated runner | should be done | PR #80 is unit-tested only |
+| ENG-AIH | AI-generated harnesses for hard signatures | should be done | the oracle selector (#62) and `crbx-fz vdiff` (#64, #71) of the agreed order are already in main; this is the next one; generated code is untrusted: run only in isolated zones, compile-only on the Mac. AI-HARNESS-3/4/5 are the first measurements |
+| ENG-GOMU | Mutation testing via gomu (not gremlins: its diff mode is broken) | not urgent | last in the agreed order |
+| AIH-HELD | Held-out analysis of AI-HARNESS-5 against the pre-registered thresholds | done 2026-12-11 (Scaleway, single run, 60 s fuzz): AI-4 killed 11 of 20 (0.55), fitted-to-mutants by the pre-registered rule (criterion 3); AI-3 0 of 16 (post-hoc repair of the toml control: 0 of 20); the 9 AI-4 survivors repeated twice with no flips; Decrypt and VerifyWithOpts only 1 kill each | results in `~/proj/work/AI-HARNESS-5/scaleway-run1/RESULT.md` and `scaleway-run2/RESULT2.md`; re-measure health numbers after ENG-CLEAN; server deleted |
+| AIH-E4 | E4: planted pkcs7 defects against the engine chain harnesses (PKCS7 16 patches ready, not run) | should be done | needs the owner's "да" and `GATE=ALLOW` on pve01, or run on the isolated Scaleway server |
+| AIH-RECALL | Recall benchmark run 4 | should be done | runs 1-3 done; needs the owner's "да" and gate |
+| ENG-PUBLISH | Engine release prep: findings of the publish check (2026-12-08) and the lawyer review LICENSE-1 | should be done | nothing public without the owner's explicit "да" |
 | DUALV1 | Fuzz both the pinned and the latest version of a library (x1/x2): `-next` module, allowlist row, x1-vs-x2 differential, 70/30 budget | not urgent, should be done | trigger: first library pinned back; allowlist is empty today. Write-up in the Keyorix project docs, `2026-11-20-fuzzer-backlog-dual-version-fuzzing-DUALV1`. 2026-12-10 (VDIFF-SMOKE-1): the x1-vs-x2 differential part is done by `crbx-fz vdiff` (replay of kept inputs, smoke-tested offline on four libraries, stable, no false alarm). Still open: the `-next` sibling modules and their weekly sync, the allowlist row, the 70/30 budget split, a shared corpus that feeds vdiff (inputs from BOTH versions, filtered to those that reach changed code), a nightly driver (target ids, corpus per target, class summary), the fuzzed version in each KFZ record. vdiff compares results only for plain values: a pointer or struct result (`*Config`, `*PKCS7`) is compared on the result word alone |
 | CANARY-TOK1 | Give `FuzzCanarySecretLeakage` a rejected token that is itself a canary: a revoked PAT or session (or a real canary token with one character changed) presented in `tokenFor`, so an echo of a rejected token on the 401 or in the log is seen | should be done | found 2026-12-01 by an oracle-health plant (`server/middleware/auth.go`, 401 "Invalid or expired token" echoing the token): MISSED, because the harness's "garbage-token" is the fixed string `garbage-not-a-real-token`, not a canary, so the scan cannot tell it was echoed. Not a product bug; a harness blind spot. Once fixed, re-add the plant as an oracle-health entry (`http-canary-invalid-token-echoed`). Related: the harness never sends a request that reaches the update handler's error log as a non-admin (the route gate stops it first), so a value logged there is unreachable by design |
 | HW-ROLLBACK1 | Give `FuzzBackupRestoreRoundTrip` a rolled-back restore: back up, advance the audit chain, back up again, then restore the OLDER archive over the newer host and require the refusal that the witness and the archive's embedded high-water mark exist to produce | should be done | found 2026-12-01 by an oracle-health plant (`server/admin/backup.go` `readAuditHighWater` returning an empty mark): MISSED, because the round trip only restores into a fresh directory, so a backup that records no high-water mark passes every oracle. Not a product bug; a harness gap. Once fixed, re-add the plant as `admin-backup-highwater-dropped` |
 
 ## 4. Follow-ups from findings and triage
 
+- Carried over from the 2026-12-11 working session (taken from my own session notes, **not re-verified**): fuzz-corpus #362 (KFZ-2026-235), #359, #361, #358, #355; #348 id collision; keyorix #5408; VDIFF-SWEEP-1 brief (not started); AI-triage improvement items that need the owner's decision; reminders: jsonschema #302 on 2026-12-17, jsonparser on 2026-12-23. Check each against GitHub before acting and replace this line with one row per item.
 - Registry: add records (or append to KFZ-2026-153) for cb1 F2 (colliding `map[any]any` keys) and the js1
   `Validate` stack-overflow finding. A follow-up to the cbor maintainer about F2 only on Andrei's word, same private
   channel, not a public issue.
@@ -258,6 +285,9 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 ## 5. Infrastructure and operations decisions
 
+- Scaleway: voucher EUR 77.41 (2026-12-11), project `keyorix-bench`, `scw` configured on the Mac; apply to the Scaleway startup programme (owner wants a 1-year API key for that). Runs of generated code go only to the isolated server or fz-runner: no secrets on it, SSH only from the owner's IP, outbound closed, `GOPROXY=off`.
+- pve01 gate: no benchmark or fuzz runs without `GATE=ALLOW` from `gate.sh` (it denies at temp_avg >= 86 or temp_max >= 90; a 2-core fuzz load trips it within 1-2 minutes). Heavy or long runs go to Scaleway.
+- Harness `watchdog/MODE` stays `drain`; build sessions are started by hand with `zsh bin/start-session TAG`; `libsfuzz.service` on pve01 stays stopped.
 - `libsfuzz` (pve01): keep off. Decide: run only in a night window (22:00 to 03:30 Madrid, `Nice=15`,
   `PARALLEL=2`, `CPUQuota=200%`, away from the DAST window) and make `gate.sh` count it.
 - Weekly pin sync: launchd job on the Mac (Monday 09:17) opens one PR in corobix; after a merge, run

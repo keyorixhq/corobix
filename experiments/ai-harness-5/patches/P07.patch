@@ -1,0 +1,10 @@
+--- a/verify.go
++++ b/verify.go
+@@ -88,6 +88,7 @@
+ 			if err := verifySignature(p7, signer, opts); err != nil {
+ 				return err
+ 			}
++			break
+ 		}
+ 		return nil
+ 	}

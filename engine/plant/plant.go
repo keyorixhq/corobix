@@ -1,0 +1,406 @@
+// Package plant answers "does this harness find real bugs": it applies planted
+// defects to copies of a clean library, runs a harness against each copy and
+// counts the defects the harness fails on.
+//
+// The harness is untrusted code and it is executed. The caller is responsible
+// for running this only in an isolated zone (no secrets, no network). This
+// package copies harness files and hands them to the go tool; it never parses
+// or prints them.
+//
+// Crash inputs can end up under <out>/logs and <out>/w. Nothing else it writes
+// (results.tsv, controls.tsv, the returned Report) holds output of a run: only
+// defect ids, fixed outcome words, package directory names and fuzz function
+// names.
+package plant
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/keyorixhq/corobix/engine/harness"
+)
+
+// Outcomes of one run of the harness against one copy of the library.
+const (
+	KilledBySeeds = "killed-by-seeds" // the tests and seed inputs fail
+	KilledByFuzz  = "killed-by-fuzz"  // the seeds pass, a fuzz function finds a failure
+	Survived      = "survived"        // everything passes
+	HarnessError  = "harness-error"   // did not build or did not run: says nothing about the defect
+)
+
+// ControlOK is the controls.tsv outcome of a harness that passes on the clean library.
+const ControlOK = "control-ok"
+
+// Options of one run.
+type Options struct {
+	Lib      string        // clean library copy: a module root; it is copied, never changed
+	Name     string        // library name matched against the lib column ("" = base name of Lib)
+	Defects  string        // directory with defects.tsv and patches/<id>.patch
+	Harness  string        // directory holding the aiharness* package directories
+	Gen      string        // label of the gen column ("" = base name of Harness)
+	Out      string        // result directory; must not exist
+	FuzzTime time.Duration // per fuzz function; 0 runs the seeds only
+	Progress io.Writer     // one line per finished run (nil = none)
+}
+
+// Result is one line of results.tsv.
+type Result struct {
+	Defect  Defect
+	Outcome string
+	Detail  string
+}
+
+// Report is what a run found.
+type Report struct {
+	Gen, Lib      string
+	ControlResult string // ControlOK or control-FAIL(<outcome>)
+	ControlDetail string
+	Results       []Result
+	OtherLibs     int // rows of defects.tsv that belong to another library
+}
+
+// Invalid is a defect that is not counted, with the reason.
+type Invalid struct{ ID, Reason string }
+
+// Score is the number of killed defects out of the valid ones. A defect is
+// invalid when the clean-library control failed (then all are) or its own run
+// ended in harness-error.
+func (r Report) Score() (killed, valid int, invalid []Invalid) {
+	for _, x := range r.Results {
+		switch {
+		case r.ControlResult != ControlOK:
+			invalid = append(invalid, Invalid{x.Defect.ID, r.ControlResult})
+		case x.Outcome == HarnessError:
+			invalid = append(invalid, Invalid{x.Defect.ID, HarnessError + ": " + x.Detail})
+		default:
+			valid++
+			if x.Outcome == KilledBySeeds || x.Outcome == KilledByFuzz {
+				killed++
+			}
+		}
+	}
+	return killed, valid, invalid
+}
+
+var harnessName = regexp.MustCompile(`^aiharness[A-Za-z0-9_.-]*$`)
+
+type runner struct {
+	o        Options
+	lib      string
+	patches  string
+	packages []string // names of the aiharness* directories
+}
+
+// Run runs the control and then every defect of the library. An error means the
+// run could not be carried out; what the harness did is in the Report.
+func Run(o Options) (Report, error) {
+	r := &runner{o: o}
+	rep := Report{}
+	var err error
+	if r.lib, err = resolveDir(o.Lib); err != nil {
+		return rep, fmt.Errorf("--lib: %w", err)
+	}
+	if _, err := os.Stat(filepath.Join(r.lib, "go.mod")); err != nil {
+		return rep, fmt.Errorf("--lib: %s has no go.mod", o.Lib)
+	}
+	hdir, err := resolveDir(o.Harness)
+	if err != nil {
+		return rep, fmt.Errorf("--harness: %w", err)
+	}
+	ddir, err := resolveDir(o.Defects)
+	if err != nil {
+		return rep, fmt.Errorf("--defects: %w", err)
+	}
+	r.patches = filepath.Join(ddir, "patches")
+	rep.Lib = o.Name
+	if rep.Lib == "" {
+		rep.Lib = filepath.Base(r.lib)
+	}
+	rep.Gen = o.Gen
+	if rep.Gen == "" {
+		rep.Gen = filepath.Base(hdir)
+	}
+	// Both are used in file names and as TSV fields.
+	if !safeName.MatchString(rep.Lib) || !safeName.MatchString(rep.Gen) {
+		return rep, fmt.Errorf("library name %q and gen label %q must be letters, digits, '.', '_' or '-' (set --name, --gen)", rep.Lib, rep.Gen)
+	}
+	all, err := readDefects(filepath.Join(ddir, "defects.tsv"))
+	if err != nil {
+		return rep, err
+	}
+	var defects []Defect
+	var libs []string
+	seen := map[string]bool{}
+	for _, d := range all {
+		if !seen[d.Lib] {
+			seen[d.Lib] = true
+			libs = append(libs, d.Lib)
+		}
+		if d.Lib == rep.Lib {
+			defects = append(defects, d)
+		}
+	}
+	rep.OtherLibs = len(all) - len(defects)
+	if len(defects) == 0 {
+		return rep, fmt.Errorf("no defect for library %q in defects.tsv (it lists: %s); set --name", rep.Lib, strings.Join(libs, ", "))
+	}
+	entries, err := filepath.Glob(filepath.Join(hdir, "aiharness*"))
+	if err != nil {
+		return rep, err
+	}
+	for _, p := range entries {
+		if st, err := os.Stat(p); err != nil || !st.IsDir() {
+			continue
+		}
+		name := filepath.Base(p)
+		if !harnessName.MatchString(name) {
+			return rep, fmt.Errorf("--harness: directory name %q has characters outside letters, digits, '.', '_', '-'", name)
+		}
+		if _, err := os.Lstat(filepath.Join(r.lib, name)); err == nil {
+			return rep, fmt.Errorf("--lib already contains %s: it is not a clean copy", name)
+		}
+		r.packages = append(r.packages, name)
+	}
+	if len(r.packages) == 0 {
+		return rep, fmt.Errorf("--harness: no aiharness* directory in %s", o.Harness)
+	}
+	r.o.Harness = hdir
+	if _, err := exec.LookPath("patch"); err != nil {
+		return rep, fmt.Errorf("the patch tool is needed: %w", err)
+	}
+	if r.o.Out, err = makeOut(o.Out, r.lib, hdir); err != nil {
+		return rep, err
+	}
+
+	results, err := newTSV(filepath.Join(r.o.Out, "results.tsv"), "defect", "gen", "lib", "outcome", "detail")
+	if err != nil {
+		return rep, err
+	}
+	defer results.Close()
+	controls, err := newTSV(filepath.Join(r.o.Out, "controls.tsv"), "gen", "lib", "outcome", "detail")
+	if err != nil {
+		return rep, err
+	}
+	defer controls.Close()
+
+	// The control first: the clean library and the harness.
+	name := "ctl-" + rep.Gen + "-" + rep.Lib
+	wd, err := r.prepare(name)
+	if err != nil {
+		return rep, err
+	}
+	outcome, detail := r.runOne(wd, name)
+	rep.ControlResult, rep.ControlDetail = ControlOK, detail
+	if outcome != Survived {
+		rep.ControlResult = "control-FAIL(" + outcome + ")"
+	}
+	if err := r.line(controls, rep.Gen, rep.Lib, rep.ControlResult, detail); err != nil {
+		return rep, err
+	}
+
+	// Defects run even after a failed control, so their raw outcomes are on
+	// record; Score does not count them.
+	for _, d := range defects {
+		name := d.ID + "-" + rep.Gen
+		wd, err := r.prepare(name)
+		if err != nil {
+			return rep, err
+		}
+		outcome, detail := HarnessError, "patch does not apply"
+		if r.applyPatch(wd, name, d.ID) {
+			outcome, detail = r.runOne(wd, name)
+		}
+		rep.Results = append(rep.Results, Result{d, outcome, detail})
+		if err := r.line(results, d.ID, rep.Gen, rep.Lib, outcome, detail); err != nil {
+			return rep, err
+		}
+	}
+	return rep, nil
+}
+
+func (r *runner) line(f *os.File, fields ...string) error {
+	s := strings.Join(fields, "\t") + "\n"
+	if r.o.Progress != nil {
+		fmt.Fprint(r.o.Progress, s)
+	}
+	_, err := f.WriteString(s)
+	return err
+}
+
+func newTSV(path string, header ...string) (*os.File, error) {
+	f, err := os.Create(path)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := f.WriteString(strings.Join(header, "\t") + "\n"); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
+// prepare makes a fresh working copy: the clean library with the harness
+// packages at its root, so they can import it by its module path.
+func (r *runner) prepare(name string) (string, error) {
+	wd := filepath.Join(r.o.Out, "w", name)
+	if err := copyTree(r.lib, wd, true); err != nil {
+		return "", fmt.Errorf("copying the library: %w", err)
+	}
+	for _, p := range r.packages {
+		src, err := filepath.EvalSymlinks(filepath.Join(r.o.Harness, p))
+		if err != nil {
+			return "", err
+		}
+		if err := copyTree(src, filepath.Join(wd, p), false); err != nil {
+			return "", fmt.Errorf("copying %s: %w", p, err)
+		}
+	}
+	return wd, nil
+}
+
+func (r *runner) log(name string) string { return filepath.Join(r.o.Out, "logs", name+".log") }
+
+func (r *runner) applyPatch(wd, name, id string) bool {
+	in, err := os.Open(filepath.Join(r.patches, id+".patch"))
+	if err != nil {
+		_ = os.WriteFile(r.log(name+".patch"), []byte(err.Error()+"\n"), 0o600)
+		return false
+	}
+	defer in.Close()
+	log, err := os.OpenFile(r.log(name+".patch"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return false
+	}
+	defer log.Close()
+	// --forward: an already applied patch fails instead of asking a question.
+	cmd := exec.Command("patch", "-p1", "--silent", "--forward")
+	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = wd, in, log, log
+	return cmd.Run() == nil
+}
+
+// goRun runs the go tool in wd with all output going to the log file, and
+// returns the log text. A file, not a pipe: a test process that outlives its
+// parent cannot keep us waiting.
+func (r *runner) goRun(wd, logName string, limit time.Duration, args ...string) (string, error) {
+	path := r.log(logName)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir, cmd.Env = wd, goEnv(wd)
+	cmd.Stdout, cmd.Stderr = f, f
+	runErr := cmd.Run()
+	if ctx.Err() != nil {
+		return "", fmt.Errorf("timed out after %s", limit)
+	}
+	out, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return string(out), runErr
+}
+
+func goEnv(wd string) []string {
+	return append(harness.GoEnv(), "GOWORK=off", "GOPROXY=off", "PWD="+wd)
+}
+
+// goLines runs a go query and returns the lines of its standard output.
+func goLines(wd string, args ...string) ([]string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir, cmd.Env = wd, goEnv(wd)
+	cmd.WaitDelay = 10 * time.Second
+	out, err := cmd.Output()
+	return strings.Fields(string(out)), err
+}
+
+var (
+	testFailed = regexp.MustCompile(`(?m)--- FAIL|^FAIL\s`)
+	notRun     = regexp.MustCompile(`\[build failed\]|\[setup failed\]|cannot find package|undefined:`)
+	fuzzFailed = regexp.MustCompile(`Failing input written|--- FAIL: Fuzz`)
+	fuzzName   = regexp.MustCompile(`^Fuzz[\p{L}\p{N}_]{0,100}$`)
+)
+
+// seedOutcome judges a failed run of the tests: a test failure kills the
+// defect, anything that looks like a build or setup problem does not.
+func seedOutcome(log string) (outcome, detail string) {
+	if testFailed.MatchString(log) && !notRun.MatchString(log) {
+		return KilledBySeeds, "-"
+	}
+	return HarnessError, "seeds step did not build/run"
+}
+
+// runOne runs the harness in wd: first its tests and seeds, then each fuzz
+// function in turn until one fails.
+func (r *runner) runOne(wd, name string) (outcome, detail string) {
+	var pkgs []string
+	for _, p := range r.packages {
+		pkgs = append(pkgs, "./"+p+"/...")
+	}
+	// go test stops itself after 10 minutes; the longer limit is a backstop.
+	log, err := r.goRun(wd, name+".seeds", 15*time.Minute, append([]string{"test", "-count=1"}, pkgs...)...)
+	if err != nil {
+		if log == "" {
+			return HarnessError, "seeds step did not build/run"
+		}
+		return seedOutcome(log)
+	}
+	paths, err := goLines(wd, append([]string{"list", "-f", "{{.ImportPath}}"}, pkgs...)...)
+	if err != nil {
+		return HarnessError, "go list failed"
+	}
+	ran := 0
+	for _, pk := range paths {
+		base := pk[strings.LastIndex(pk, "/")+1:]
+		names, err := goLines(wd, "test", "-list", "^Fuzz", pk)
+		if err != nil {
+			return HarnessError, "listing fuzz functions failed"
+		}
+		for _, fz := range names {
+			if !fuzzName.MatchString(fz) {
+				continue
+			}
+			ran++
+			if r.o.FuzzTime <= 0 {
+				continue
+			}
+			log, err := r.goRun(wd, fmt.Sprintf("%s.fuzz.%d", name, ran), r.o.FuzzTime+10*time.Minute,
+				"test", "-run", "^$", "-fuzz", "^"+fz+"$", "-fuzztime", r.o.FuzzTime.String(),
+				"-fuzzminimizetime", "0s", "-parallel", "2", pk)
+			if err == nil {
+				continue
+			}
+			if fuzzFailed.MatchString(log) {
+				return KilledByFuzz, safeDetail(base) + " " + fz
+			}
+			return HarnessError, "fuzz " + safeDetail(base) + " " + fz + " did not run"
+		}
+	}
+	switch {
+	case ran == 0:
+		return HarnessError, "no Fuzz function found"
+	case r.o.FuzzTime <= 0:
+		return Survived, fmt.Sprintf("seeds only, %d fuzz functions not fuzzed", ran)
+	}
+	return Survived, fmt.Sprintf("%d fuzz functions x %s", ran, r.o.FuzzTime)
+}
+
+// safeDetail keeps a package directory name only if it is a plain one.
+func safeDetail(s string) string {
+	if safeName.MatchString(s) {
+		return s
+	}
+	return "?"
+}

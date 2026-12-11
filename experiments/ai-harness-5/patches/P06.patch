@@ -1,0 +1,11 @@
+--- a/verify.go
++++ b/verify.go
+@@ -74,7 +74,7 @@
+ func (p7 *PKCS7) VerifyWithOpts(opts x509.VerifyOptions) (err error) {
+ 	// if KeyUsage isn't set, default to ExtKeyUsageAny
+ 	if opts.KeyUsages == nil {
+-		opts.KeyUsages = []x509.ExtKeyUsage{x509.ExtKeyUsageAny}
++		opts.KeyUsages = []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}
+ 	}
+ 
+ 	if len(p7.Signers) == 0 {

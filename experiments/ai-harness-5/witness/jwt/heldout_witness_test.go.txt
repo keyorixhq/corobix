@@ -1,0 +1,145 @@
+//go:build heldout_witness
+
+package jwt_test
+
+// Witness tests for the planted defects P09..P16 (AI-HARNESS-5). Each test
+// passes on the clean library and fails with exactly its patch applied.
+// Own code; not part of the library and not read by any harness.
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+var hoSecret = []byte("heldout-witness-secret")
+
+func hoToken(t *testing.T, claims jwt.Claims) string {
+	t.Helper()
+	s, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(hoSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func hoKeyfunc(_ *jwt.Token) (any, error) { return hoSecret, nil }
+
+// P09: a VerificationKeySet in which no key matches must reject the token.
+func TestHeldoutP09(t *testing.T) {
+	tok := hoToken(t, jwt.MapClaims{"sub": "x"})
+	wrong := func(*jwt.Token) (any, error) {
+		return jwt.VerificationKeySet{Keys: []jwt.VerificationKey{[]byte("wrong-1"), []byte("wrong-2")}}, nil
+	}
+	if _, err := jwt.Parse(tok, wrong); !errors.Is(err, jwt.ErrTokenSignatureInvalid) {
+		t.Fatalf("token with no matching key in the set: want ErrTokenSignatureInvalid, got %v", err)
+	}
+	second := func(*jwt.Token) (any, error) {
+		return jwt.VerificationKeySet{Keys: []jwt.VerificationKey{[]byte("wrong-1"), hoSecret}}, nil
+	}
+	if _, err := jwt.Parse(tok, second); err != nil {
+		t.Fatalf("baseline: matching second key rejected: %v", err)
+	}
+}
+
+// P10: a failing keyfunc is "unverifiable", not "signature invalid".
+func TestHeldoutP10(t *testing.T) {
+	tok := hoToken(t, jwt.MapClaims{"sub": "x"})
+	boom := func(*jwt.Token) (any, error) { return nil, errors.New("no such key") }
+	_, err := jwt.Parse(tok, boom)
+	if !errors.Is(err, jwt.ErrTokenUnverifiable) {
+		t.Fatalf("keyfunc error: want ErrTokenUnverifiable, got %v", err)
+	}
+	if errors.Is(err, jwt.ErrTokenSignatureInvalid) {
+		t.Fatalf("keyfunc error must not be classed as signature invalid: %v", err)
+	}
+}
+
+// P11: a signed token with a trailing extra segment is malformed.
+func TestHeldoutP11(t *testing.T) {
+	tok := hoToken(t, jwt.MapClaims{"sub": "x"})
+	if _, err := jwt.Parse(tok, hoKeyfunc); err != nil {
+		t.Fatalf("baseline: %v", err)
+	}
+	parsed, err := jwt.Parse(tok+".junk", hoKeyfunc)
+	if !errors.Is(err, jwt.ErrTokenMalformed) {
+		t.Fatalf("four segments: want ErrTokenMalformed, got %v (valid=%v)", err, parsed != nil && parsed.Valid)
+	}
+}
+
+// P12: unpadded segments are padded to a multiple of four when padding is allowed.
+func TestHeldoutP12(t *testing.T) {
+	tok := hoToken(t, jwt.MapClaims{"a": "bcd"}) // claims segment length is 3 mod 4
+	parts := strings.Split(tok, ".")
+	if len(parts[2])%4 != 3 || len(parts[1])%4 != 3 {
+		t.Fatalf("test setup: segment lengths %d %d are not 3 mod 4", len(parts[1]), len(parts[2]))
+	}
+	got, err := jwt.Parse(tok, hoKeyfunc, jwt.WithPaddingAllowed())
+	if err != nil || !got.Valid {
+		t.Fatalf("padding allowed, unpadded token rejected: %v", err)
+	}
+}
+
+// ---- Validator.Validate -------------------------------------------------------
+
+var hoNow = time.Unix(1_700_000_000, 0)
+
+func hoValidator(opts ...jwt.ParserOption) *jwt.Validator {
+	return jwt.NewValidator(append([]jwt.ParserOption{jwt.WithTimeFunc(func() time.Time { return hoNow })}, opts...)...)
+}
+
+// P13: with all audiences expected, a token carrying only a subset is invalid
+// and a superset is fine.
+func TestHeldoutP13(t *testing.T) {
+	v := hoValidator(jwt.WithAllAudiences("a", "b"))
+	if err := v.Validate(jwt.RegisteredClaims{Audience: jwt.ClaimStrings{"a", "b", "c"}}); err != nil {
+		t.Fatalf("superset of the expected audiences rejected: %v", err)
+	}
+	err := v.Validate(jwt.RegisteredClaims{Audience: jwt.ClaimStrings{"a"}})
+	if !errors.Is(err, jwt.ErrTokenInvalidAudience) {
+		t.Fatalf("subset of the expected audiences: want ErrTokenInvalidAudience, got %v", err)
+	}
+}
+
+// P14: issuer comparison is exact.
+func TestHeldoutP14(t *testing.T) {
+	v := hoValidator(jwt.WithIssuer("issuer"))
+	if err := v.Validate(jwt.RegisteredClaims{Issuer: "issuer"}); err != nil {
+		t.Fatalf("baseline: %v", err)
+	}
+	err := v.Validate(jwt.RegisteredClaims{Issuer: "ISSUER"})
+	if !errors.Is(err, jwt.ErrTokenInvalidIssuer) {
+		t.Fatalf("issuer with different case: want ErrTokenInvalidIssuer, got %v", err)
+	}
+}
+
+// P15: leeway also covers a not-yet-valid token.
+func TestHeldoutP15(t *testing.T) {
+	v := hoValidator(jwt.WithLeeway(time.Minute))
+	c := jwt.RegisteredClaims{NotBefore: jwt.NewNumericDate(hoNow.Add(30 * time.Second))}
+	if err := v.Validate(c); err != nil {
+		t.Fatalf("nbf 30s ahead with 1m leeway rejected: %v", err)
+	}
+	c = jwt.RegisteredClaims{NotBefore: jwt.NewNumericDate(hoNow.Add(2 * time.Minute))}
+	if err := v.Validate(c); !errors.Is(err, jwt.ErrTokenNotValidYet) {
+		t.Fatalf("nbf 2m ahead with 1m leeway: want ErrTokenNotValidYet, got %v", err)
+	}
+}
+
+// P16: WithNotBeforeRequired makes a missing nbf an error on its own.
+func TestHeldoutP16(t *testing.T) {
+	v := hoValidator(jwt.WithNotBeforeRequired())
+	err := v.Validate(jwt.RegisteredClaims{Issuer: "x"})
+	if !errors.Is(err, jwt.ErrTokenRequiredClaimMissing) {
+		t.Fatalf("missing nbf with WithNotBeforeRequired: want ErrTokenRequiredClaimMissing, got %v", err)
+	}
+	// and requiring exp must not demand nbf
+	v = hoValidator(jwt.WithExpirationRequired())
+	c := jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(hoNow.Add(time.Hour))}
+	if err := v.Validate(c); err != nil {
+		t.Fatalf("exp present, nbf not required: %v", err)
+	}
+}
