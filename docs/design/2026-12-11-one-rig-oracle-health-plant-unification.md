@@ -58,8 +58,8 @@ Engine changes, in order:
 - Two implementations of the result writer (Go, bash) can drift: one shared test vector (same events through both writers, same lines).
 - Plant runs execute harness code: engine mode `--isolated` stays mandatory; the keyorix adapter runs inside the same isolation as today.
 
-## Open questions for Andrei
+## Decisions (Andrei, 2026-12-11)
 
-1. Is `fuzz.conf` the long-term target description, or should keyorix move to `target.yaml` at some point?
-2. Do dashdiag's `dashdiag.d` entries join the same registry model now, or after keyorix?
-3. Is the first parity run allowed on pve01 (needs `GATE=ALLOW`), or only on a rented server?
+1. Target description: left to the recommendation. Recommended and adopted: `fuzz.conf` stays the source of truth for keyorix. The engine reads it (ENG-RIG-2) and builds the `target.yaml` model from it in memory or as a generated file; nobody hand-writes `target.yaml` for keyorix. Revisit only if `fuzz.conf` cannot carry what the module spec needs (oracle proofs, `approved_by`, expected rejections); then extend `fuzz.conf` first, and decide on a file format change separately.
+2. dashdiag `dashdiag.d` entries join the shared model after keyorix.
+3. The first parity run (oracle-health.sh vs `crbx-fz plant --mode seeds`) may run on pve01, with his explicit "yes" for the run and `GATE=ALLOW`; seeds only, no fuzzing time.
