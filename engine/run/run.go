@@ -34,6 +34,11 @@ type Outcome struct {
 	// can be shown to fail: the saved input passes on replay, or none was saved.
 	// It is reported as "not reproduced" and is not a finding.
 	Note string
+	// Wall is the time spent in go test -fuzz for this target, a second try included
+	// (build included; replay and confirmation not).
+	Wall time.Duration
+	// Usage is set only with Options.Sample, on Linux. Like Wall it covers every try.
+	Usage *Usage
 }
 
 // Confirmation is the outcome of measuring a kept input again outside
@@ -87,6 +92,9 @@ type Options struct {
 	// 195 executions in 30 s against 600,000 without it. A caller that only asks whether the harness
 	// fails (package health) has no use for small inputs.
 	NoMinimize bool
+	// Sample measures CPU time and resident memory of the go test process tree
+	// (Linux only, see ResourcesSupported; elsewhere nothing is measured).
+	Sample bool
 }
 
 // buildFlags are the go test flags that decide how the code is built.
@@ -143,9 +151,12 @@ func goEnv(t target.Target, o Options) []string {
 func FuzzOneWith(root string, t target.Target, d time.Duration, opt Options) Outcome {
 	o := fuzzOnce(root, t, d, opt)
 	if o.Class == triage.ClassUnknown || o.Note != "" {
-		if again := fuzzOnce(root, t, d, opt); again.Class != "" {
+		again := fuzzOnce(root, t, d, opt)
+		wall, usage := o.Wall+again.Wall, o.Usage.add(again.Usage)
+		if again.Class != "" {
 			o = again
 		}
+		o.Wall, o.Usage = wall, usage
 	}
 	return o
 }
@@ -158,7 +169,15 @@ func fuzzOnce(root string, t target.Target, d time.Duration, opt Options) Outcom
 	cmd.Dir = root
 	// A short call limit keeps a hang quick.
 	cmd.Env = goEnv(t, opt)
-	out, err := cmd.CombinedOutput()
+	var out []byte
+	var err error
+	start := time.Now()
+	if opt.Sample {
+		out, o.Usage, err = combinedOutputSampled(cmd)
+	} else {
+		out, err = cmd.CombinedOutput()
+	}
+	o.Wall = time.Since(start)
 	o.Output = string(out)
 	if !failedRe.MatchString(o.Output) && err == nil {
 		return o

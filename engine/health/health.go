@@ -26,6 +26,7 @@ type Outcome struct {
 	Verdict string `json:"verdict"`
 	Class   string `json:"class,omitempty"` // how the harness reported it, when killed
 	Reach   string `json:"reach,omitempty"` // survivors only: reached, not-reached or unknown
+	Metrics
 }
 
 // Report sums up a health run for one target.
@@ -48,6 +49,10 @@ type Report struct {
 	SurvivedReachUnknown int `json:"survived_reach_unknown"`
 	// ReachError says why coverage could not be measured at all.
 	ReachError string `json:"reach_error,omitempty"`
+	// Totals sums up the run; nil when no changed copy was run.
+	Totals *Totals `json:"totals,omitempty"`
+	// ResourceNote says why CPU time and memory are missing although they were asked for.
+	ResourceNote string `json:"resource_note,omitempty"`
 	// Note says what the numbers do not cover. It is always set.
 	Note string `json:"note"`
 }
@@ -68,6 +73,8 @@ type Options struct {
 	Callees bool
 	// NoControl skips the run on the unchanged code.
 	NoControl bool
+	// Resources also measures CPU time and peak memory of every run (Linux only).
+	Resources bool
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -87,7 +94,11 @@ func Run(root string, t target.Target, per time.Duration, max int, logf func(str
 // unchanged code; if that does not pass, the report says so in Control and has no changed
 // copies, because a harness that already fails (or does not build) would "catch" every one.
 func RunWith(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{}), opt Options) (Report, error) {
+	start := time.Now()
 	rep := Report{Target: t.ID, Note: note, Callees: opt.Callees}
+	if opt.Resources && !fzrun.ResourcesSupported {
+		rep.ResourceNote = noteNoResources
+	}
 	if opt.Callees {
 		rep.Note = noteCallees
 	}
@@ -129,7 +140,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	defer os.RemoveAll(tmp)
 	if !opt.NoControl && len(ms) > 0 {
 		logf("control: the harness on the unchanged code")
-		rep.Control = control(fzrun.FuzzOneWith(root, t, per, fzrun.Options{NoMinimize: true}))
+		rep.Control = control(fzrun.FuzzOneWith(root, t, per, fzrun.Options{NoMinimize: true, Sample: opt.Resources}))
 		if rep.Control != ControlOK {
 			logf("control failed: %s; no changed copy is run", rep.Control)
 			return rep, nil
@@ -165,7 +176,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			return rep, err
 		}
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
-		o := fzrun.FuzzOneWith(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true})
+		o := fzrun.FuzzOneWith(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources})
 		out := Outcome{Mutant: m}
 		switch {
 		case notBuilt(o.Output):
@@ -181,10 +192,14 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			out.Verdict = Survived
 			rep.Survived++
 		}
+		out.Metrics = metricsOf(o, out.Verdict)
 		rep.Results = append(rep.Results, out)
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
 	labelReach(&rep, cov, file)
+	if len(rep.Results) > 0 {
+		rep.Totals = totalsOf(rep.Results, time.Since(start))
+	}
 	return rep, nil
 }
 
