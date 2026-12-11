@@ -89,7 +89,7 @@ func Run(root string, t target.Target, per time.Duration, max int, logf func(str
 			return rep, err
 		}
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
-		o := fzrun.FuzzOneWith(root, t, per, fzrun.Options{Overlay: ov})
+		o := fzrun.FuzzOneWith(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true})
 		out := Outcome{Mutant: m}
 		switch {
 		case notBuilt(o.Output):

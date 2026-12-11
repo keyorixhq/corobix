@@ -81,6 +81,12 @@ type Options struct {
 	// the files it replaces instead of the ones on disk. Package health uses it to run a
 	// harness against a changed copy of the function it guards.
 	Overlay string
+	// NoMinimize switches off input minimization (-fuzzminimizetime 0). Go minimizes every
+	// input that adds coverage, for up to the minimize time each, and the workers do no fuzzing
+	// meanwhile: on a target where one call costs milliseconds (an RSA verify) that was measured at
+	// 195 executions in 30 s against 600,000 without it. A caller that only asks whether the harness
+	// fails (package health) has no use for small inputs.
+	NoMinimize bool
 }
 
 // buildFlags are the go test flags that decide how the code is built.
@@ -111,8 +117,12 @@ func (o Options) UsesASan(t target.Target) bool { return o.ASan && t.Cgo }
 // fuzzArgs is the go test command line that fuzzes the target.
 func fuzzArgs(t target.Target, d time.Duration, o Options) []string {
 	args := append([]string{"test", "-run", "^$"}, o.buildFlags(t)...)
+	mt := "10s"
+	if o.NoMinimize {
+		mt = "0s"
+	}
 	return append(args, "-fuzz", "^"+t.FuzzFunc+"$", "-fuzztime", d.Round(time.Second).String(),
-		"-fuzzminimizetime", "10s", "-parallel", strconv.Itoa(2), "./"+filepath.ToSlash(t.HarnessDir))
+		"-fuzzminimizetime", mt, "-parallel", strconv.Itoa(2), "./"+filepath.ToSlash(t.HarnessDir))
 }
 
 // goEnv is the environment of a run. Leak reports are switched off for the

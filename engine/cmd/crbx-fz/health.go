@@ -12,6 +12,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/discover"
 	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/health"
+	"github.com/keyorixhq/corobix/engine/target"
 )
 
 // cmdHealth asks whether the harness of one target would notice a bug in the target:
@@ -24,11 +25,13 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 	max := fs.Int("max", 20, "at most this many changed copies (0 = all), spread over the function")
 	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
 	asJSON := fs.Bool("json", false, "machine-readable report on stdout")
+	hdir := fs.String("harness", "", "use the hand-written harness in this package directory (under DIR) instead of a generated one")
+	hfunc := fs.String("fuzz-func", "", "with --harness: the FuzzXxx function to run (default: the only one in the package)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--harness PKGDIR [--fuzz-func NAME]] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -58,17 +61,37 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 			pick = i
 		}
 	}
-	if pick < 0 {
+	var targets []target.Target
+	switch {
+	case pick >= 0:
+		targets = res.Targets[pick : pick+1]
+	case *hdir != "":
+		// A hand-written harness may drive a function the engine cannot.
+		t, ok := findForHarness(res, *only)
+		if !ok {
+			fmt.Fprintf(stderr, "crbx-fz health: no function %q in %s\n", *only, res.Module)
+			return 2
+		}
+		targets = []target.Target{t}
+	default:
 		fmt.Fprintf(stderr, "crbx-fz health: no target %q in %s\n", *only, res.Module)
 		return 2
 	}
-	targets := res.Targets[pick : pick+1]
 	logf := func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) }
-	if err := harness.Generate(root, targets, harness.Options{}); err != nil {
-		fmt.Fprintln(stderr, "crbx-fz health:", err)
-		return 2
+	if *hdir != "" {
+		// A hand-written harness: nothing is generated or validated; the changed
+		// copies of the target function are fuzzed with the harness as given.
+		if err := attachHarness(root, &targets[0], *hdir, *hfunc); err != nil {
+			fmt.Fprintln(stderr, "crbx-fz health:", err)
+			return 2
+		}
+	} else {
+		if err := harness.Generate(root, targets, harness.Options{}); err != nil {
+			fmt.Fprintln(stderr, "crbx-fz health:", err)
+			return 2
+		}
+		harness.Validate(root, targets, logf)
 	}
-	harness.Validate(root, targets, logf)
 	rep, err := health.Run(root, targets[0], *per, *max, logf)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)
