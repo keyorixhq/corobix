@@ -11,7 +11,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/plant"
 )
 
-const plantUsage = "usage: crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] [--telemetry DIR] --isolated"
+const plantUsage = "usage: crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] [--telemetry DIR] [--carry-cache] --isolated"
 
 const plantIsolation = "crbx-fz plant runs the harness code, which is untrusted. Run it only in an isolated zone: no secrets, no network."
 
@@ -29,6 +29,7 @@ func cmdPlant(args []string, stdout, stderr io.Writer) int {
 	name := fs.String("name", "", "which rows of the lib column to run (default: base name of --lib)")
 	gen := fs.String("gen", "", "label in the gen column (default: base name of --harness)")
 	telemetryDir := fs.String("telemetry", "", telemetryHelp)
+	carry := fs.Bool("carry-cache", false, "keep one Go cache, fuzz corpus included, across all runs: a defect can then be killed by an input an earlier one stored, so results depend on the order (default: every run starts from an empty fuzz cache)")
 	isolated := fs.Bool("isolated", false, "confirm that this machine is an isolated zone (required)")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -54,7 +55,7 @@ func cmdPlant(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	rep, err := plant.Run(plant.Options{Lib: *lib, Name: *name, Defects: *defects, Harness: *hdir, Gen: *gen,
-		Out: *out, FuzzTime: *fuzztime, Progress: stdout, Telemetry: tel})
+		Out: *out, FuzzTime: *fuzztime, CarryCache: *carry, Progress: stdout, Telemetry: tel})
 	warnTelemetry(stderr, "plant", tel)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz plant:", err)

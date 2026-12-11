@@ -159,12 +159,12 @@ func TestSeedsOnly(t *testing.T) {
 	if got := read(t, filepath.Join(f.out, "controls.tsv")); got != wantControls {
 		t.Errorf("controls.tsv:\n%q\nwant\n%q", got, wantControls)
 	}
-	wantResults := "defect\tgen\tlib\toutcome\tdetail\n" +
-		"D1\tgen1\ttiny\tkilled-by-seeds\t-\n" +
-		"D2\tgen1\ttiny\tsurvived\tseeds only, 1 fuzz functions not fuzzed\n" +
-		"D3\tgen1\ttiny\tharness-error\tpatch does not apply\n" +
-		"D4\tgen1\ttiny\tharness-error\tseeds step did not build/run\n" +
-		"D5\tgen1\ttiny\tharness-error\tpatch does not apply\n"
+	wantResults := "defect\tgen\tlib\toutcome\tdetail\trerun\tfirst\n" +
+		"D1\tgen1\ttiny\tkilled-by-seeds\t-\t-\t-\n" +
+		"D2\tgen1\ttiny\tsurvived\tseeds only, 1 fuzz functions not fuzzed\t-\t-\n" +
+		"D3\tgen1\ttiny\tharness-error\tpatch does not apply\t-\t-\n" +
+		"D4\tgen1\ttiny\tharness-error\tseeds step did not build/run\trerun\tharness-error\n" +
+		"D5\tgen1\ttiny\tharness-error\tpatch does not apply\t-\t-\n"
 	if got := read(t, filepath.Join(f.out, "results.tsv")); got != wantResults {
 		t.Errorf("results.tsv:\n%q\nwant\n%q", got, wantResults)
 	}
@@ -249,9 +249,12 @@ func TestFuzzSmoke(t *testing.T) {
 
 func TestSeedOutcome(t *testing.T) {
 	for log, want := range map[string]string{
-		"--- FAIL: TestX (0.00s)\nFAIL\nFAIL\texample.com/x\t0.1s\n":        KilledBySeeds,
-		"panic: boom\nFAIL\texample.com/x\t0.1s\n":                          KilledBySeeds,
-		"# example.com/x\nx.go:1: undefined: y\nFAIL\texample.com/x\n":      HarnessError,
+		"--- FAIL: TestX (0.00s)\nFAIL\nFAIL\texample.com/x\t0.1s\n":                  KilledBySeeds,
+		"panic: boom\nFAIL\texample.com/x\t0.1s\n":                                    KilledBySeeds,
+		"# example.com/x\nx.go:1: undefined: y\nFAIL\texample.com/x [build failed]\n": HarnessError,
+		// "undefined:" inside a test failure message is a kill, not a build problem.
+		"--- FAIL: TestX (0.00s)\n    x_test.go:9: got undefined: y\nFAIL\nFAIL\texample.com/x\t0.1s\n":     KilledBySeeds,
+		"--- FAIL: TestX\n    x_test.go:9: [build failed] cannot find package\nFAIL\texample.com/x\t0.1s\n": KilledBySeeds,
 		"FAIL\texample.com/x [build failed]\n":                              HarnessError,
 		"--- FAIL: TestX\nFAIL\texample.com/y [setup failed]\n":             HarnessError,
 		"go: updates to go.mod needed\n":                                    HarnessError,
@@ -294,5 +297,157 @@ func TestRefusals(t *testing.T) {
 				t.Errorf("error %v, want %q", err, c.want)
 			}
 		})
+	}
+}
+
+func newRunnerFixture(t *testing.T, f fixture, carry bool) (Options, *runner) {
+	t.Helper()
+	return Options{Lib: f.lib, Defects: f.defects, Harness: f.harness, Out: f.out, CarryCache: carry}, nil
+}
+
+// runWithHook is Run with the harness run replaced; it returns the report.
+func runWithHook(t *testing.T, o Options, hook func(r *runner, wd, name string) (string, string)) Report {
+	t.Helper()
+	testRunHook = hook
+	defer func() { testRunHook = nil }()
+	rep, err := Run(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rep
+}
+
+// Rerun happens once, on harness-error only, and stays visible.
+func TestRerunOnHarnessError(t *testing.T) {
+	f := newFixture(t, fixtureHarness, []string{"D1", "D2", "D3"}, map[string]string{"D1": patchSeeded, "D2": patchDeep, "D3": patchBroken})
+	calls := map[string]int{}
+	o, _ := newRunnerFixture(t, f, false)
+	rep := runWithHook(t, o, func(r *runner, wd, name string) (string, string) {
+		calls[name]++
+		switch {
+		case strings.HasPrefix(name, "D1") && calls[name] == 1:
+			return HarnessError, "flaky"
+		case strings.HasPrefix(name, "D1"):
+			return KilledBySeeds, "-"
+		case strings.HasPrefix(name, "D3"):
+			return HarnessError, "always"
+		}
+		return Survived, "-"
+	})
+	if calls["D1-gen1"] != 2 || calls["D2-gen1"] != 1 || calls["D3-gen1"] != 2 || calls["ctl-gen1-tiny"] != 1 {
+		t.Errorf("run counts %v: want harness-error rerun exactly once, others never", calls)
+	}
+	d1, d2, d3 := rep.Results[0], rep.Results[1], rep.Results[2]
+	if d1.Outcome != KilledBySeeds || !d1.Rerun || d1.First != HarnessError {
+		t.Errorf("D1 = %+v", d1)
+	}
+	if d2.Rerun || d2.First != "" {
+		t.Errorf("D2 marked as rerun: %+v", d2)
+	}
+	if d3.Outcome != HarnessError || !d3.Rerun {
+		t.Errorf("D3 = %+v", d3)
+	}
+	want := "D1\tgen1\ttiny\tkilled-by-seeds\t-\trerun\tharness-error\n"
+	if !strings.Contains(read(t, filepath.Join(f.out, "results.tsv")), want) {
+		t.Errorf("results.tsv lacks %q", want)
+	}
+}
+
+// The fuzz cache is empty at the start of every run unless --carry-cache.
+func TestFuzzCacheIsCleanPerRun(t *testing.T) {
+	for _, carry := range []bool{false, true} {
+		f := newFixture(t, fixtureHarness, []string{"D1", "D2"}, map[string]string{"D1": patchSeeded, "D2": patchDeep})
+		o, _ := newRunnerFixture(t, f, carry)
+		if carry {
+			cache := filepath.Join(t.TempDir(), "gocache")
+			t.Setenv("GOCACHE", cache)
+		}
+		var seen []bool
+		runWithHook(t, o, func(r *runner, wd, name string) (string, string) {
+			sentinel := filepath.Join(r.goCache, "fuzz", "sentinel")
+			_, err := os.Stat(sentinel)
+			seen = append(seen, err == nil)
+			write(t, sentinel, "x") // what a fuzz run leaves behind
+			return Survived, "-"
+		})
+		// control, D1, D2
+		want := []bool{false, false, false}
+		if carry {
+			want = []bool{false, true, true}
+		}
+		if !reflect.DeepEqual(seen, want) {
+			t.Errorf("carry=%v: sentinel seen before runs = %v, want %v", carry, seen, want)
+		}
+	}
+}
+
+// Two defects in both orders give the same outcomes (real runs, 1s of fuzzing).
+func TestOrderDoesNotMatter(t *testing.T) {
+	if testing.Short() {
+		t.Skip("fuzzes")
+	}
+	got := map[string]string{}
+	for _, order := range [][]string{{"D1", "D2"}, {"D2", "D1"}} {
+		f := newFixture(t, fixtureHarness, order, map[string]string{"D1": patchSeeded, "D2": patchDeep})
+		for _, x := range f.run(t, time.Second).Results {
+			k := x.Defect.ID
+			v := x.Outcome + "|" + x.Detail
+			if prev, ok := got[k]; ok && prev != v {
+				t.Errorf("%s: %s in one order, %s in the other", k, prev, v)
+			}
+			got[k] = v
+		}
+	}
+	if !strings.HasPrefix(got["D1"], KilledBySeeds) || !strings.HasPrefix(got["D2"], KilledByFuzz) {
+		t.Errorf("outcomes %v", got)
+	}
+}
+
+// The harness sees an allow-listed environment: the dump is compared by name.
+func TestHarnessEnvironmentIsScrubbed(t *testing.T) {
+	canaries := []string{"CANARY_TOKEN", "GITHUB_TOKEN", "HTTPS_PROXY", "HTTP_PROXY", "SSH_AUTH_SOCK", "AWS_SECRET_ACCESS_KEY", "ANTHROPIC_API_KEY", "GH_TOKEN"}
+	for _, c := range canaries {
+		t.Setenv(c, "canary-value-not-printed")
+	}
+	dump := filepath.Join(t.TempDir(), "env-names")
+	src := `package aiharness_count
+
+import (
+	"os"
+	"sort"
+	"strings"
+	"testing"
+)
+
+func TestDump(t *testing.T) {
+	var names []string
+	for _, e := range os.Environ() {
+		names = append(names, e[:strings.Index(e, "=")])
+	}
+	sort.Strings(names)
+	os.WriteFile("` + dump + `", []byte(strings.Join(names, "\n")+"\nHOME="+os.Getenv("HOME")), 0o600)
+}
+
+func FuzzCount(f *testing.F) { f.Add("a"); f.Fuzz(func(t *testing.T, s string) {}) }
+`
+	f := newFixture(t, src, []string{"D1"}, map[string]string{"D1": patchSeeded})
+	f.run(t, 0)
+	got := read(t, dump)
+	names := map[string]bool{}
+	for _, l := range strings.Split(got, "\n") {
+		names[strings.SplitN(l, "=", 2)[0]] = true
+	}
+	for _, c := range canaries {
+		if names[c] {
+			t.Errorf("the harness environment holds %s", c)
+		}
+	}
+	for _, need := range []string{"PATH", "HOME", "GOCACHE", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN", "GOMAXPROCS"} {
+		if !names[need] {
+			t.Errorf("the harness environment lacks %s", need)
+		}
+	}
+	if !strings.Contains(got, "HOME="+filepath.Join(f.out, "home")) {
+		t.Error("HOME is not the temp dir under --out")
 	}
 }
