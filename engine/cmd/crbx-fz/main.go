@@ -114,6 +114,11 @@ usage:
                     clean library and runs the harness (tests and seeds, then fuzzing); a harness that fails on
                     the clean library counts for nothing (exit 1). RUNS UNTRUSTED CODE: isolated zone only
                     (no secrets, no network); logs may contain crash inputs
+  crbx-fz sast ingest --sarif FILE --module DIR [--candidates FILE] [--json] [--run --tool gosec|semgrep]
+  crbx-fz sast compare --sarif FILE --defects DIR [--module DIR] [--window N] [--json]
+                    SAST findings (SARIF from gosec, Semgrep, CodeQL) as triage candidates, and which planted
+                    defects they see (SEEN / NOT-SEEN, "seen N of M"); the files are only read; a scanner runs
+                    only with --run (never by default)
   crbx-fz record --out DIR [--interval 5s] [--price-per-hour EUR] -- CMD ARGS...
                     run CMD and write run telemetry into DIR (must not exist): manifest, host samples, events
                     (CMD may append "CRBX-EVENT phase start|end|note id [k=v ...]" lines to $CRBX_EVENTS);
@@ -157,6 +162,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdPlant(args[1:], stdout, stderr)
 	case "record":
 		return cmdRecord(args[1:], stdout, stderr)
+	case "sast":
+		return cmdSast(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
