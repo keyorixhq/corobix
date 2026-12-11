@@ -134,6 +134,9 @@ type Target struct {
 	// SeedHit: a starting input already failed inside the target (see harness.SeedCause); it was left
 	// out and the target is fuzzed. A candidate finding on documented input, not found by fuzzing.
 	SeedHit string `json:"seed_hit,omitempty"`
+	// Timeout is set only on a target read from a keyorix targets.conf (package
+	// fuzzconf): its go test -fuzztime, as written.
+	Timeout string `json:"timeout,omitempty"`
 	Skipped string `json:"skipped,omitempty"` // why discovery did not pick it (filled for near misses)
 }
 
