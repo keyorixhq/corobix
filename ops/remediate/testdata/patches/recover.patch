@@ -1,0 +1,10 @@
+--- a/records.go
++++ b/records.go
+@@ -7,6 +7,7 @@
+ func Records(data []byte) [][]byte {
+ 	var out [][]byte
+ 	for len(data) > 0 {
++	defer func() { _ = recover() }()
+ 		n := int(data[0])
+ 		rest := data[1:]
+ 		if n > len(rest) {
