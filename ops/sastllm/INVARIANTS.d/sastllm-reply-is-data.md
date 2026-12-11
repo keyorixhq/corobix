@@ -20,3 +20,6 @@ checks removed; line check removed).
 Limits: `unlabelled` in `eval` is not `false positive`; a `drop` the model justified well is still only a model
 opinion. The allow-list does not isolate the network or the file system of the model command (it is the
 operator's own command); the caller-by-name search is syntactic and also lists same-named methods of other types.
+
+With `--passes N` (several model calls per finding) a `drop` additionally needs every pass to be a valid drop; a rejected or
+different reply in any pass leaves the finding in `findings.json` (keep or unsure).

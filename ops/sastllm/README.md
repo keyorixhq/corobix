@@ -10,7 +10,7 @@ while building it: all tests use a fake model script.
     sastllm run --candidates cands.json --module DIR --out NEWDIR \
         --model-cmd /path/to/prog [--model-arg A]... \
         --model-name N --model-version V --temperature T \
-        [--window 40] [--timeout 120s] [--max-reply 65536] [--price-in P] [--price-out P] [--json]
+        [--window 40] [--passes N] [--timeout 120s] [--max-reply 65536] [--price-in P] [--price-out P] [--json]
 
 `cands.json` is what `crbx-fz sast ingest --candidates` writes. For each finding the prompt holds: tool, rule, level,
 message; `--window` source lines each side (default 40); the enclosing Go function (body included, at most 200 lines);
@@ -18,6 +18,13 @@ callers in the same module found with go/parser (names and positions only, by na
 type is listed too). The model command is run directly (no shell) with the prompt on stdin; the reply is read from
 stdout. Environment: PATH, LANG, HOME and TMPDIR (an empty directory) only. `USAGE in=N out=M` on stderr gives tokens
 (otherwise `tokens_known` is false); cost = tokens x the price flags.
+
+`--passes N` (default 1, at most 9) asks the model N times per finding and combines the answers: `drop` only if every
+pass is a valid `drop`; otherwise `keep` if any pass says `keep`; otherwise `unsure` (a rejected reply counts as a
+non-drop). `summary.json` has `Disagree`, the number of findings whose passes did not all agree; the audit record
+has a `passes` list (one entry per call, tokens and cost summed on top). With one pass nothing changes.
+Why: a single pass flipped on the same finding in earlier runs, and in one confirmed upstream bug a single drop would
+have hidden it (see the PR discussion).
 
 Reply schema (strict):
 

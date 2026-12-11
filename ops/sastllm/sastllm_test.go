@@ -334,3 +334,70 @@ func TestCLI(t *testing.T) {
 		t.Fatal("usage")
 	}
 }
+
+// counterModel answers from a per-finding counter file: the n-th call for a
+// finding gets the n-th word of its list (d=drop, k=keep, x=garbage).
+func counterModel(t *testing.T, words string) *Model {
+	t.Helper()
+	dir := t.TempDir()
+	return fake(t, `d="`+dir+`"
+cat >/dev/null
+n=$(cat "$d/n" 2>/dev/null || echo 0)
+n=$((n+1)); echo $n > "$d/n"
+w=$(echo "`+words+`" | cut -d' ' -f$n)
+case "$w" in
+k) echo '{"verdict":"keep","reason":"real","data_path":[]}' ;;
+d) echo '{"verdict":"drop","reason":"fp","data_path":[]}' ;;
+*) echo 'not json' ;;
+esac`)
+}
+
+func TestPassesConsensus(t *testing.T) {
+	cases := []struct {
+		words string
+		want  string
+		diff  int
+	}{
+		{"d d d", Drop, 0},
+		{"d k d", Keep, 1},
+		{"k d d", Keep, 1},
+		{"d x d", Unsure, 1},
+		{"x x x", Unsure, 0},
+	}
+	for _, c := range cases {
+		mod, _ := module(t)
+		out := filepath.Join(t.TempDir(), "o")
+		s, err := Process([]Cand{cand("r", 8, 8)}, Options{Module: mod, Window: 5, Model: counterModel(t, c.words), Passes: 3}, out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a := readFile(t, filepath.Join(out, "audit", "0000.json"))
+		var got struct {
+			Verdict string
+			Passes  []AuditPass
+		}
+		if err := json.Unmarshal([]byte(a), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Verdict != c.want || len(got.Passes) != 3 || s.Disagree != c.diff {
+			t.Errorf("%q: verdict %q passes %d disagree %d, want %q 3 %d", c.words, got.Verdict, len(got.Passes), s.Disagree, c.want, c.diff)
+		}
+		if c.want == Drop && !has(readFile(t, filepath.Join(out, "dropped.json")), "fp") {
+			t.Errorf("%q: a unanimous drop must be in dropped.json", c.words)
+		}
+		if c.want != Drop && has(readFile(t, filepath.Join(out, "dropped.json")), "\"verdict\"") {
+			t.Errorf("%q: a non-unanimous drop must not be in dropped.json", c.words)
+		}
+	}
+}
+
+func TestSinglePassHasNoPassesField(t *testing.T) {
+	mod, _ := module(t)
+	out := filepath.Join(t.TempDir(), "o")
+	if _, err := Process([]Cand{cand("r", 8, 8)}, Options{Module: mod, Window: 5, Model: counterModel(t, "d")}, out); err != nil {
+		t.Fatal(err)
+	}
+	if has(readFile(t, filepath.Join(out, "audit", "0000.json")), "\"passes\"") {
+		t.Error("one pass must keep the old audit shape")
+	}
+}
