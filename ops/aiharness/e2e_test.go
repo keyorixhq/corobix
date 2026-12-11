@@ -146,7 +146,7 @@ func TestEndToEndRetryThenSuccess(t *testing.T) {
 	// the compiler error of attempt 1 is in the prompt of attempt 2, cut to 40 lines
 	p2, _ := os.ReadFile(filepath.Join(mdir, "seen", "1.txt"))
 	if !strings.Contains(string(p2), "does not compile") || !strings.Contains(string(p2), "undefined: mini.Nope") {
-		t.Errorf("no compiler feedback in the second prompt:\n%s", string(p2[len(p2)-500:]))
+		t.Errorf("no compiler feedback in the second prompt (len %d):\n%s", len(p2), string(p2))
 	}
 	// both attempts are kept
 	r1 := readRecord(t, AttemptDir(c.Audit, "mini", "mini.Parse", 1))

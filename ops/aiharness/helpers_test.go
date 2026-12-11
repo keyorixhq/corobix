@@ -23,7 +23,7 @@ func fakeModel(t *testing.T, replies ...string) (cmd, dir string) {
 	}
 	script := `#!/bin/sh
 d="` + dir + `"
-n=$(ls "$d/seen" | wc -l)
+n=$(ls "$d/seen" | wc -l | tr -d " ")
 cat > "$d/seen/$n.txt"
 n=$((n+1))
 [ -f "$d/reply$n" ] || n=` + string(rune('0'+len(replies))) + `
