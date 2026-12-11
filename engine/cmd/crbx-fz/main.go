@@ -20,6 +20,9 @@
 //	    replay kept inputs on the pinned tree and on another version of the module
 //	    and report the inputs on which the two behave differently (leads, not
 //	    findings); offline unless --latest; exit 1 when an input differs
+//	crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
+//	    one row per kept crashing input (sha256, length, class, oracle, target,
+//	    found_at, defect_id), never the bytes; exit 1 if the guard refuses
 //	crbx-fz check [--seeds] [--json] [DIR]
 //	    hand-written harnesses: every FuzzXxx needs a positive control in its
 //	    package; exit 1 if one is missing
@@ -71,6 +74,9 @@ usage:
                     replay kept inputs on the pinned tree and on another version of the module (--newer: newest in
                     the local module cache, no network; --latest: ask the module proxy, USES THE NETWORK) and list
                     the inputs on which the two behave differently; leads for a person, not findings; exit 1 if any
+  crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
+                    one row per kept crashing input under PATH (sha256, length, class, oracle, target, found_at,
+                    defect_id), never the bytes; nothing is run; exit 1 if the guard refuses the output
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
@@ -113,6 +119,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdConfirm(args[1:], stdout, stderr)
 	case "vdiff":
 		return cmdVdiff(args[1:], stdout, stderr)
+	case "export-features":
+		return cmdExportFeatures(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":
