@@ -30,6 +30,9 @@
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
 //	    and a planted panic in the target function is seen (red proof)
+//	crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] --isolated
+//	    apply planted defects to copies of a clean library and report how many a
+//	    hand- or AI-written harness kills; runs untrusted code, isolated zone only
 package main
 
 import (
@@ -96,6 +99,11 @@ usage:
                     shifted, a condition negated), copy by copy, and counts the copies the harness catches;
                     survivors are listed for a person to read; --harness measures a hand-written harness
                     (a package under DIR) instead of the generated one
+  crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] --isolated
+                    does a harness find planted defects? applies each patch of --defects to a copy of the
+                    clean library and runs the harness (tests and seeds, then fuzzing); a harness that fails on
+                    the clean library counts for nothing (exit 1). RUNS UNTRUSTED CODE: isolated zone only
+                    (no secrets, no network); logs may contain crash inputs
   crbx-fz version
 `
 
@@ -127,6 +135,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdCheck(args[1:], stdout, stderr)
 	case "health":
 		return cmdHealth(args[1:], stdout, stderr)
+	case "plant":
+		return cmdPlant(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
