@@ -193,7 +193,7 @@ file_pr() {
   issue_no=$(crash_issue_for "$fn")
   issue_note=""; todo_tail=" Link the crash issue by hand (none or several open ones for this target)."
   if [ -n "$issue_no" ]; then # GUARD:issue-link
-    issue_note=$'\n\nCloses #'"$issue_no"; todo_tail=" The crash issue closes with this PR (merged or closed)."
+    issue_note=$'\n\nCloses #'"$issue_no"; todo_tail=" The crash issue closes when this PR is merged; if the PR is closed without merging, the crash issue is closed automatically within about 10 minutes."
   fi
   body=$(printf '%s\n' \
     "Automatic intake by crasher-process.sh. Nothing here is triaged: no KFZ record, severity or class.$issue_note" \

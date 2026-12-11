@@ -313,7 +313,7 @@ sc_pr_links_the_open_crash_issue() {
   run_proc
   need "one PR opened" test "$(n_gh)" = 1 || return 1
   need "PR body carries 'Closes #275'" grep -q '^Closes #275$' "$T/gh.log" || return 1
-  need "PR body says the issue closes with the PR" grep -q 'crash issue closes with this PR' "$T/gh.log"
+  need "PR body says the issue closes with the PR" grep -q 'crash issue closes when this PR is merged' "$T/gh.log"
 }
 sc_pr_no_link_when_ambiguous() {
   add_crasher FuzzFoo $HASH
