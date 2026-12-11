@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/keyorixhq/corobix/engine/harness"
+	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 // Outcomes of one run of the harness against one copy of the library.
@@ -48,6 +49,8 @@ type Options struct {
 	Out      string        // result directory; must not exist
 	FuzzTime time.Duration // per fuzz function; 0 runs the seeds only
 	Progress io.Writer     // one line per finished run (nil = none)
+	// Telemetry gets a start and end event and a result per run (nil = none).
+	Telemetry *telemetry.Writer
 }
 
 // Result is one line of results.tsv.
@@ -196,10 +199,14 @@ func Run(o Options) (Report, error) {
 	if err != nil {
 		return rep, err
 	}
+	done := r.record("plant-control", rep.Gen+"/"+rep.Lib)
 	outcome, detail := r.runOne(wd, name)
 	rep.ControlResult, rep.ControlDetail = ControlOK, detail
 	if outcome != Survived {
 		rep.ControlResult = "control-FAIL(" + outcome + ")"
+		done("control-FAIL:" + outcome)
+	} else {
+		done(ControlOK)
 	}
 	if err := r.line(controls, rep.Gen, rep.Lib, rep.ControlResult, detail); err != nil {
 		return rep, err
@@ -213,16 +220,30 @@ func Run(o Options) (Report, error) {
 		if err != nil {
 			return rep, err
 		}
+		done := r.record("plant-defect", d.ID)
 		outcome, detail := HarnessError, "patch does not apply"
 		if r.applyPatch(wd, name, d.ID) {
 			outcome, detail = r.runOne(wd, name)
 		}
+		done(outcome)
 		rep.Results = append(rep.Results, Result{d, outcome, detail})
 		if err := r.line(results, d.ID, rep.Gen, rep.Lib, outcome, detail); err != nil {
 			return rep, err
 		}
 	}
 	return rep, nil
+}
+
+// record marks the start of one run in the telemetry; the returned function
+// records its end and outcome. Only ids and fixed outcome words go there.
+func (r *runner) record(kind, id string) func(outcome string) {
+	id = telemetry.CleanID(id)
+	start := time.Now()
+	r.o.Telemetry.Event(kind, telemetry.Start, id, nil)
+	return func(outcome string) {
+		r.o.Telemetry.Event(kind, telemetry.End, id, map[string]string{"outcome": outcome})
+		r.o.Telemetry.Result(telemetry.Result{Kind: kind, ID: id, Outcome: outcome, WallS: time.Since(start).Seconds()})
+	}
 }
 
 func (r *runner) line(f *os.File, fields ...string) error {

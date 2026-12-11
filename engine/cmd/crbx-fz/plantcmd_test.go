@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/keyorixhq/corobix/engine/plant"
+	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 func TestPlantRefusesWithoutIsolated(t *testing.T) {
@@ -63,9 +64,10 @@ func TestPlantExitCodes(t *testing.T) {
 		body    string
 		rc      int
 		summary string
+		control string
 	}{
-		"control passes": {`if tiny.One() != 1 { t.Fatal("wrong") }`, 0, "plant: killed 1/1 (gen h, lib tiny), seeds only\n"},
-		"control fails":  {`t.Fatal("always")`, 1, "plant: killed 0/0 (gen h, lib tiny), seeds only; invalid, not counted: D1 (control-FAIL(killed-by-seeds))\n"},
+		"control passes": {`if tiny.One() != 1 { t.Fatal("wrong") }`, 0, "plant: killed 1/1 (gen h, lib tiny), seeds only\n", "control-ok"},
+		"control fails":  {`t.Fatal("always")`, 1, "plant: killed 0/0 (gen h, lib tiny), seeds only; invalid, not counted: D1 (control-FAIL(killed-by-seeds))\n", "control-FAIL:killed-by-seeds"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -86,9 +88,22 @@ func TestPlantExitCodes(t *testing.T) {
 			}
 			var out, errb bytes.Buffer
 			rc := run([]string{"plant", "--lib", filepath.Join(dir, "tiny"), "--defects", filepath.Join(dir, "d"),
-				"--harness", filepath.Join(dir, "h"), "--out", filepath.Join(dir, "res"), "--fuzztime", "0", "--isolated"}, &out, &errb)
+				"--harness", filepath.Join(dir, "h"), "--out", filepath.Join(dir, "res"), "--fuzztime", "0", "--isolated",
+				"--telemetry", filepath.Join(dir, "tel")}, &out, &errb)
 			if rc != c.rc || !strings.Contains(out.String(), c.summary) {
 				t.Errorf("rc %d (want %d)\nstdout:\n%s\nstderr:\n%s", rc, c.rc, out.String(), errb.String())
+			}
+			tel := filepath.Join(dir, "tel")
+			if err := telemetry.Validate(tel); err != nil {
+				t.Fatal(err)
+			}
+			files := allFiles(t, tel)
+			for _, w := range []string{`{"kind":"plant-control","id":"h/tiny","outcome":"` + c.control + `",`,
+				`{"kind":"plant-defect","id":"D1","outcome":"killed-by-seeds",`,
+				`"phase":"plant-defect","event":"start","id":"D1"`, `"phase":"plant-defect","event":"end","id":"D1"`} {
+				if !strings.Contains(files, w) {
+					t.Errorf("telemetry lacks %s:\n%s", w, files)
+				}
 			}
 		})
 	}

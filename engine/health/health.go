@@ -14,6 +14,7 @@ import (
 
 	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/target"
+	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 // Verdicts of one changed copy.
@@ -79,6 +80,9 @@ type Options struct {
 	NoControl bool
 	// Resources also measures CPU time and peak memory of every run (Linux only).
 	Resources bool
+	// Telemetry gets a start and end event and a result for the control and for
+	// every changed copy (nil = none).
+	Telemetry *telemetry.Writer
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -158,10 +162,14 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	context.AfterFunc(ctx, stop) // after the first signal, the next one is not caught
 	if !opt.NoControl && len(ms) > 0 {
 		logf("control: the harness on the unchanged code")
-		rep.Control = control(fuzzOne(root, t, per, fzrun.Options{NoMinimize: true, Sample: opt.Resources}))
+		done := record(opt.Telemetry, "health-control", t.ID)
+		co := fuzzOne(root, t, per, fzrun.Options{NoMinimize: true, Sample: opt.Resources})
+		rep.Control = control(co)
 		if ctx.Err() != nil {
 			return rep, ErrInterrupted
 		}
+		verdict, _, _ := strings.Cut(rep.Control, ":") // the first word; the rest is prose
+		done(verdict, metricsOf(co, ""))
 		if rep.Control != ControlOK {
 			logf("control failed: %s; no changed copy is run", rep.Control)
 			return rep, nil
@@ -210,6 +218,8 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			return rep, err
 		}
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
+		// The id is the number of the copy: its description quotes the source.
+		done := record(opt.Telemetry, "health-mutant", fmt.Sprintf("%s#%d", t.ID, i+1))
 		o := fuzzOne(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources})
 		// The copy is finished, its replay included, so what it saved can go. A file that
 		// cannot be removed would be a seed of the next copy: stop instead.
@@ -235,6 +245,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			rep.Survived++
 		}
 		out.Metrics = metricsOf(o, out.Verdict)
+		done(out.Verdict, out.Metrics)
 		rep.Results = append(rep.Results, out)
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
@@ -243,6 +254,19 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		rep.Totals = totalsOf(rep.Results, time.Since(start))
 	}
 	return rep, nil
+}
+
+// record marks the start of one run in the telemetry; the returned function
+// records its end and what came out. A run cut off by a signal has no end.
+func record(w *telemetry.Writer, kind, id string) func(string, Metrics) {
+	id = telemetry.CleanID(id)
+	start := time.Now()
+	w.Event(kind, telemetry.Start, id, nil)
+	return func(outcome string, m Metrics) {
+		w.Event(kind, telemetry.End, id, map[string]string{"outcome": outcome})
+		w.Result(telemetry.Result{Kind: kind, ID: id, Outcome: outcome, WallS: time.Since(start).Seconds(),
+			Execs: m.Execs, ExecsPerSec: m.ExecsPerSec, NewInteresting: m.NewInteresting})
+	}
 }
 
 // ControlOK is the Control of a harness that passes on the unchanged code.
