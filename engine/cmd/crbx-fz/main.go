@@ -23,6 +23,9 @@
 //	crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
 //	    one row per kept crashing input (sha256, length, class, oracle, target,
 //	    found_at, defect_id), never the bytes; exit 1 if the guard refuses
+//	crbx-fz targets --conf PATH [--budget PATH] [--json]
+//	    list the [target:<id>] sections of a fuzz.conf; read only, nothing in
+//	    the file is run; unknown keys are warnings; exit 2 on a malformed section
 //	crbx-fz check [--seeds] [--json] [DIR]
 //	    hand-written harnesses: every FuzzXxx needs a positive control in its
 //	    package; exit 1 if one is missing
@@ -84,6 +87,9 @@ usage:
   crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
                     one row per kept crashing input under PATH (sha256, length, class, oracle, target, found_at,
                     defect_id), never the bytes; nothing is run; exit 1 if the guard refuses the output
+  crbx-fz targets --conf PATH [--budget PATH] [--json]
+                    list the [target:<id>] sections of a fuzz.conf (id, pkg, func, run, timeout, tags); the file is
+                    only read, nothing in it is run; unknown keys are warnings; exit 2 on a malformed section
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
@@ -139,6 +145,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdVdiff(args[1:], stdout, stderr)
 	case "export-features":
 		return cmdExportFeatures(args[1:], stdout, stderr)
+	case "targets":
+		return cmdTargets(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":
