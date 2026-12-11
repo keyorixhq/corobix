@@ -11,7 +11,7 @@ Maintain one fuzz rig for every project (keyorix, dashdiag, libraries) instead o
 | Step | What | Risk |
 |---|---|---|
 | 1 | Shared data schema: run record and telemetry (`manifest`, `host.jsonl`, `events.jsonl`, `results.jsonl`) in `engine/telemetry`, and a thin bash writer for keyorix `fuzz-runner.sh` and oracle-health (ENG-TELEM-2) | low |
-| 2 | `crbx-fz` reads the target description keyorix already has (`fuzz.conf` `[target:<id>]`) as a `target.yaml` (ENG-RIG-2); nothing in keyorix is rewritten | low |
+| 2 | `crbx-fz` reads the target description keyorix already has (`scripts/fuzzing/targets.conf`, lines `pkg|FuzzFunc|fuzztime`, generated from `targets.d/*.conf`, plus `targets.d/BUDGET.tsv` for priority) as the engine's target model (ENG-RIG-2); nothing in keyorix is rewritten | low |
 | 3 | One check for "can the oracle still see a defect": this document | medium, needs a parity gate |
 | 4 | `fuzz-runner.sh` becomes a thin wrapper over `crbx-fz run` | high; decided only on data from steps 1 to 3 |
 
@@ -60,7 +60,7 @@ Engine changes, in order:
 
 ## Decisions (Andrei, 2026-12-11)
 
-1. Target description: left to the recommendation. Recommended and adopted: `fuzz.conf` stays the source of truth for keyorix. The engine reads it (ENG-RIG-2) and builds the `target.yaml` model from it in memory or as a generated file; nobody hand-writes `target.yaml` for keyorix. Revisit only if `fuzz.conf` cannot carry what the module spec needs (oracle proofs, `approved_by`, expected rejections); then extend `fuzz.conf` first, and decide on a file format change separately.
+1. Target description: left to the recommendation. Recommended and adopted: keyorix's own target description stays the source of truth: `targets.d/*.conf` (one `pkg|FuzzFunc|fuzztime` line each, with a comment) generating `targets.conf`, and `BUDGET.tsv` for priority. (Correction: this document first said `fuzz.conf` `[target:<id>]`; that format does not exist in keyorix, it is what the engine's own `gen` writes. Checked against the keyorix repo on 2026-12-11: 459 targets in `targets.conf`, 459 files in `targets.d/`.) The engine reads it (ENG-RIG-2) and builds the `target.yaml` model from it in memory or as a generated file; nobody hand-writes `target.yaml` for keyorix. Revisit only if `targets.d` cannot carry what the module spec needs (oracle proofs, `approved_by`, expected rejections); then extend `targets.d` first, and decide on a file format change separately.
 2. dashdiag `dashdiag.d` entries join the shared model after keyorix.
 3. The first parity run (oracle-health.sh vs `crbx-fz plant --mode seeds`) may run on pve01, with his explicit "yes" for the run and `GATE=ALLOW`; seeds only, no fuzzing time.
 
