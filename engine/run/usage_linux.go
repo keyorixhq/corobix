@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"os"
 	"strconv"
-	"time"
+
+	"github.com/keyorixhq/corobix/engine/internal/sampleloop"
 )
 
 // ResourcesSupported says whether CPU time and memory of a run can be measured here.
@@ -88,28 +89,14 @@ func sampleTree(root int) (ticks, rssPages int64) {
 // startSampler watches the tree under pid until the returned function is called,
 // after the process has been waited for.
 func startSampler(pid int) func(*os.ProcessState) *Usage {
-	done := make(chan struct{})
-	result := make(chan Usage, 1)
-	go func() {
-		var u Usage
-		timer := time.NewTimer(firstSample)
-		defer timer.Stop()
-		for {
-			select {
-			case <-done:
-				result <- u
-				return
-			case <-timer.C:
-				ticks, pages := sampleTree(pid)
-				u.CPUSeconds = max(u.CPUSeconds, float64(ticks)/userHZ)
-				u.PeakRSSBytes = max(u.PeakRSSBytes, pages*int64(os.Getpagesize()))
-				timer.Reset(sampleEvery)
-			}
-		}
-	}()
+	var u Usage // written by the loop only, read after stop
+	stop := sampleloop.Start(firstSample, sampleEvery, func() {
+		ticks, pages := sampleTree(pid)
+		u.CPUSeconds = max(u.CPUSeconds, float64(ticks)/userHZ)
+		u.PeakRSSBytes = max(u.PeakRSSBytes, pages*int64(os.Getpagesize()))
+	})
 	return func(st *os.ProcessState) *Usage {
-		close(done)
-		u := <-result
+		stop()
 		// The samples miss the time since the last one. The times the kernel hands over
 		// at exit cover the process and every descendant that was waited for.
 		if st != nil {

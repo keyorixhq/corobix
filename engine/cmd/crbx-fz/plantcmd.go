@@ -11,7 +11,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/plant"
 )
 
-const plantUsage = "usage: crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] --isolated"
+const plantUsage = "usage: crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] [--telemetry DIR] --isolated"
 
 const plantIsolation = "crbx-fz plant runs the harness code, which is untrusted. Run it only in an isolated zone: no secrets, no network."
 
@@ -28,6 +28,7 @@ func cmdPlant(args []string, stdout, stderr io.Writer) int {
 	out := fs.String("out", "", "result directory, must not exist (default plant-DATE-TIME)")
 	name := fs.String("name", "", "which rows of the lib column to run (default: base name of --lib)")
 	gen := fs.String("gen", "", "label in the gen column (default: base name of --harness)")
+	telemetryDir := fs.String("telemetry", "", telemetryHelp)
 	isolated := fs.Bool("isolated", false, "confirm that this machine is an isolated zone (required)")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -47,8 +48,14 @@ func cmdPlant(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintln(stderr, plantIsolation)
 	fmt.Fprintf(stderr, "WARNING: files under %s and %s may contain crash inputs. Keep them out of reports and pull requests.\n",
 		filepath.Join(*out, "logs"), filepath.Join(*out, "w"))
+	tel, err := openTelemetry(*telemetryDir)
+	if err != nil {
+		fmt.Fprintln(stderr, "crbx-fz plant: --telemetry:", err)
+		return 2
+	}
 	rep, err := plant.Run(plant.Options{Lib: *lib, Name: *name, Defects: *defects, Harness: *hdir, Gen: *gen,
-		Out: *out, FuzzTime: *fuzztime, Progress: stdout})
+		Out: *out, FuzzTime: *fuzztime, Progress: stdout, Telemetry: tel})
+	warnTelemetry(stderr, "plant", tel)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz plant:", err)
 		return 2

@@ -30,6 +30,10 @@
 //	    discover, write fuzz harnesses under DIR/.crbx-fz/harness (run it on a
 //	    throwaway checkout) and check each one: it compiles, its seeds run clean,
 //	    and a planted panic in the target function is seen (red proof)
+//	crbx-fz record --out DIR [--interval 5s] [--price-per-hour EUR] -- CMD ARGS...
+//	crbx-fz record report DIR
+//	    run a command and record the host, its events and results into DIR; the
+//	    second form prints a Markdown report of such a directory
 //	crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] --isolated
 //	    apply planted defects to copies of a clean library and report how many a
 //	    hand- or AI-written harness kills; runs untrusted code, isolated zone only
@@ -94,16 +98,22 @@ usage:
                     its package (proof the oracle catches a planted or known bug); exit 1 if one is missing;
                     --seeds also runs each target's starting inputs once and reports those that already fail,
                     saying whether the harness or the code under test is at fault
-  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--json] [DIR]
+  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--json] [DIR]
                     does the harness of one target notice a bug in it? changes the function a little (a comparison
                     shifted, a condition negated), copy by copy, and counts the copies the harness catches;
                     survivors are listed for a person to read; --harness measures a hand-written harness
                     (a package under DIR) instead of the generated one
-  crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] --isolated
+  crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] [--telemetry DIR] --isolated
                     does a harness find planted defects? applies each patch of --defects to a copy of the
                     clean library and runs the harness (tests and seeds, then fuzzing); a harness that fails on
                     the clean library counts for nothing (exit 1). RUNS UNTRUSTED CODE: isolated zone only
                     (no secrets, no network); logs may contain crash inputs
+  crbx-fz record --out DIR [--interval 5s] [--price-per-hour EUR] -- CMD ARGS...
+                    run CMD and write run telemetry into DIR (must not exist): manifest, host samples, events
+                    (CMD may append "CRBX-EVENT phase start|end|note id [k=v ...]" lines to $CRBX_EVENTS);
+                    exit status is that of CMD; the environment and argument values are not recorded
+  crbx-fz record report DIR
+                    Markdown report of a telemetry directory: wall time, cost, phases, load, memory, results
   crbx-fz version
 `
 
@@ -137,6 +147,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdHealth(args[1:], stdout, stderr)
 	case "plant":
 		return cmdPlant(args[1:], stdout, stderr)
+	case "record":
+		return cmdRecord(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0
