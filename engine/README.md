@@ -46,11 +46,11 @@ cd engine && go run ./cmd/crbx-fz harness --max 10 /path/to/throwaway-checkout
 classes, a ranking where every point has a one-line reason. It never runs the
 code it reads.
 
-Gate (private repo for now): `cd engine && go vet ./... && go test ./...`; moves into `scripts/check.sh` with the public move.
+Gate: `cd engine && go vet ./... && go test ./...`; moves into `scripts/check.sh` with the public move.
 
 ## CI template
 
-`engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. The engine is not published yet, so the old `go install` step could not work. `engine/ci/install-crbx-fz.sh` replaces it: it uses a `crbx-fz` already on PATH, else builds from a checkout that holds `engine/` (`CRBXFZ_SRC_DIR`), else clones `CRBXFZ_SRC_REPO` (default `keyorixhq/corobix`; with the read-only secret `CRBXFZ_SRC_TOKEN` when the repository is private) at `CRBXFZ_SRC_REF`, else `go install`s the published module (`CRBXFZ_MODULE_VERSION`, for after the first release). The runner is the repository variable `CRBXFZ_RUNS_ON` (default `ubuntu-latest`). `engine/ci/crbx-fz-selftest.yml` is a daily `crbx-fz selftest` (about 5 minutes of CPU): red means an oracle broke, so do not trust a clean `quick` until it is green.
+`engine/ci/crbx-fz-quick.yml` runs `crbx-fz quick --since <base>` on pull requests and fails the check when a short fuzz run finds something. Actions are pinned by commit. SARIF upload to Code Scanning is off by default: on a public repository it shows the class, file and line of an unfixed bug to everyone, so enable it only for a private repo or for findings you are ready to show. The engine is not published yet, so the old `go install` step could not work. `engine/ci/install-crbx-fz.sh` replaces it: it uses a `crbx-fz` already on PATH, else builds from a checkout that holds `engine/` (`CRBXFZ_SRC_DIR`), else `go install`s the published module (`CRBXFZ_MODULE_VERSION`, set at release), else, only as an explicit opt-in (`CRBXFZ_SRC_REPO`, default `keyorixhq/corobix`, or `CRBXFZ_SRC_TOKEN` for a private fork), clones that repository at `CRBXFZ_SRC_REF`. The runner is the repository variable `CRBXFZ_RUNS_ON` (default `ubuntu-latest`). `engine/ci/crbx-fz-selftest.yml` is a daily `crbx-fz selftest` (about 5 minutes of CPU): red means an oracle broke, so do not trust a clean `quick` until it is green.
 
 ## Which oracles apply to a target
 
