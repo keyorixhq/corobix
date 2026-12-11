@@ -95,6 +95,15 @@ type Options struct {
 	// Sample measures CPU time and resident memory of the go test process tree
 	// (Linux only, see ResourcesSupported; elsewhere nothing is measured).
 	Sample bool
+	// Parallel is the -parallel of the fuzz process (0 = 2, what it always was).
+	Parallel int
+}
+
+func (o Options) parallel() int {
+	if o.Parallel > 0 {
+		return o.Parallel
+	}
+	return 2
 }
 
 // buildFlags are the go test flags that decide how the code is built.
@@ -130,7 +139,7 @@ func fuzzArgs(t target.Target, d time.Duration, o Options) []string {
 		mt = "0s"
 	}
 	return append(args, "-fuzz", "^"+t.FuzzFunc+"$", "-fuzztime", d.Round(time.Second).String(),
-		"-fuzzminimizetime", mt, "-parallel", strconv.Itoa(2), "./"+filepath.ToSlash(t.HarnessDir))
+		"-fuzzminimizetime", mt, "-parallel", strconv.Itoa(o.parallel()), "./"+filepath.ToSlash(t.HarnessDir))
 }
 
 // goEnv is the environment of a run. Leak reports are switched off for the
