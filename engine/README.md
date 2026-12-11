@@ -149,3 +149,40 @@ permitted. Each version becomes Apache 2.0 two years after it is made available.
 The shell layer in the repository root and the early engine published before this change (public commit `8caa137`,
 2026-12-07) stay under Apache 2.0: a license already granted for a published version is not withdrawn. Decisions and open
 points: `docs/spec/licensing.md`.
+
+## Outcome vocabulary
+
+One set of words says how a harness fared against a defect, for every checker (package `outcome`, one Go type with `String`, `Parse`, `Map` and the table below): `killed-by-seeds`, `killed-by-fuzz`, `survived`, `harness-error`, `control-failed`, `wrong-marker`, `skip`, `known-blind`. Nothing already written changes: `results.tsv` keeps its columns (`defect gen lib outcome detail rerun first`), its first four words are unchanged, and the new words only appear in new situations (`--mode seeds`, `--entries`). `controls.tsv` and the telemetry keep `control-ok` / `control-FAIL(...)` / `control-FAIL:...`; the table is how to read them. The only in-repo reader of these files, `experiments/ai-harness-5/run-heldout.sh`, writes the same file format itself and reads none. Design note: `docs/design/2026-12-11-outcome-vocabulary.md`.
+
+| Written by | Word | Unified outcome | Note |
+|---|---|---|---|
+| plant results.tsv | `killed-by-seeds` | killed-by-seeds | same word |
+| plant results.tsv | `killed-by-fuzz` | killed-by-fuzz | same word |
+| plant results.tsv | `survived` | survived | same word |
+| plant results.tsv | `harness-error` | harness-error | same word |
+| plant results.tsv | `wrong-marker` | wrong-marker | new in --mode seeds |
+| plant results.tsv | `skip` | skip | new; the reason is in the detail column |
+| plant results.tsv | `known-blind` | known-blind | new |
+| plant results.tsv | `control-failed` | control-failed | new, entries mode (a control per entry) |
+| plant controls.tsv / telemetry plant-control | `control-ok` | survived | the harness is green on the clean code |
+| plant controls.tsv | `control-FAIL(*` | control-failed | the clean-code outcome is in the parentheses |
+| plant telemetry plant-control | `control-FAIL:*` | control-failed | the clean-code outcome follows the colon |
+| health telemetry health-mutant | `killed` | killed-by-fuzz | health always fuzzes |
+| health telemetry health-mutant | `survived` | survived | same word |
+| health telemetry health-mutant | `not-built` | harness-error | the changed copy does not compile |
+| health telemetry health-mutant | `inconclusive` | harness-error | the failure could not be reproduced |
+| health telemetry health-control | `ok` | survived | the harness is green on the unchanged code |
+| health telemetry health-control | `failed` | control-failed |  |
+| health telemetry health-control | `not-built` | control-failed | the harness does not build on the unchanged code |
+| health telemetry health-control | `inconclusive` | control-failed |  |
+| oracle-health.sh | `DETECTED` | killed-by-seeds | failed with the marker |
+| oracle-health.sh | `MISSED` | survived |  |
+| oracle-health.sh | `KNOWN-BLIND` | known-blind |  |
+| oracle-health.sh | `BLIND-FIXED` | killed-by-seeds | a known-blind entry that is now killed: flagged for cleaning |
+| oracle-health.sh | `WRONG-MARKER` | wrong-marker |  |
+| oracle-health.sh | `CONTROL-RED` | control-failed |  |
+| oracle-health.sh | `PLANT-STALE` | harness-error | the patch does not apply |
+| oracle-health.sh | `PLANT-BROKEN` | harness-error | the planted run did not build or run |
+| oracle-health.sh | `SKIP` | skip |  |
+
+`TestTableIsDocumented` keeps this table equal to `outcome.Table`.

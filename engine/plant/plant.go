@@ -24,15 +24,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/outcome"
 	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 // Outcomes of one run of the harness against one copy of the library.
 const (
-	KilledBySeeds = "killed-by-seeds" // the tests and seed inputs fail
-	KilledByFuzz  = "killed-by-fuzz"  // the seeds pass, a fuzz function finds a failure
-	Survived      = "survived"        // everything passes
-	HarnessError  = "harness-error"   // did not build or did not run: says nothing about the defect
+	KilledBySeeds = string(outcome.KilledBySeeds) // the tests and seed inputs fail
+	KilledByFuzz  = string(outcome.KilledByFuzz)  // the seeds pass, a fuzz function finds a failure
+	Survived      = string(outcome.Survived)      // everything passes
+	HarnessError  = string(outcome.HarnessError)  // did not build or did not run: says nothing about the defect
+	ControlFailed = string(outcome.ControlFailed) // entries mode: the entry's control is red
+	WrongMarker   = string(outcome.WrongMarker)   // seeds mode: failed without the entry's marker
+	Skip          = string(outcome.Skip)          // not run; the detail says why
+	KnownBlind    = string(outcome.KnownBlind)    // survived, and listed as a known blind spot
 )
 
 // ControlOK is the controls.tsv outcome of a harness that passes on the clean library.
