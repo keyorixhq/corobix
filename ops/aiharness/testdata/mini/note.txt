@@ -1,0 +1,1 @@
+The catalogue could not build a Limits value: the type has a Max bound.
