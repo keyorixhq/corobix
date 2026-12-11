@@ -31,11 +31,16 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 	noControl := fs.Bool("no-control", false, "do not run the harness on the unchanged code first")
 	metrics := fs.Bool("metrics", false, "print executions, speed and time to kill per changed copy, and measure CPU time and peak memory (Linux)")
 	telemetryDir := fs.String("telemetry", "", telemetryHelp)
+	jf := addJobsFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	nJobs, parallel, jok := jf.resolve("health", stderr)
+	if !jok {
+		return 2
+	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -101,7 +106,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz health: --telemetry:", err)
 		return 2
 	}
-	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics, Telemetry: tel})
+	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel})
 	warnTelemetry(stderr, "health", tel)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)

@@ -1,15 +1,19 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"github.com/keyorixhq/corobix/engine/changed"
@@ -17,9 +21,11 @@ import (
 	"github.com/keyorixhq/corobix/engine/finding"
 	"github.com/keyorixhq/corobix/engine/fuzzconf"
 	"github.com/keyorixhq/corobix/engine/harness"
+	"github.com/keyorixhq/corobix/engine/jobs"
 	"github.com/keyorixhq/corobix/engine/known"
 	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/sarif"
+	"github.com/keyorixhq/corobix/engine/target"
 )
 
 const defaultQuickTime = 20 * time.Second
@@ -76,6 +82,16 @@ type quickOut struct {
 	Findings []quickFinder `json:"findings"`
 }
 
+// quickRes is what one target of the run came to; the results are merged in target order.
+type quickRes struct {
+	done    bool
+	notRun  []string
+	seedHit string
+	noTime  string
+	fuzzed  bool
+	found   *fzrun.Finding
+}
+
 type quickFinder struct {
 	Target    string `json:"target"`
 	Class     string `json:"class"`
@@ -118,8 +134,13 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	proxy := fs.String("proxy", defaultProxy, "Go module proxy used by --latest")
 	knownFlag := fs.Bool("known", false, "look each finding up in the OSV advisory database; USES THE NETWORK and sends the module path only")
 	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
+	jf := addJobsFlags(fs)
 	asan := fs.Bool("asan", false, "build targets of packages that use cgo with AddressSanitizer (go test -asan) so memory errors in C code are found; Linux amd64/arm64/loong64 with gcc or clang, otherwise it refuses to run")
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	nJobs, parallel, jok := jf.resolve("quick", stderr)
+	if !jok {
 		return 2
 	}
 	if fs.NArg() > 1 {
@@ -244,34 +265,46 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 			left++
 		}
 	}
-	for _, t := range targets {
-		if t.Status != harness.StatusValidated && t.Status != harness.StatusUnchecked {
-			out.NotRun = append(out.NotRun, t.DisplayName()+": "+t.Status+" "+t.StatusNote)
-			if t.Status == harness.StatusSeedCrash && (t.SeedCause == harness.CauseTarget || t.SeedCause == harness.CauseTargetSpin || t.SeedCause == harness.CauseOracle) {
-				out.SeedHits = append(out.SeedHits, t.DisplayName()+": "+t.StatusNote)
-			}
+	fzOpts.Parallel = parallel
+	ctx := context.Background()
+	if nJobs > 1 {
+		// Concurrent targets: a signal stops new targets, the running ones are waited for.
+		var stop context.CancelFunc
+		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		context.AfterFunc(ctx, stop) // the next signal ends the process the usual way
+	}
+	// Each target has its own harness directory, so concurrent targets share no testdata and
+	// no fuzz cache. The results are gathered per target and merged in target order.
+	results := fuzzTargets(ctx, root, targets, nJobs, *total, started, budget, left, logf, fzrun.FuzzOneWith, res.Module, fzOpts)
+	for i, t := range targets {
+		r := results[i]
+		if !r.done {
 			continue
 		}
-		d, ok := share(*total, time.Since(started), left, budget)
-		left--
-		if !ok {
-			out.NoTime = append(out.NoTime, t.DisplayName())
-			continue
+		out.NotRun = append(out.NotRun, r.notRun...)
+		if r.seedHit != "" {
+			out.SeedHits = append(out.SeedHits, r.seedHit)
 		}
-		logf("fuzzing %s for %s", t.DisplayName(), d)
-		out.Fuzzed++
-		if t.Cgo {
-			out.Cgo = append(out.Cgo, t.DisplayName())
-			if fzOpts.UsesASan(t) {
-				out.ASan = true
+		if r.noTime != "" {
+			out.NoTime = append(out.NoTime, r.noTime)
+		}
+		if r.fuzzed {
+			out.Fuzzed++
+			if t.Cgo {
+				out.Cgo = append(out.Cgo, t.DisplayName())
+				if fzOpts.UsesASan(t) {
+					out.ASan = true
+				}
 			}
 		}
-		o := fzrun.FuzzOneWith(root, t, d, fzOpts)
-		if o.Class != "" {
-			found = append(found, fzrun.Analyze(t, o, res.Module))
-		} else if o.Note != "" {
-			out.NotRun = append(out.NotRun, t.DisplayName()+": not reproduced: "+o.Note)
+		if r.found != nil {
+			found = append(found, *r.found)
 		}
+	}
+	if ctx.Err() != nil {
+		fmt.Fprintln(stderr, "crbx-fz quick: interrupted; the running targets were finished, the rest was not fuzzed")
+		return 2
 	}
 	found = fzrun.Dedupe(found)
 	otherRoot := ""
@@ -472,4 +505,46 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 	for _, n := range out.NotRun {
 		fmt.Fprintf(w, "not fuzzed: %s\n", n)
 	}
+}
+
+// fuzzTargets fuzzes the targets, up to nJobs at a time, and returns one result per target in
+// target order. When ctx is done no further target is started and the running ones are
+// finished; the targets never started have done == false.
+func fuzzTargets(ctx context.Context, root string, targets []target.Target, nJobs int, total time.Duration, started time.Time, budget time.Duration, left int,
+	logf func(string, ...interface{}), fuzz func(string, target.Target, time.Duration, fzrun.Options) fzrun.Outcome, module string, fzOpts fzrun.Options) []quickRes {
+	var mu sync.Mutex
+	results := make([]quickRes, len(targets))
+	jobs.Pool(ctx, nJobs, len(targets), func(i, _ int) {
+		t := targets[i]
+		r := &results[i]
+		if t.Status != harness.StatusValidated && t.Status != harness.StatusUnchecked {
+			r.notRun = append(r.notRun, t.DisplayName()+": "+t.Status+" "+t.StatusNote)
+			if t.Status == harness.StatusSeedCrash && (t.SeedCause == harness.CauseTarget || t.SeedCause == harness.CauseTargetSpin || t.SeedCause == harness.CauseOracle) {
+				r.seedHit = t.DisplayName() + ": " + t.StatusNote
+			}
+			r.done = true
+			return
+		}
+		mu.Lock()
+		// With several jobs a target starts about every (left / jobs) rounds of the budget.
+		d, ok := share(total, time.Since(started), (left+nJobs-1)/nJobs, budget)
+		left--
+		mu.Unlock()
+		if !ok {
+			r.noTime = t.DisplayName()
+			r.done = true
+			return
+		}
+		logf("fuzzing %s for %s", t.DisplayName(), d)
+		r.fuzzed = true
+		o := fuzz(root, t, d, fzOpts)
+		if o.Class != "" {
+			f := fzrun.Analyze(t, o, module)
+			r.found = &f
+		} else if o.Note != "" {
+			r.notRun = append(r.notRun, t.DisplayName()+": not reproduced: "+o.Note)
+		}
+		r.done = true
+	})
+	return results
 }
