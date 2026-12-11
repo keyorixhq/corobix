@@ -1,0 +1,68 @@
+# MODEL INPUT: toml.DecodeError.Position
+# experiment AI-HARNESS-3, item 24, group control-negative
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory module root, import path github.com/pelletier/go-toml/v2
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (e *DecodeError) Position() (row int, column int)
+
+## 2. Doc comment
+
+// Position returns the (line, column) pair indicating where the error
+// occurred in the document. Positions are 1-indexed.
+
+## 3. Declarations of the types the signature mentions
+
+// package toml, module root
+// DecodeError represents an error encountered during the parsing or decoding
+// of a TOML document.
+//
+// In addition to the error message, it contains the position in the document
+// where it happened, as well as a human-readable representation that shows
+// where the error occurred in the document.
+type DecodeError struct {
+	message string
+	line    int
+	column  int
+	key     Key
+
+	human string
+}
+
+// package toml, module root
+// Key represents a TOML key as a sequence of key parts.
+type Key []string
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 8 call(s) in _test.go files of this module; first 8 shown (same directory first, then by path and line).
+
+--- errors_test.go:198 in TestDecodeError_Accessors
+r, c := e.Position()
+
+--- errors_test.go:225 in TestDecodeError_DuplicateContent
+row, col := derr.Position()
+
+--- errors_test.go:280 in TestDecodeError_Position
+row, col := derr.Position()
+
+--- errors_test.go:359 in TestDecodeError_PositionAfterComments
+row, col := derr.Position()
+
+--- errors_test.go:409 in TestErrorPositionConsistency
+pubRow, pubCol := derr.Position()
+
+--- errors_test.go:522 in TestDecodeErrorRedefinition
+row, col := de.Position()
+
+--- errors_test.go:545 in ExampleDecodeError
+row, col := derr.Position()
+
+--- unmarshaler_test.go:5858 in TestIssue806_TableErrorContext
+row, col := de.Position()
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+No template attempt exists for this function: it was not in the set the catalogue was run on.

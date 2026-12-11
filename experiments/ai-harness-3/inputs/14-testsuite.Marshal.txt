@@ -1,0 +1,36 @@
+# MODEL INPUT: testsuite.Marshal
+# experiment AI-HARNESS-3, item 14, group residue
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory internal/testsuite, import path github.com/pelletier/go-toml/v2/internal/testsuite
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func Marshal(v interface{}) ([]byte, error)
+
+## 2. Doc comment
+
+// Marshal is a helper function for calling toml.Marshal
+// 
+// Only needed to avoid package import loops.
+
+## 3. Declarations of the types the signature mentions
+
+(the signature mentions only predeclared types)
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by package-qualified or unqualified name resolved through the file's imports.
+Found 0 call(s) in _test.go files of this module; first 0 shown (same directory first, then by path and line).
+
+(no calls)
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: residue
+template: -
+all_templates: -
+own_params: 1
+flags: -
+fail_code: R-any
+why_not: parameter 1 v: any: dynamic type known only from docs
+recipe: -

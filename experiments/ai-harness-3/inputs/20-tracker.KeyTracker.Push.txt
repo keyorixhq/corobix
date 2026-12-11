@@ -1,0 +1,108 @@
+# MODEL INPUT: tracker.KeyTracker.Push
+# experiment AI-HARNESS-3, item 20, group control-assumption
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory internal/tracker, import path github.com/pelletier/go-toml/v2/internal/tracker
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (t *KeyTracker) Push(node *unstable.Node)
+
+## 2. Doc comment
+
+// Push the given key on the stack.
+
+## 3. Declarations of the types the signature mentions
+
+// package tracker, internal/tracker
+// KeyTracker is a tracker that keeps track of the current Key as the AST is
+// walked.
+type KeyTracker struct {
+	k []string
+}
+
+// package unstable, unstable
+// Node in a TOML expression AST.
+//
+// Depending on Kind, its sequence of children should be interpreted
+// differently.
+//
+//   - Array have one child per element in the array.
+//   - InlineTable have one child per key-value in the table (each of kind
+//     InlineTable).
+//   - KeyValue have at least two children. The first one is the value. The
+//     rest make a potentially dotted key.
+//   - Table and ArrayTable's children represent a dotted key (same as
+//     KeyValue, but without the first node being the value).
+//
+// When relevant, Raw describes the range of bytes this node is referring to in
+// the input document. Use Parser.Raw() to retrieve the actual bytes.
+type Node struct {
+	Kind Kind
+	Raw  Range  // Raw bytes from the input.
+	Data []byte // Node value (either allocated or referencing the input).
+
+	// References to other nodes, as 1-based indexes into the parser's arena.
+	// 0 means no node.
+	parser *Parser
+	next   int32
+	child  int32
+}
+
+// package unstable, unstable
+// Kind represents the type of TOML structure contained in a given Node.
+type Kind int
+
+// package unstable, unstable
+// Range of bytes in the document.
+type Range struct {
+	Offset uint32
+	Length uint32
+}
+
+// package unstable, unstable
+// Parser scans over a TOML-encoded document and generates an iterative AST.
+//
+// To prime the Parser, first reset it with the contents of a TOML document.
+// Then, process all top-level expressions sequentially. See Example.
+//
+// Don't forget to check Error() after you're done parsing.
+//
+// Each top-level expression needs to be fully processed before calling
+// NextExpression() again. Otherwise, calls to various Node methods may panic
+// if the parser has moved on the next expression.
+//
+// For performance reasons, go-toml doesn't make a copy of the input bytes to
+// the parser. Make sure to copy all the bytes you need to outlive the slice
+// given to the parser.
+type Parser struct {
+	KeepComments bool
+
+	data  []byte
+	left  []byte
+	nodes []Node
+	err   error
+
+	// nesting is the current depth of nested arrays and inline tables being
+	// parsed. It guards parseVal/parseValArray/parseInlineTable against
+	// unbounded mutual recursion, which would otherwise let a deeply nested
+	// document overflow the goroutine stack (an unrecoverable fatal error).
+	nesting int
+}
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 0 call(s) in _test.go files of this module; first 0 shown (same directory first, then by path and line).
+
+(no calls)
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: template
+template: CHAIN
+all_templates: CHAIN,LITERAL
+own_params: 1
+flags: zero-value,state-dependent-producer
+fail_code: -
+why_not: -
+recipe: receiver: zero value, then init method Pop; args: producer method Parser.Expression

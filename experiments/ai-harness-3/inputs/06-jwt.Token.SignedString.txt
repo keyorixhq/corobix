@@ -1,0 +1,94 @@
+# MODEL INPUT: jwt.Token.SignedString
+# experiment AI-HARNESS-3, item 6, group residue
+# library module: jwt-v5 (github.com/golang-jwt/jwt/v5), package directory module root, import path github.com/golang-jwt/jwt/v5
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (t *Token) SignedString(key any) (string, error)
+
+## 2. Doc comment
+
+// SignedString creates and returns a complete, signed JWT. The token is signed
+// using the SigningMethod specified in the token. Please refer to
+// https://golang-jwt.github.io/jwt/usage/signing_methods/#signing-methods-and-key-types
+// for an overview of the different signing methods and their respective key
+// types.
+
+## 3. Declarations of the types the signature mentions
+
+// package jwt, module root
+// Token represents a JWT Token.  Different fields will be used depending on
+// whether you're creating or parsing/verifying a token.
+type Token struct {
+	Raw       string         // Raw contains the raw token.  Populated when you [Parse] a token
+	Method    SigningMethod  // Method is the signing method used or to be used
+	Header    map[string]any // Header is the first segment of the token in decoded form. Use the Header* constants (e.g. [HeaderType]) as keys rather than string literals.
+	Claims    Claims         // Claims is the second segment of the token in decoded form
+	Signature []byte         // Signature is the third segment of the token in decoded form.  Populated when you [Parse] or sign a token
+	Valid     bool           // Valid specifies if the token is valid.  Populated when you [Parse] a token
+}
+
+// package jwt, module root
+// SigningMethod can be used add new methods for signing or verifying tokens. It
+// takes a decoded signature as an input in the Verify function and produces a
+// signature in Sign. The signature is then usually base64 encoded as part of a
+// JWT.
+type SigningMethod interface {
+	Verify(signingString string, sig []byte, key any) error // Returns nil if signature is valid
+	Sign(signingString string, key any) ([]byte, error)     // Returns signature or error
+	Alg() string                                            // returns the alg identifier for this method (example: 'HS256')
+}
+
+// package jwt, module root
+// Claims represent any form of a JWT Claims Set according to
+// https://datatracker.ietf.org/doc/html/rfc7519#section-4. In order to have a
+// common basis for validation, it is required that an implementation is able to
+// supply at least the claim names provided in
+// https://datatracker.ietf.org/doc/html/rfc7519#section-4.1 namely `exp`,
+// `iat`, `nbf`, `iss`, `sub` and `aud`.
+type Claims interface {
+	GetExpirationTime() (*NumericDate, error)
+	GetIssuedAt() (*NumericDate, error)
+	GetNotBefore() (*NumericDate, error)
+	GetIssuer() (string, error)
+	GetSubject() (string, error)
+	GetAudience() (ClaimStrings, error)
+}
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 7 call(s) in _test.go files of this module; first 7 shown (same directory first, then by path and line).
+
+--- example_test.go:27 in ExampleNewWithClaims_registeredClaims
+ss, err := token.SignedString(mySigningKey)
+
+--- example_test.go:70 in ExampleNewWithClaims_customClaimsType
+ss, err := token.SignedString(mySigningKey)
+
+--- hmac_example_test.go:35 in ExampleNewWithClaims_hmac
+tokenString, err := token.SignedString(hmacSampleSecret)
+
+--- http_example_test.go:151 in createToken
+return t.SignedString(signKey)
+
+--- parser_test.go:913 in benchmarkSigning
+_, err := t.SignedString(key)
+
+--- rsa_pss_test.go:140 in makeToken
+signed, err := token.SignedString(privateKey)
+
+--- types_test.go:133 in TestGetSignatureAfterSigning
+signedString, err := token.SignedString([]byte("test12345"))
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: residue
+template: -
+all_templates: -
+own_params: 1
+flags: -
+fail_code: R-any
+why_not: parameter 1 key: any: dynamic type known only from docs
+recipe: receiver: ctor New

@@ -1,0 +1,163 @@
+# MODEL INPUT: toml.Encoder.Encode
+# experiment AI-HARNESS-3, item 9, group residue
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory module root, import path github.com/pelletier/go-toml/v2
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (enc *Encoder) Encode(v interface{}) error
+
+## 2. Doc comment
+
+// Encode writes a TOML representation of v to the stream.
+// 
+// If v cannot be represented to TOML it returns an error.
+// 
+// # Encoding rules
+// 
+// A top level slice containing only maps or structs is encoded as [[table
+// array]].
+// 
+// All slices not matching rule 1 are encoded as [array]. As a result, any map
+// or struct they contain is encoded as an {inline table}.
+// 
+// Nil interfaces and nil pointers are not supported.
+// 
+// Keys in key-values always have one part.
+// 
+// Intermediate tables are always printed.
+// 
+// By default, strings are encoded as literal string, unless they contain
+// either a newline character or a single quote. In that case they are emitted
+// as quoted strings.
+// 
+// Unsigned integers larger than math.MaxInt64 cannot be encoded. Doing so
+// results in an error. This rule exists because the TOML specification only
+// requires parsers to support at least the 64 bits integer range. Allowing
+// larger numbers would create non-standard TOML documents, which may not be
+// readable (at best) by other implementations. To encode such numbers, a
+// solution is a custom type that implements encoding.TextMarshaler.
+// 
+// When encoding structs, fields are encoded in order of definition, with
+// their exact name.
+// 
+// Tables and array tables are separated by empty lines. However, consecutive
+// subtables definitions are not. For example:
+// 
+// 	[top1]
+// 
+// 	[top2]
+// 	[top2.child1]
+// 
+// 	[[array]]
+// 
+// 	[[array]]
+// 	[array.child2]
+// 
+// # Struct tags
+// 
+// The encoding of each public struct field can be customized by the format
+// string in the "toml" key of the struct field's tag. This follows
+// encoding/json's convention. The format string starts with the name of the
+// field, optionally followed by a comma-separated list of options. The name
+// may be empty in order to provide options without overriding the default
+// name.
+// 
+// The "multiline" option emits strings as quoted multi-line TOML strings, and
+// arrays with one element per line. For strings, it only takes effect when the
+// value contains a newline; single-line values are emitted as regular strings.
+// It has no effect on fields that would not be encoded as strings or arrays.
+// 
+// The "inline" option turns fields that would be emitted as tables into
+// inline tables instead. It has no effect on other fields.
+// 
+// The "omitempty" option prevents empty values or groups from being emitted.
+// 
+// The "omitzero" option prevents zero values or groups from being emitted.
+// 
+// The "commented" option prefixes the value and all its children with a
+// comment symbol.
+// 
+// In addition to the "toml" tag struct tag, a "comment" tag can be used to
+// emit a TOML comment before the value being annotated. Comments are ignored
+// inside inline tables. For array tables, the comment is only present before
+// the first element of the array.
+
+## 3. Declarations of the types the signature mentions
+
+// package toml, module root
+// Encoder writes a TOML document to an output stream.
+type Encoder struct {
+	// output
+	w io.Writer
+
+	// global settings
+	tablesInline       bool
+	arraysMultiline    bool
+	indentSymbol       string
+	indentTables       bool
+	marshalJSONNumbers bool
+
+	// toggles the unstable.Marshaler interface
+	marshalerInterface bool
+}
+
+// standard library "io"
+// Writer is the interface that wraps the basic Write method.
+//
+// Write writes len(p) bytes from p to the underlying data stream.
+// It returns the number of bytes written from p (0 <= n <= len(p))
+// and any error encountered that caused the write to stop early.
+// Write must return a non-nil error if it returns n < len(p).
+// Write must not modify the slice data, even temporarily.
+//
+// Implementations must not retain p.
+type Writer interface {
+	Write(p []byte) (n int, err error)
+}
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 29 call(s) in _test.go files of this module; first 8 shown (same directory first, then by path and line).
+
+--- audit_flags_test.go:28 in marshalOpts
+err := enc.Encode(v)
+
+--- marshaler_raw_test.go:20 in encodeRaw
+err := toml.NewEncoder(&buf).EnableMarshalerInterface().Encode(v)
+
+--- marshaler_raw_test.go:42 in TestMarshalerInterfaceDisabled
+err = toml.NewEncoder(&buf).Encode(rawValueConfig{N: unstable.RawMessage("42")})
+
+--- marshaler_raw_test.go:263 in TestMarshalerInterfaceCommentedMultilineValue
+err := toml.NewEncoder(&buf).
+	EnableMarshalerInterface().
+	SetArraysMultiline(true).
+	Encode(config{A: unstable.RawMessage("[\n  1,\n  2,\n]")})
+
+--- marshaler_raw_test.go:368 in TestMarshalerInterfaceTableContentInInlineErrors
+err := toml.NewEncoder(&buf).
+	EnableMarshalerInterface().
+	SetTablesInline(true).
+	Encode(config{X: unstable.RawMessage("k = 1\n")})
+
+--- marshaler_raw_test.go:680 in TestMarshalerInterfaceRoot
+err := toml.NewEncoder(&buf).Encode(unstable.RawMessage("a = 1"))
+
+--- marshaler_raw_test.go:743 in benchmarkEncodeRaw
+err := enc.Encode(v)
+
+--- marshaler_raw_test.go:753 in benchmarkEncodeRaw
+err := enc.Encode(v)
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: residue
+template: -
+all_templates: -
+own_params: 1
+flags: -
+fail_code: R-any
+why_not: parameter 1 v: any: dynamic type known only from docs
+recipe: receiver: ctor NewEncoder

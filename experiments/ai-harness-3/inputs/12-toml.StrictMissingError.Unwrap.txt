@@ -1,0 +1,62 @@
+# MODEL INPUT: toml.StrictMissingError.Unwrap
+# experiment AI-HARNESS-3, item 12, group residue
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory module root, import path github.com/pelletier/go-toml/v2
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (s *StrictMissingError) Unwrap() []error
+
+## 2. Doc comment
+
+// Unwrap returns wrapped decode errors
+// 
+// Implements errors.Join() interface.
+
+## 3. Declarations of the types the signature mentions
+
+// package toml, module root
+// StrictMissingError occurs in a TOML document that does not have a
+// corresponding field in the target value. It contains all the missing fields
+// in Errors.
+//
+// Emitted by Decoder when DisallowUnknownFields() was called.
+type StrictMissingError struct {
+	// One error per field that could not be found.
+	Errors []DecodeError
+}
+
+// package toml, module root
+// DecodeError represents an error encountered during the parsing or decoding
+// of a TOML document.
+//
+// In addition to the error message, it contains the position in the document
+// where it happened, as well as a human-readable representation that shows
+// where the error occurred in the document.
+type DecodeError struct {
+	message string
+	line    int
+	column  int
+	key     Key
+
+	human string
+}
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 1 call(s) in _test.go files of this module; first 1 shown (same directory first, then by path and line).
+
+--- errors_test.go:301 in TestStrictErrorUnwrap
+assert.Equal(t, 2, len(strictErr.Unwrap()))
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+verdict: unclear
+template: -
+all_templates: -
+own_params: 0
+flags: -
+fail_code: U-zero-value
+why_not: field toml.StrictMissingError.Errors: toml.DecodeError has unexported state and no constructor, producer or init method in the module: validity of a zero value is not decided by the types
+recipe: -

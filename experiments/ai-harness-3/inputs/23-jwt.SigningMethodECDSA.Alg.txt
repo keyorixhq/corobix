@@ -1,0 +1,78 @@
+# MODEL INPUT: jwt.SigningMethodECDSA.Alg
+# experiment AI-HARNESS-3, item 23, group control-negative
+# library module: jwt-v5 (github.com/golang-jwt/jwt/v5), package directory module root, import path github.com/golang-jwt/jwt/v5
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (m *SigningMethodECDSA) Alg() string
+
+## 2. Doc comment
+
+(none)
+
+## 3. Declarations of the types the signature mentions
+
+// package jwt, module root
+// SigningMethodECDSA implements the ECDSA family of signing methods.
+// Expects *ecdsa.PrivateKey for signing and *ecdsa.PublicKey for verification
+type SigningMethodECDSA struct {
+	Name      string
+	Hash      crypto.Hash
+	KeySize   int
+	CurveBits int
+}
+
+// standard library "crypto"
+// Hash identifies a cryptographic hash function that is implemented in another
+// package.
+type Hash uint
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 3 call(s) in _test.go files of this module; first 3 shown (same directory first, then by path and line).
+
+--- hmac_example_test.go:53 in ExampleParse_hmac
+token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
+	// hmacSampleSecret is a []byte containing your secret, e.g. []byte("my_secret_key")
+	return hmacSampleSecret, nil
+}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
+
+--- token_test.go:31 in TestToken_SigningString
+tests := []struct {
+	name    string
+	fields  fields
+	want    string
+	wantErr bool
+}{
+	{
+		name: "",
+		fields: fields{
+			Raw:    "",
+			Method: jwt.SigningMethodHS256,
+			Header: map[string]any{
+				"typ": "JWT",
+				"alg": jwt.SigningMethodHS256.Alg(),
+			},
+			Claims: jwt.RegisteredClaims{},
+			Valid:  false,
+		},
+		want:    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30",
+		wantErr: false,
+	},
+}
+
+--- token_test.go:95 in BenchmarkToken_SigningString
+t := &jwt.Token{
+	Method: jwt.SigningMethodHS256,
+	Header: map[string]any{
+		"typ": "JWT",
+		"alg": jwt.SigningMethodHS256.Alg(),
+	},
+	Claims: jwt.RegisteredClaims{},
+}
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+No template attempt exists for this function: it was not in the set the catalogue was run on.

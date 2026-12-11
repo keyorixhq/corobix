@@ -1,0 +1,55 @@
+# MODEL INPUT: toml.LocalDate.String
+# experiment AI-HARNESS-3, item 25, group control-negative
+# library module: go-toml-v2 (github.com/pelletier/go-toml/v2), package directory module root, import path github.com/pelletier/go-toml/v2
+# This file is everything you are given about the function. It holds no function body.
+
+## 1. Signature
+
+func (d LocalDate) String() string
+
+## 2. Doc comment
+
+// String returns RFC 3339 representation of d.
+
+## 3. Declarations of the types the signature mentions
+
+// package toml, module root
+// LocalDate represents a calendar day in no specific timezone.
+type LocalDate struct {
+	Year  int
+	Month int
+	Day   int
+}
+
+## 4. Calls from _test.go files of the same module
+
+Matching is by method name only (no type information): a hit can be a call of another type's method of the same name.
+Found 53 call(s) in _test.go files of this module; first 8 shown (same directory first, then by path and line).
+
+--- audit_flags_test.go:29 in marshalOpts
+return b.String(), err
+
+--- errors_test.go:184 in TestDecodeError
+assert.Equal(t, strings.Trim(e.expected, "\n"), derr.String())
+
+--- errors_test.go:202 in TestDecodeError_Accessors
+assert.Equal(t, "bar", e.String())
+
+--- errors_test.go:528 in TestDecodeErrorRedefinition
+assert.Equal(t, e.human[1:], de.String())
+
+--- errors_test.go:544 in ExampleDecodeError
+fmt.Println(derr.String())
+
+--- localtime_test.go:19 in TestLocalDate_String
+assert.Equal(t, "2021-06-08", d.String())
+
+--- localtime_test.go:41 in TestLocalTime_String
+assert.Equal(t, "20:12:01.000000002", d.String())
+
+--- localtime_test.go:43 in TestLocalTime_String
+assert.Equal(t, "20:12:01", d.String())
+
+## 5. Template attempt (AI-HARNESS-2, deterministic catalogue, no model)
+
+No template attempt exists for this function: it was not in the set the catalogue was run on.
