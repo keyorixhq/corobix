@@ -24,15 +24,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/outcome"
 	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 // Outcomes of one run of the harness against one copy of the library.
 const (
-	KilledBySeeds = "killed-by-seeds" // the tests and seed inputs fail
-	KilledByFuzz  = "killed-by-fuzz"  // the seeds pass, a fuzz function finds a failure
-	Survived      = "survived"        // everything passes
-	HarnessError  = "harness-error"   // did not build or did not run: says nothing about the defect
+	KilledBySeeds = string(outcome.KilledBySeeds) // the tests and seed inputs fail
+	KilledByFuzz  = string(outcome.KilledByFuzz)  // the seeds pass, a fuzz function finds a failure
+	Survived      = string(outcome.Survived)      // everything passes
+	HarnessError  = string(outcome.HarnessError)  // did not build or did not run: says nothing about the defect
+	ControlFailed = string(outcome.ControlFailed) // entries mode: the entry's control is red
+	WrongMarker   = string(outcome.WrongMarker)   // seeds mode: failed without the entry's marker
+	Skip          = string(outcome.Skip)          // not run; the detail says why
+	KnownBlind    = string(outcome.KnownBlind)    // survived, and listed as a known blind spot
 )
 
 // ControlOK is the controls.tsv outcome of a harness that passes on the clean library.
@@ -47,6 +52,27 @@ type Options struct {
 	Gen      string        // label of the gen column ("" = base name of Harness)
 	Out      string        // result directory; must not exist
 	FuzzTime time.Duration // per fuzz function; 0 runs the seeds only
+	// Mode is ModeFuzz (default) or ModeSeeds. Seeds mode never fuzzes and
+	// ignores FuzzTime: each run is one `go test -v` of the harness packages,
+	// judged as oracle-health.sh judges it (see seeds.go). Its runs are not
+	// repeated on harness-error.
+	Mode string
+	// GenericExempt lists defect ids that are not held to the generic-marker
+	// rule (seeds.go); see LoadExempt. Their marker must still be printed.
+	GenericExempt map[string]bool
+	// Entries are defects of keyorix entries (FromEntries). With entries, Lib
+	// is the tree root, Defects and Harness are not used, and Mode must be
+	// seeds. Name defaults to the base name of Lib and Gen to "entries".
+	Entries []Defect
+	// Heavy runs the defects marked heavy; without it they are skipped.
+	Heavy bool
+	// RequireEnv maps the requirement names of Defect.Requires to the name of
+	// an environment variable that must be set (non-empty) in the caller's
+	// environment. The engine knows no requirement names of its own. Only the
+	// variable name is ever reported, never its value.
+	RequireEnv map[string]string
+	// Getenv reads the caller's environment (nil = os.Getenv); for tests.
+	Getenv func(string) string
 	// CarryCache keeps one Go cache (the caller's GOCACHE, fuzz corpus
 	// included) for all runs: what one defect's fuzzing stored can then change
 	// the next defect's outcome, so results depend on the order. Off by
@@ -67,6 +93,9 @@ type Result struct {
 	// First is the outcome of the first.
 	Rerun bool
 	First string
+	// BlindFixed: a known-blind defect that was killed. The outcome stays the
+	// kill; the entry can leave the known-blind list.
+	BlindFixed bool
 }
 
 // Report is what a run found.
@@ -75,7 +104,8 @@ type Report struct {
 	ControlResult string // ControlOK or control-FAIL(<outcome>)
 	ControlDetail string
 	Results       []Result
-	OtherLibs     int // rows of defects.tsv that belong to another library
+	OtherLibs     int  // rows of defects.tsv that belong to another library
+	Seeds         bool // the run was in seeds mode
 }
 
 // Invalid is a defect that is not counted, with the reason.
@@ -87,7 +117,11 @@ type Invalid struct{ ID, Reason string }
 func (r Report) Score() (killed, valid int, invalid []Invalid) {
 	for _, x := range r.Results {
 		switch {
-		case r.ControlResult != ControlOK:
+		case x.Outcome == Skip:
+			invalid = append(invalid, Invalid{x.Defect.ID, Skip + ": " + x.Detail})
+		case x.Outcome == ControlFailed:
+			invalid = append(invalid, Invalid{x.Defect.ID, ControlFailed + ": " + x.Detail})
+		case r.ControlResult != "" && r.ControlResult != ControlOK:
 			invalid = append(invalid, Invalid{x.Defect.ID, r.ControlResult})
 		case x.Outcome == HarnessError:
 			invalid = append(invalid, Invalid{x.Defect.ID, HarnessError + ": " + x.Detail})
@@ -111,6 +145,9 @@ type runner struct {
 	goCache  string   // GOCACHE of the harness runs
 	modCache string   // GOMODCACHE of the harness runs
 	home     string   // HOME of the harness runs: an empty temp dir
+	// controlLog is the log of the control run (seeds mode): the marker rule
+	// compares the planted run against it.
+	controlLog string
 }
 
 // testRunHook replaces runOne in tests (nil in production).
@@ -122,78 +159,68 @@ func Run(o Options) (Report, error) {
 	r := &runner{o: o}
 	rep := Report{}
 	var err error
+	switch o.Mode {
+	case "", ModeFuzz:
+		r.o.Mode = ModeFuzz
+	case ModeSeeds:
+	default:
+		return rep, fmt.Errorf("--mode %q: want seeds or fuzz", o.Mode)
+	}
+	rep.Seeds = r.o.Mode == ModeSeeds
+	entriesMode := len(o.Entries) > 0
+	if entriesMode && !rep.Seeds {
+		return rep, fmt.Errorf("--entries runs in seeds mode only")
+	}
 	if r.lib, err = resolveDir(o.Lib); err != nil {
 		return rep, fmt.Errorf("--lib: %w", err)
 	}
 	if _, err := os.Stat(filepath.Join(r.lib, "go.mod")); err != nil {
 		return rep, fmt.Errorf("--lib: %s has no go.mod", o.Lib)
 	}
-	hdir, err := resolveDir(o.Harness)
-	if err != nil {
-		return rep, fmt.Errorf("--harness: %w", err)
+	var hdir, ddir string
+	if !entriesMode {
+		if hdir, err = resolveDir(o.Harness); err != nil {
+			return rep, fmt.Errorf("--harness: %w", err)
+		}
+		if ddir, err = resolveDir(o.Defects); err != nil {
+			return rep, fmt.Errorf("--defects: %w", err)
+		}
+		r.patches = filepath.Join(ddir, "patches")
 	}
-	ddir, err := resolveDir(o.Defects)
-	if err != nil {
-		return rep, fmt.Errorf("--defects: %w", err)
-	}
-	r.patches = filepath.Join(ddir, "patches")
 	rep.Lib = o.Name
 	if rep.Lib == "" {
 		rep.Lib = filepath.Base(r.lib)
 	}
 	rep.Gen = o.Gen
-	if rep.Gen == "" {
+	if rep.Gen == "" && hdir != "" {
 		rep.Gen = filepath.Base(hdir)
+	} else if rep.Gen == "" {
+		rep.Gen = "entries"
 	}
 	// Both are used in file names and as TSV fields.
 	if !safeName.MatchString(rep.Lib) || !safeName.MatchString(rep.Gen) {
 		return rep, fmt.Errorf("library name %q and gen label %q must be letters, digits, '.', '_' or '-' (set --name, --gen)", rep.Lib, rep.Gen)
 	}
-	all, err := readDefects(filepath.Join(ddir, "defects.tsv"))
-	if err != nil {
-		return rep, err
-	}
 	var defects []Defect
-	var libs []string
-	seen := map[string]bool{}
-	for _, d := range all {
-		if !seen[d.Lib] {
-			seen[d.Lib] = true
-			libs = append(libs, d.Lib)
-		}
-		if d.Lib == rep.Lib {
-			defects = append(defects, d)
-		}
-	}
-	rep.OtherLibs = len(all) - len(defects)
-	if len(defects) == 0 {
-		return rep, fmt.Errorf("no defect for library %q in defects.tsv (it lists: %s); set --name", rep.Lib, strings.Join(libs, ", "))
-	}
-	entries, err := filepath.Glob(filepath.Join(hdir, "aiharness*"))
-	if err != nil {
+	if entriesMode {
+		defects = o.Entries
+	} else if defects, err = r.loadDefects(&rep, ddir); err != nil {
 		return rep, err
 	}
-	for _, p := range entries {
-		if st, err := os.Stat(p); err != nil || !st.IsDir() {
-			continue
+	if !entriesMode {
+		if err := r.findPackages(hdir); err != nil {
+			return rep, err
 		}
-		name := filepath.Base(p)
-		if !harnessName.MatchString(name) {
-			return rep, fmt.Errorf("--harness: directory name %q has characters outside letters, digits, '.', '_', '-'", name)
-		}
-		if _, err := os.Lstat(filepath.Join(r.lib, name)); err == nil {
-			return rep, fmt.Errorf("--lib already contains %s: it is not a clean copy", name)
-		}
-		r.packages = append(r.packages, name)
+		r.o.Harness = hdir
 	}
-	if len(r.packages) == 0 {
-		return rep, fmt.Errorf("--harness: no aiharness* directory in %s", o.Harness)
-	}
-	r.o.Harness = hdir
 	if _, err := exec.LookPath("patch"); err != nil {
 		return rep, fmt.Errorf("the patch tool is needed: %w", err)
 	}
-	if r.o.Out, err = makeOut(o.Out, r.lib, hdir); err != nil {
+	sources := []string{r.lib}
+	if hdir != "" {
+		sources = append(sources, hdir)
+	}
+	if r.o.Out, err = makeOut(o.Out, sources...); err != nil {
 		return rep, err
 	}
 
@@ -211,50 +238,34 @@ func Run(o Options) (Report, error) {
 	}
 	defer controls.Close()
 
-	// The control first: the clean library and the harness.
-	name := "ctl-" + rep.Gen + "-" + rep.Lib
-	wd, err := r.prepare(name)
-	if err != nil {
-		return rep, err
+	// The control first: the clean library and the harness. An entry has a
+	// control of its own instead (entryRun).
+	if !entriesMode {
+		if err := r.sharedControl(&rep, controls); err != nil {
+			return rep, err
+		}
 	}
-	done := r.record("plant-control", rep.Gen+"/"+rep.Lib)
-	outcome, detail := r.run(wd, name)
-	rep.ControlResult, rep.ControlDetail = ControlOK, detail
-	if outcome != Survived {
-		rep.ControlResult = "control-FAIL(" + outcome + ")"
-		done("control-FAIL:" + outcome)
-	} else {
-		done(ControlOK)
-	}
-	if err := r.line(controls, rep.Gen, rep.Lib, rep.ControlResult, detail); err != nil {
-		return rep, err
-	}
-
 	// Defects run even after a failed control, so their raw outcomes are on
 	// record; Score does not count them.
 	for _, d := range defects {
-		name := d.ID + "-" + rep.Gen
-		wd, err := r.prepare(name)
-		if err != nil {
-			return rep, err
-		}
-		done := r.record("plant-defect", d.ID)
-		res := Result{Defect: d, Outcome: HarnessError, Detail: "patch does not apply"}
-		if r.applyPatch(wd, name, d.ID) {
-			res.Outcome, res.Detail = r.run(wd, name)
-			if res.Outcome == HarnessError {
-				// Rerun once, on a fresh copy; only this outcome is repeated.
-				res.First, res.Rerun = HarnessError, true
-				wd, err = r.prepare(name)
-				if err != nil {
-					return rep, err
-				}
-				if r.applyPatch(wd, name, d.ID) {
-					res.Outcome, res.Detail = r.run(wd, name)
-				}
+		var res Result
+		reason := r.skipReason(d)
+		switch {
+		case reason != "":
+			res = Result{Defect: d, Outcome: Skip, Detail: reason}
+			r.record("plant-defect", d.ID)(Skip)
+		case entriesMode:
+			done := r.record("plant-defect", d.ID)
+			if res, err = r.entryRun(rep, d, controls); err != nil {
+				return rep, err
+			}
+			res = applyKnownBlind(res)
+			done(res.Outcome)
+		default:
+			if res, err = r.defectRun(rep, d); err != nil {
+				return rep, err
 			}
 		}
-		done(res.Outcome)
 		rep.Results = append(rep.Results, res)
 		rerun, first := "-", "-"
 		if res.Rerun {
@@ -265,6 +276,116 @@ func Run(o Options) (Report, error) {
 		}
 	}
 	return rep, nil
+}
+
+// loadDefects reads defects.tsv and returns the rows of this library.
+func (r *runner) loadDefects(rep *Report, ddir string) ([]Defect, error) {
+	all, err := readDefects(filepath.Join(ddir, "defects.tsv"))
+	if err != nil {
+		return nil, err
+	}
+	var defects []Defect
+	var libs []string
+	seen := map[string]bool{}
+	for _, d := range all {
+		if !seen[d.Lib] {
+			seen[d.Lib] = true
+			libs = append(libs, d.Lib)
+		}
+		if d.Lib == rep.Lib {
+			defects = append(defects, d)
+		}
+	}
+	rep.OtherLibs = len(all) - len(defects)
+	if len(defects) == 0 {
+		return nil, fmt.Errorf("no defect for library %q in defects.tsv (it lists: %s); set --name", rep.Lib, strings.Join(libs, ", "))
+	}
+	return defects, nil
+}
+
+// findPackages lists the aiharness* directories of the harness directory.
+func (r *runner) findPackages(hdir string) error {
+	entries, err := filepath.Glob(filepath.Join(hdir, "aiharness*"))
+	if err != nil {
+		return err
+	}
+	for _, p := range entries {
+		if st, err := os.Stat(p); err != nil || !st.IsDir() {
+			continue
+		}
+		name := filepath.Base(p)
+		if !harnessName.MatchString(name) {
+			return fmt.Errorf("--harness: directory name %q has characters outside letters, digits, '.', '_', '-'", name)
+		}
+		if _, err := os.Lstat(filepath.Join(r.lib, name)); err == nil {
+			return fmt.Errorf("--lib already contains %s: it is not a clean copy", name)
+		}
+		r.packages = append(r.packages, name)
+	}
+	if len(r.packages) == 0 {
+		return fmt.Errorf("--harness: no aiharness* directory in %s", r.o.Harness)
+	}
+	return nil
+}
+
+// sharedControl runs the harness on the clean library and records it.
+func (r *runner) sharedControl(rep *Report, controls *os.File) error {
+	name := "ctl-" + rep.Gen + "-" + rep.Lib
+	wd, err := r.prepare(name)
+	if err != nil {
+		return err
+	}
+	done := r.record("plant-control", rep.Gen+"/"+rep.Lib)
+	var outcome, detail string
+	if r.o.Mode == ModeSeeds {
+		var class string
+		class, r.controlLog = r.seedsRun(wd, name, r.packagesArg(), "", 15*time.Minute)
+		outcome, detail = seedsOutcome(class)
+		if class == classPass {
+			detail = "seeds only"
+		}
+	} else {
+		outcome, detail = r.run(wd, name)
+	}
+	rep.ControlResult, rep.ControlDetail = ControlOK, detail
+	if outcome != Survived {
+		rep.ControlResult = "control-FAIL(" + outcome + ")"
+		done("control-FAIL:" + outcome)
+	} else {
+		done(ControlOK)
+	}
+	return r.line(controls, rep.Gen, rep.Lib, rep.ControlResult, detail)
+}
+
+// defectRun is the run of one defect of a defects.tsv, in either mode.
+func (r *runner) defectRun(rep Report, d Defect) (Result, error) {
+	name := d.ID + "-" + rep.Gen
+	wd, err := r.prepare(name)
+	if err != nil {
+		return Result{}, err
+	}
+	done := r.record("plant-defect", d.ID)
+	res := Result{Defect: d, Outcome: HarnessError, Detail: "patch does not apply"}
+	if r.applyPatch(wd, name, d.ID) {
+		if r.o.Mode == ModeSeeds {
+			res = r.seedsDefect(wd, name, d)
+		} else {
+			res.Outcome, res.Detail = r.run(wd, name)
+		}
+		if res.Outcome == HarnessError && r.o.Mode != ModeSeeds {
+			// Rerun once, on a fresh copy; only this outcome is repeated.
+			res.First, res.Rerun = HarnessError, true
+			if wd, err = r.prepare(name); err != nil {
+				return res, err
+			}
+			if r.applyPatch(wd, name, d.ID) {
+				res.Outcome, res.Detail = r.run(wd, name)
+			}
+		}
+	}
+	res = applyKnownBlind(res)
+	done(res.Outcome)
+	return res, nil
 }
 
 // record marks the start of one run in the telemetry; the returned function
@@ -325,7 +446,12 @@ func (r *runner) prepare(name string) (string, error) {
 func (r *runner) log(name string) string { return filepath.Join(r.o.Out, "logs", name+".log") }
 
 func (r *runner) applyPatch(wd, name, id string) bool {
-	in, err := os.Open(filepath.Join(r.patches, id+".patch"))
+	return r.applyPatchFile(wd, name, filepath.Join(r.patches, id+".patch"))
+}
+
+// applyPatchFile applies one patch file to the working copy with patch -p1.
+func (r *runner) applyPatchFile(wd, name, path string) bool {
+	in, err := os.Open(path)
 	if err != nil {
 		_ = os.WriteFile(r.log(name+".patch"), []byte(err.Error()+"\n"), 0o600)
 		return false

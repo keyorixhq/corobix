@@ -72,6 +72,8 @@ type Entry struct {
 	Cmd        string // never run
 	Verified   string
 
+	// Dir is the entries directory. Set by LoadDir.
+	Dir string
 	// PatchFiles are the paths of the entry's patches, inside the entries
 	// directory. Set by LoadDir (Parse sees no directory).
 	PatchFiles []string

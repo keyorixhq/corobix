@@ -43,6 +43,7 @@ func LoadDir(dir string) ([]Entry, []Warning, error) {
 		found++
 		e, w, es := loadConf(dir, id)
 		warns = append(warns, w...)
+		e.Dir = dir
 		if len(es) == 0 {
 			es = resolvePatches(dir, &e, used)
 		}

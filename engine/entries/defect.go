@@ -1,6 +1,10 @@
 package entries
 
-import "slices"
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+)
 
 // ModeSeeds replays the seed corpus only; it is how every oracle-health entry runs.
 const ModeSeeds = "seeds"
@@ -8,8 +12,10 @@ const ModeSeeds = "seeds"
 // Defect is the defect record of the unified model
 // (docs/design/2026-12-11-one-rig-oracle-health-plant-unification.md, step 3).
 //
-// It does not carry everything needed to run an entry: RUN, MODULE_DIR,
-// TIMEOUT, CMD, KNOWN_BLIND and the replay settings stay on the Entry.
+// It carries what a seeds run needs: PKG, RUN, MODULE_DIR, TIMEOUT, the patch
+// files, KNOWN_BLIND and the REPLAY_DIR files. What the engine never runs
+// stays on the Entry (CMD, REPLAY_GEN); an entry that needs it is marked
+// Unsupported and skipped.
 type Defect struct {
 	ID         string   `json:"id"`
 	Target     string   `json:"target,omitempty"`
@@ -21,6 +27,16 @@ type Defect struct {
 	Heavy      bool     `json:"heavy"`
 	Requires   []string `json:"requires,omitempty"`
 	Family     string   `json:"family,omitempty"`
+
+	Run        string `json:"run,omitempty"`
+	ModuleDir  string `json:"module_dir,omitempty"`
+	Timeout    int    `json:"timeout_s,omitempty"`
+	KnownBlind string `json:"known_blind,omitempty"`
+	// ReplayDir is the directory of REPLAY_DIR (inside the entries directory,
+	// whose path LoadDir records); its files are the seeds to replay.
+	ReplayDir string `json:"replay_dir,omitempty"`
+	// Unsupported says why the engine cannot run the entry: a fixed word.
+	Unsupported string `json:"unsupported,omitempty"`
 }
 
 // Defect maps the entry to the unified record.
@@ -34,6 +50,25 @@ func (e Entry) Defect() Defect {
 		Marker: e.Markers,
 		Heavy:  e.Heavy,
 		Family: e.Family,
+
+		Run:        e.Run,
+		ModuleDir:  e.ModuleDir,
+		Timeout:    e.Timeout,
+		KnownBlind: e.KnownBlind,
+	}
+	switch {
+	case e.Kind == KindSelftest:
+		d.Unsupported = "selftest-not-supported"
+	case e.ReplayGen != "":
+		d.Unsupported = "replay-gen-not-supported"
+	case !filepath.IsLocal(e.ModuleDir):
+		d.Unsupported = "module-dir-not-local"
+	case strings.HasPrefix(e.Pkg, "-"):
+		d.Unsupported = "pkg-not-a-package-path"
+	case e.ReplayDir != "" && (e.Dir == "" || !filepath.IsLocal(e.ReplayDir)):
+		d.Unsupported = "replay-dir-not-local"
+	case e.ReplayDir != "":
+		d.ReplayDir = filepath.Join(e.Dir, e.ReplayDir)
 	}
 	switch e.Needs {
 	case NeedsPG:
