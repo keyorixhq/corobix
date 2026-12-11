@@ -17,3 +17,12 @@ In-repo readers checked: `experiments/ai-harness-5/run-heldout.sh` only writes `
 - `control-ok` maps to `survived`: the vocabulary has no "passed" word, and the control run passing is exactly "the harness saw nothing".
 - health's `not-built` and `inconclusive` for a changed copy are `harness-error` (they say nothing about the defect); for the control they are `control-failed`.
 - oracle-health's `BLIND-FIXED` is `killed-by-seeds`; the keyorix list entry that made it known-blind is flagged in the detail so it can be removed.
+
+## Seeds mode, marker rule, entries (ENG-RIG-3B, steps 2-5)
+
+Implemented in `engine/plant` as a port of `oracle-health.sh`/`lib.sh` of keyorix; see "Plant seeds mode and entries" in `engine/README.md`. Decisions where the script and the engine differ:
+
+- Verdict mapping: DETECTED -> `killed-by-seeds`, MISSED -> `survived`, KNOWN-BLIND -> `known-blind`, BLIND-FIXED -> `killed-by-seeds` + flag (still failing the run), WRONG-MARKER -> `wrong-marker`, CONTROL-RED -> `control-failed`, PLANT-STALE and PLANT-BROKEN -> `harness-error`, SKIP -> `skip`.
+- The marker rule keeps the script's order. The generic-markers exemption is a list of ids; the script given for this port has no such mechanism, so the file format is the simplest one that fits.
+- Detail columns replace the script's free text: the script copies the first `.go:N:` line of a skipping control into the table; the engine writes a fixed sentence, because log lines can hold run input.
+- No new column in `results.tsv`: the flags go into `detail`.
