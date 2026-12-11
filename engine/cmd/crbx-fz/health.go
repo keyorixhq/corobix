@@ -29,11 +29,12 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 	hfunc := fs.String("fuzz-func", "", "with --harness: the FuzzXxx function to run (default: the only one in the package)")
 	callees := fs.Bool("callees", false, "also change the functions of the same package that the target calls directly (for thin wrappers with no condition of their own)")
 	noControl := fs.Bool("no-control", false, "do not run the harness on the unchanged code first")
+	metrics := fs.Bool("metrics", false, "print executions, speed and time to kill per changed copy, and measure CPU time and peak memory (Linux)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -94,7 +95,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		}
 		harness.Validate(root, targets, logf)
 	}
-	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl})
+	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics})
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)
 		return 2
@@ -114,6 +115,9 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		return rc
 	}
 	printHealth(stdout, rep)
+	if *metrics {
+		printMetrics(stdout, rep)
+	}
 	return rc
 }
 

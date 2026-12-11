@@ -30,6 +30,7 @@ type Outcome struct {
 	Verdict string `json:"verdict"`
 	Class   string `json:"class,omitempty"` // how the harness reported it, when killed
 	Reach   string `json:"reach,omitempty"` // survivors only: reached, not-reached or unknown
+	Metrics
 }
 
 // Report sums up a health run for one target.
@@ -52,6 +53,10 @@ type Report struct {
 	SurvivedReachUnknown int `json:"survived_reach_unknown"`
 	// ReachError says why coverage could not be measured at all.
 	ReachError string `json:"reach_error,omitempty"`
+	// Totals sums up the run; nil when no changed copy was run.
+	Totals *Totals `json:"totals,omitempty"`
+	// ResourceNote says why CPU time and memory are missing although they were asked for.
+	ResourceNote string `json:"resource_note,omitempty"`
 	// Note says what the numbers do not cover. It is always set.
 	Note string `json:"note"`
 }
@@ -72,6 +77,8 @@ type Options struct {
 	Callees bool
 	// NoControl skips the run on the unchanged code.
 	NoControl bool
+	// Resources also measures CPU time and peak memory of every run (Linux only).
+	Resources bool
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -102,7 +109,11 @@ var fuzzOne = fzrun.FuzzOneWith
 // the process at once: the current copy is waited for, its files are removed and
 // ErrInterrupted is returned. A second signal ends the process the usual way.
 func RunWith(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{}), opt Options) (_ Report, retErr error) {
+	start := time.Now()
 	rep := Report{Target: t.ID, Note: note, Callees: opt.Callees}
+	if opt.Resources && !fzrun.ResourcesSupported {
+		rep.ResourceNote = noteNoResources
+	}
 	if opt.Callees {
 		rep.Note = noteCallees
 	}
@@ -147,7 +158,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	context.AfterFunc(ctx, stop) // after the first signal, the next one is not caught
 	if !opt.NoControl && len(ms) > 0 {
 		logf("control: the harness on the unchanged code")
-		rep.Control = control(fuzzOne(root, t, per, fzrun.Options{NoMinimize: true}))
+		rep.Control = control(fuzzOne(root, t, per, fzrun.Options{NoMinimize: true, Sample: opt.Resources}))
 		if ctx.Err() != nil {
 			return rep, ErrInterrupted
 		}
@@ -199,7 +210,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			return rep, err
 		}
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
-		o := fuzzOne(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true})
+		o := fuzzOne(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources})
 		// The copy is finished, its replay included, so what it saved can go. A file that
 		// cannot be removed would be a seed of the next copy: stop instead.
 		if err := seeds.restore(); err != nil {
@@ -223,10 +234,14 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			out.Verdict = Survived
 			rep.Survived++
 		}
+		out.Metrics = metricsOf(o, out.Verdict)
 		rep.Results = append(rep.Results, out)
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
 	labelReach(&rep, cov, file)
+	if len(rep.Results) > 0 {
+		rep.Totals = totalsOf(rep.Results, time.Since(start))
+	}
 	return rep, nil
 }
 
