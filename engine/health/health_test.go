@@ -1,6 +1,9 @@
 package health
 
 import (
+	"strings"
+
+	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"testing"
 
 	"github.com/keyorixhq/corobix/engine/target"
@@ -42,5 +45,23 @@ func TestRunRefusesPairsAndUnusableHarnesses(t *testing.T) {
 	tg.Status = "rejected"
 	if _, err := Run(t.TempDir(), tg, 0, 0, func(string, ...interface{}) {}); err == nil {
 		t.Error("a target without a usable harness must be refused")
+	}
+}
+
+func TestControlVerdicts(t *testing.T) {
+	cases := []struct {
+		o    fzrun.Outcome
+		want string
+	}{
+		{fzrun.Outcome{}, ControlOK},
+		{fzrun.Outcome{Output: "FAIL\tx [build failed]"}, "not-built"},
+		{fzrun.Outcome{Class: "panic"}, "failed"},
+		{fzrun.Outcome{Note: "worker died"}, "inconclusive"},
+	}
+	for _, c := range cases {
+		got := control(c.o)
+		if !strings.HasPrefix(got, c.want) {
+			t.Errorf("control(%+v) = %q, want prefix %q", c.o, got, c.want)
+		}
 	}
 }
