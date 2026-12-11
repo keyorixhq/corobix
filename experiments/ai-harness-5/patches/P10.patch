@@ -1,0 +1,11 @@
+--- a/parser.go
++++ b/parser.go
+@@ -85,7 +85,7 @@
+ 
+ 	got, err := keyFunc(token)
+ 	if err != nil {
+-		return token, newError("error while executing keyfunc", ErrTokenUnverifiable, err)
++		return token, newError("error while executing keyfunc", ErrTokenSignatureInvalid, err)
+ 	}
+ 
+ 	// Join together header and claims in order to verify them with the signature

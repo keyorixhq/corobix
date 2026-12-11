@@ -1,0 +1,13 @@
+--- a/validator.go
++++ b/validator.go
+@@ -260,8 +260,8 @@
+ 
+ 	// Note that we are looping cmp here to ensure that all expected audiences
+ 	// are present in the aud claim.
+-	for _, a := range cmp {
+-		if !slices.Contains(aud, a) {
++	for _, a := range aud {
++		if !slices.Contains(cmp, a) {
+ 			return ErrTokenInvalidAudience
+ 		}
+ 	}

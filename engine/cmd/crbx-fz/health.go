@@ -27,11 +27,13 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 	asJSON := fs.Bool("json", false, "machine-readable report on stdout")
 	hdir := fs.String("harness", "", "use the hand-written harness in this package directory (under DIR) instead of a generated one")
 	hfunc := fs.String("fuzz-func", "", "with --harness: the FuzzXxx function to run (default: the only one in the package)")
+	callees := fs.Bool("callees", false, "also change the functions of the same package that the target calls directly (for thin wrappers with no condition of their own)")
+	noControl := fs.Bool("no-control", false, "do not run the harness on the unchanged code first")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--harness PKGDIR [--fuzz-func NAME]] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -92,10 +94,15 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		}
 		harness.Validate(root, targets, logf)
 	}
-	rep, err := health.Run(root, targets[0], *per, *max, logf)
+	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl})
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)
 		return 2
+	}
+	// A harness that fails on the unchanged code is reported, and the exit status says so.
+	rc := 0
+	if rep.Control != "" && rep.Control != health.ControlOK && rep.Control != "skipped" {
+		rc = 1
 	}
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
@@ -104,13 +111,17 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "crbx-fz health:", err)
 			return 2
 		}
-		return 0
+		return rc
 	}
 	printHealth(stdout, rep)
-	return 0
+	return rc
 }
 
 func printHealth(w io.Writer, r health.Report) {
+	if r.Control != "" && r.Control != health.ControlOK && r.Control != "skipped" {
+		fmt.Fprintf(w, "%s: CONTROL FAILED, %s; no changed copy was run, the numbers below do not exist\n", r.Target, r.Control)
+		return
+	}
 	if r.Mutants == 0 && r.NotBuilt == 0 {
 		fmt.Fprintf(w, "%s: no change to make in the function itself (no comparison or condition in it)\n", r.Target)
 		fmt.Fprintln(w, r.Note)
@@ -127,10 +138,23 @@ func printHealth(w io.Writer, r health.Report) {
 	for _, o := range r.Results {
 		switch o.Verdict {
 		case health.Survived:
-			fmt.Fprintf(w, "  SURVIVED     %s\n", o.Name())
+			fmt.Fprintf(w, "  SURVIVED     %s [%s]\n", o.Name(), o.Reach)
 		case health.Inconclusive:
 			fmt.Fprintf(w, "  INCONCLUSIVE %s\n", o.Name())
 		}
+	}
+	if r.SurvivedReached > 0 {
+		fmt.Fprintf(w, "survivors reached: %d (the seeds run the line and nothing failed: look at the oracle)\n", r.SurvivedReached)
+	}
+	if r.SurvivedNotReached > 0 {
+		fmt.Fprintf(w, "survivors not-reached: %d (no seed runs the line: look at the harness's inputs)\n", r.SurvivedNotReached)
+	}
+	if r.SurvivedReachUnknown > 0 {
+		why := r.ReachError
+		if why == "" {
+			why = "no coverage block holds the changed place"
+		}
+		fmt.Fprintf(w, "survivors unknown: %d (%s)\n", r.SurvivedReachUnknown, why)
 	}
 	fmt.Fprintln(w, r.Note)
 }

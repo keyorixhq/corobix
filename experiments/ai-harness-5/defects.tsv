@@ -1,0 +1,21 @@
+id	target	lib	file:line	difficulty	description
+P01	pkcs7.Decrypt	pkcs7	decrypt.go:212	medium	recipient lookup gives up at the first non-matching KeyTransRecipientInfo instead of trying the rest
+P02	pkcs7.Decrypt	pkcs7	decrypt.go:144	medium	AES-GCM ICVLen parameter is no longer compared with the GCM tag size (parameter check dropped)
+P03	pkcs7.Decrypt	pkcs7	decrypt.go:82	easy	AES-256-GCM missing from the supported content-encryption list (reported as unsupported algorithm)
+P04	pkcs7.Decrypt	pkcs7	decrypt.go:183	hard	CBC unpad accepts a pad length of 0 (lower bound of the padding check dropped), leaving the last byte in the plaintext
+P05	pkcs7.VerifyWithOpts	pkcs7	verify.go:204	medium	chain verification of a signer with signingTime attribute uses the wall clock instead of the signing time
+P06	pkcs7.VerifyWithOpts	pkcs7	verify.go:77	medium	default extended key usage is ServerAuth instead of Any, so signer certificates with another EKU are rejected
+P07	pkcs7.VerifyWithOpts	pkcs7	verify.go:88	hard	without CurrentTime only the first signer is verified (loop stops after the first success)
+P08	pkcs7.VerifyWithOpts	pkcs7	verify.go:140	hard	with CurrentTime set, a signing time before the certificate NotBefore is accepted (only the NotAfter side is checked)
+P09	jwt.ParseWithClaims	jwt	parser.go:102	medium	VerificationKeySet loop shadows err, so a token that matches none of the keys is accepted
+P10	jwt.ParseWithClaims	jwt	parser.go:88	easy	keyfunc failure is reported as ErrTokenSignatureInvalid instead of ErrTokenUnverifiable
+P11	jwt.ParseWithClaims	jwt	parser.go:223	medium	splitToken ignores a fourth segment, so a signed token with trailing '.junk' is accepted
+P12	jwt.ParseWithClaims	jwt	parser.go:245	medium	WithPaddingAllowed pads a segment with the remainder length instead of 4-remainder '=' characters
+P13	jwt.Validate	jwt	validator.go:263	medium	expect-all-audiences loop iterates the token audiences instead of the expected ones (roles swapped)
+P14	jwt.Validate	jwt	validator.go:290	easy	issuer is compared case-insensitively
+P15	jwt.Validate	jwt	validator.go:227	medium	leeway is not applied to the nbf check (applied to exp only)
+P16	jwt.Validate	jwt	validator.go:119	easy	nbf presence is governed by the requireExp flag (copy-paste), so WithNotBeforeRequired has no effect
+P17	toml.Encode	toml	marshaler.go:1660	hard	multiline string encoder does not escape a backslash
+P18	toml.Encode	toml	marshaler.go:714	medium	key stack is not popped after an array of tables, so the next sibling table gets the wrong header
+P19	toml.Encode	toml	marshaler.go:227	hard	Encode no longer resets the pooled key stack, so after a failed Encode the next document gets stale table-header prefixes
+P20	toml.Encode	toml	marshaler.go:1615	easy	basic-string encoder writes a carriage return as the escape \n (copy-paste slip)

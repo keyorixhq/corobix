@@ -1,0 +1,11 @@
+--- a/validator.go
++++ b/validator.go
+@@ -224,7 +224,7 @@
+ 		return errorIfRequired(required, "nbf")
+ 	}
+ 
+-	return errorIfFalse(!cmp.Before(nbf.Add(-v.leeway)), ErrTokenNotValidYet)
++	return errorIfFalse(!cmp.Before(nbf.Time), ErrTokenNotValidYet)
+ }
+ 
+ // verifyAudience compares the aud claim against cmp.

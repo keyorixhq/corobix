@@ -1,0 +1,11 @@
+--- a/parser.go
++++ b/parser.go
+@@ -99,7 +99,7 @@
+ 		// Iterate through keys and verify signature, skipping the rest when a match is found.
+ 		// Return the last error if no match is found.
+ 		for _, key := range have.Keys {
+-			if err = token.Method.Verify(text, token.Signature, key); err == nil {
++			if err := token.Method.Verify(text, token.Signature, key); err == nil {
+ 				break
+ 			}
+ 		}

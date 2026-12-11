@@ -1,9 +1,9 @@
 // Package health asks whether a harness would notice a bug in the code it
 // guards. It changes the target function a little (a comparison shifted by one,
 // a condition negated), runs the harness against each changed copy and counts how
-// many copies the harness catches. A changed copy that nothing catches is either
-// equivalent to the original (the change does not alter behaviour) or a place
-// where the harness's oracle is blind; the report lists them so a person can tell.
+// many copies the harness catches. For a changed copy that nothing catches, the
+// report says whether the seeds of the harness reach the changed line at all, which
+// separates a gap in the harness's inputs from a gap in its oracle.
 //
 // The mutation is deliberately small and syntactic. It never touches files on disk:
 // each copy goes through `go test -overlay`, the same mechanism the planted-defect
@@ -16,20 +16,31 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 )
 
-// Mutant is one changed copy of the target function.
+// Mutant is one changed copy of the target function, or of a function it calls.
 type Mutant struct {
 	Operator string `json:"operator"` // cmp-boundary, cmp-flip, cond-negate
 	Line     int    `json:"line"`
 	Was      string `json:"was"`
 	Now      string `json:"now"`
-	Source   []byte `json:"-"` // the whole file with the change applied
+	// File and Callee are set only for a change in a called function: File is the
+	// file that holds it, Callee its name (Recv.Name for a method).
+	File   string `json:"file,omitempty"`
+	Callee string `json:"callee,omitempty"`
+	Source []byte `json:"-"` // the whole file with the change applied
+	col    int    // byte column of the change on Line, for the coverage lookup
 }
 
 // Name is a short human description: operator, line and the change.
 func (m Mutant) Name() string {
+	if m.Callee != "" {
+		return fmt.Sprintf("%s in %s, line %d: %s -> %s", m.Operator, m.Callee, m.Line, m.Was, m.Now)
+	}
 	return fmt.Sprintf("%s line %d: %s -> %s", m.Operator, m.Line, m.Was, m.Now)
 }
 
@@ -53,17 +64,120 @@ func Mutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, e
 	if err != nil {
 		return nil, err
 	}
-	var decl *ast.FuncDecl
-	for _, d := range f.Decls {
-		fd, ok := d.(*ast.FuncDecl)
-		if ok && fd.Name.Name == fn && recvName(fd) == recv && fd.Body != nil {
-			decl = fd
-			break
-		}
-	}
+	decl := findDecl(f, fn, recv)
 	if decl == nil {
 		return nil, fmt.Errorf("function %s not found in %s", display(recv, fn), filename)
 	}
+	return spread(mutateDecl(fset, src, decl), max), nil
+}
+
+// CalleeMutants builds the changed copies of the functions the target calls directly
+// and that are declared in the same package (same directory): a plain call f(...) and,
+// for a method target, a call r.m(...) on its own receiver. Calls further down are not
+// followed, and the target itself is skipped. Each copy carries the file and name of the
+// function it changes. It is meant for a target that is a thin wrapper with no
+// conditions of its own, which Mutants leaves with nothing to change.
+func CalleeMutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, error) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, filename, src, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	decl := findDecl(f, fn, recv)
+	if decl == nil {
+		return nil, fmt.Errorf("function %s not found in %s", display(recv, fn), filename)
+	}
+	rv := recvVar(decl)
+	type key struct{ recv, name string }
+	called := map[key]bool{}
+	var order []key
+	add := func(k key) {
+		if !called[k] && !(k.name == fn && k.recv == recv) {
+			called[k] = true
+			order = append(order, k)
+		}
+	}
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		c, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		switch fun := c.Fun.(type) {
+		case *ast.Ident:
+			add(key{"", fun.Name})
+		case *ast.SelectorExpr:
+			if id, ok := fun.X.(*ast.Ident); ok && rv != "" && id.Name == rv {
+				add(key{recv, fun.Sel.Name})
+			}
+		}
+		return true
+	})
+	if len(order) == 0 {
+		return nil, nil
+	}
+	dir := filepath.Dir(filename)
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, e := range ents {
+		n := e.Name()
+		if !e.IsDir() && strings.HasSuffix(n, ".go") && !strings.HasSuffix(n, "_test.go") {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	var ms []Mutant
+	for _, k := range order {
+		for _, n := range names {
+			path := filepath.Join(dir, n)
+			b, pf, pfs := src, f, fset
+			if path != filename {
+				pfs = token.NewFileSet()
+				if b, err = os.ReadFile(path); err != nil {
+					continue
+				}
+				if pf, err = parser.ParseFile(pfs, path, b, parser.SkipObjectResolution); err != nil {
+					continue
+				}
+			}
+			d := findDecl(pf, k.name, k.recv)
+			if d == nil {
+				continue
+			}
+			for _, m := range mutateDecl(pfs, b, d) {
+				m.File, m.Callee = path, display(k.recv, k.name)
+				ms = append(ms, m)
+			}
+			break
+		}
+	}
+	return spread(ms, max), nil
+}
+
+func findDecl(f *ast.File, fn, recv string) *ast.FuncDecl {
+	for _, d := range f.Decls {
+		fd, ok := d.(*ast.FuncDecl)
+		if ok && fd.Name.Name == fn && recvName(fd) == recv && fd.Body != nil {
+			return fd
+		}
+	}
+	return nil
+}
+
+// recvVar is the name of the receiver variable of a method, "" for a plain function.
+func recvVar(fd *ast.FuncDecl) string {
+	if fd.Recv == nil || len(fd.Recv.List) == 0 || len(fd.Recv.List[0].Names) == 0 {
+		return ""
+	}
+	return fd.Recv.List[0].Names[0].Name
+}
+
+// mutateDecl lists the changed copies of one function declaration, ordered by line.
+// Two changes that give the same source are one copy: `if a == b` negated and `==`
+// flipped on the whole condition are the same program, so the second is dropped.
+func mutateDecl(fset *token.FileSet, src []byte, decl *ast.FuncDecl) []Mutant {
 	off := func(p token.Pos) int { return fset.Position(p).Offset }
 	apply := func(edits ...edit) []byte {
 		sort.Slice(edits, func(i, j int) bool { return edits[i].at > edits[j].at })
@@ -73,31 +187,65 @@ func Mutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, e
 		}
 		return out
 	}
+	// A comparison that is the whole condition of an if: its flip is the same as
+	// negating the condition, which cond-negate already does.
+	wholeCond := map[ast.Expr]bool{}
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		if is, ok := n.(*ast.IfStmt); ok && is.Cond != nil {
+			c := is.Cond
+			for {
+				p, ok := c.(*ast.ParenExpr)
+				if !ok {
+					break
+				}
+				c = p.X
+			}
+			wholeCond[c] = true
+		}
+		return true
+	})
 	var ms []Mutant
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.BinaryExpr:
-			line := fset.Position(x.OpPos).Line
+			at := fset.Position(x.OpPos)
+			line, col := at.Line, at.Column
 			if to, ok := boundary[x.Op]; ok {
-				ms = append(ms, Mutant{Operator: "cmp-boundary", Line: line, Was: x.Op.String(), Now: to.String(),
+				ms = append(ms, Mutant{Operator: "cmp-boundary", Line: line, col: col, Was: x.Op.String(), Now: to.String(),
 					Source: apply(edit{off(x.OpPos), len(x.Op.String()), to.String()})})
 			}
-			if to, ok := flip[x.Op]; ok {
-				ms = append(ms, Mutant{Operator: "cmp-flip", Line: line, Was: x.Op.String(), Now: to.String(),
+			if to, ok := flip[x.Op]; ok && !wholeCond[x] {
+				ms = append(ms, Mutant{Operator: "cmp-flip", Line: line, col: col, Was: x.Op.String(), Now: to.String(),
 					Source: apply(edit{off(x.OpPos), len(x.Op.String()), to.String()})})
 			}
 		case *ast.IfStmt:
 			if x.Cond != nil {
 				a, b := off(x.Cond.Pos()), off(x.Cond.End())
 				was := string(bytes.TrimSpace(src[a:b]))
-				ms = append(ms, Mutant{Operator: "cond-negate", Line: fset.Position(x.Cond.Pos()).Line, Was: shorten(was), Now: shorten("!(" + was + ")"),
+				at := fset.Position(x.Cond.Pos())
+				ms = append(ms, Mutant{Operator: "cond-negate", Line: at.Line, col: at.Column, Was: shorten(was), Now: shorten("!(" + was + ")"),
 					Source: apply(edit{a, 0, "!("}, edit{b, 0, ")"})})
 			}
 		}
 		return true
 	})
 	sort.SliceStable(ms, func(i, j int) bool { return ms[i].Line < ms[j].Line })
-	return spread(ms, max), nil
+	return dedupe(ms)
+}
+
+// dedupe drops a copy whose source equals an earlier one.
+func dedupe(ms []Mutant) []Mutant {
+	seen := map[string]bool{}
+	out := ms[:0]
+	for _, m := range ms {
+		k := string(m.Source)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, m)
+	}
+	return out
 }
 
 func recvName(fd *ast.FuncDecl) string {
