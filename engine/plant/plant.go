@@ -52,6 +52,11 @@ type Options struct {
 	Gen      string        // label of the gen column ("" = base name of Harness)
 	Out      string        // result directory; must not exist
 	FuzzTime time.Duration // per fuzz function; 0 runs the seeds only
+	// Mode is ModeFuzz (default) or ModeSeeds. Seeds mode never fuzzes and
+	// ignores FuzzTime: each run is one `go test -v` of the harness packages,
+	// judged as oracle-health.sh judges it (see seeds.go). Its runs are not
+	// repeated on harness-error.
+	Mode string
 	// CarryCache keeps one Go cache (the caller's GOCACHE, fuzz corpus
 	// included) for all runs: what one defect's fuzzing stored can then change
 	// the next defect's outcome, so results depend on the order. Off by
@@ -80,7 +85,8 @@ type Report struct {
 	ControlResult string // ControlOK or control-FAIL(<outcome>)
 	ControlDetail string
 	Results       []Result
-	OtherLibs     int // rows of defects.tsv that belong to another library
+	OtherLibs     int  // rows of defects.tsv that belong to another library
+	Seeds         bool // the run was in seeds mode
 }
 
 // Invalid is a defect that is not counted, with the reason.
@@ -127,6 +133,14 @@ func Run(o Options) (Report, error) {
 	r := &runner{o: o}
 	rep := Report{}
 	var err error
+	switch o.Mode {
+	case "", ModeFuzz:
+		r.o.Mode = ModeFuzz
+	case ModeSeeds:
+	default:
+		return rep, fmt.Errorf("--mode %q: want seeds or fuzz", o.Mode)
+	}
+	rep.Seeds = r.o.Mode == ModeSeeds
 	if r.lib, err = resolveDir(o.Lib); err != nil {
 		return rep, fmt.Errorf("--lib: %w", err)
 	}
@@ -223,7 +237,19 @@ func Run(o Options) (Report, error) {
 		return rep, err
 	}
 	done := r.record("plant-control", rep.Gen+"/"+rep.Lib)
-	outcome, detail := r.run(wd, name)
+	var outcome, detail string
+	if r.o.Mode == ModeSeeds {
+		class, _ := r.seedsRun(wd, name, r.packagesArg(), "", 15*time.Minute)
+		outcome, detail = seedsOutcome(class)
+		if class == classFail {
+			outcome = KilledBySeeds
+		}
+		if class == classPass {
+			detail = "seeds only"
+		}
+	} else {
+		outcome, detail = r.run(wd, name)
+	}
 	rep.ControlResult, rep.ControlDetail = ControlOK, detail
 	if outcome != Survived {
 		rep.ControlResult = "control-FAIL(" + outcome + ")"
@@ -246,8 +272,12 @@ func Run(o Options) (Report, error) {
 		done := r.record("plant-defect", d.ID)
 		res := Result{Defect: d, Outcome: HarnessError, Detail: "patch does not apply"}
 		if r.applyPatch(wd, name, d.ID) {
-			res.Outcome, res.Detail = r.run(wd, name)
-			if res.Outcome == HarnessError {
+			if r.o.Mode == ModeSeeds {
+				res = r.seedsDefect(wd, name, d)
+			} else {
+				res.Outcome, res.Detail = r.run(wd, name)
+			}
+			if res.Outcome == HarnessError && r.o.Mode != ModeSeeds {
 				// Rerun once, on a fresh copy; only this outcome is repeated.
 				res.First, res.Rerun = HarnessError, true
 				wd, err = r.prepare(name)
