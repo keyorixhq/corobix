@@ -63,3 +63,21 @@ Engine changes, in order:
 1. Target description: left to the recommendation. Recommended and adopted: `fuzz.conf` stays the source of truth for keyorix. The engine reads it (ENG-RIG-2) and builds the `target.yaml` model from it in memory or as a generated file; nobody hand-writes `target.yaml` for keyorix. Revisit only if `fuzz.conf` cannot carry what the module spec needs (oracle proofs, `approved_by`, expected rejections); then extend `fuzz.conf` first, and decide on a file format change separately.
 2. dashdiag `dashdiag.d` entries join the shared model after keyorix.
 3. The first parity run (oracle-health.sh vs `crbx-fz plant --mode seeds`) may run on pve01, with his explicit "yes" for the run and `GATE=ALLOW`; seeds only, no fuzzing time.
+
+## Check against the telemetry schema built in ENG-TELEM-2 (2026-12-11)
+
+The schema in `docs/design/2026-12-11-run-telemetry-schema.md` (branch `eng-telem-2/record`, written without sight of this document) was compared with step 1 above.
+
+Matches: the four files (`manifest.json`, `host.jsonl`, `events.jsonl`, `results.jsonl`), the `CRBX-EVENT` line for shell drivers, the shared golden vector for the later bash writer, no input bytes and no environment, a version field.
+
+Differences, to reconcile in ENG-RIG-3 (none blocks merging the telemetry PR, because `outcome` is a validated name, not an enum):
+
+| Where | Telemetry schema today | Unified vocabulary above |
+|---|---|---|
+| `plant-control` outcome | `control-ok`, `control-FAIL:<outcome>` | `control-failed` (the detail goes to an event field) |
+| `health-mutant` outcome | `killed`, `survived`, `not-built`, `inconclusive` | `killed-by-fuzz`, `survived`, `harness-error`, ... |
+| `health-control` outcome | `ok`, `failed`, `not-built`, `inconclusive` | `control-ok`, `control-failed`, `harness-error` |
+| `plant-defect` outcome | `killed-by-seeds`, `killed-by-fuzz`, `survived`, `harness-error` | same (the other four words appear when `plant` learns them) |
+| Missing | none of `wrong-marker`, `skip`, `known-blind` exists yet | added with the marker check and the entries.d adapter |
+
+Plan: keep schema 1 as written; when ENG-RIG-3 lands, add a single mapping in the engine (old word to unified word) and bump to schema 2 only if a consumer needs the old words. Until then `record report` reads whatever outcome words are present.
