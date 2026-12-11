@@ -138,10 +138,23 @@ func printHealth(w io.Writer, r health.Report) {
 	for _, o := range r.Results {
 		switch o.Verdict {
 		case health.Survived:
-			fmt.Fprintf(w, "  SURVIVED     %s\n", o.Name())
+			fmt.Fprintf(w, "  SURVIVED     %s [%s]\n", o.Name(), o.Reach)
 		case health.Inconclusive:
 			fmt.Fprintf(w, "  INCONCLUSIVE %s\n", o.Name())
 		}
+	}
+	if r.SurvivedReached > 0 {
+		fmt.Fprintf(w, "survivors reached: %d (the seeds run the line and nothing failed: look at the oracle)\n", r.SurvivedReached)
+	}
+	if r.SurvivedNotReached > 0 {
+		fmt.Fprintf(w, "survivors not-reached: %d (no seed runs the line: look at the harness's inputs)\n", r.SurvivedNotReached)
+	}
+	if r.SurvivedReachUnknown > 0 {
+		why := r.ReachError
+		if why == "" {
+			why = "no coverage block holds the changed place"
+		}
+		fmt.Fprintf(w, "survivors unknown: %d (%s)\n", r.SurvivedReachUnknown, why)
 	}
 	fmt.Fprintln(w, r.Note)
 }

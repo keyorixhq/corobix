@@ -1,9 +1,9 @@
 // Package health asks whether a harness would notice a bug in the code it
 // guards. It changes the target function a little (a comparison shifted by one,
 // a condition negated), runs the harness against each changed copy and counts how
-// many copies the harness catches. A changed copy that nothing catches is either
-// equivalent to the original (the change does not alter behaviour) or a place
-// where the harness's oracle is blind; the report lists them so a person can tell.
+// many copies the harness catches. For a changed copy that nothing catches, the
+// report says whether the seeds of the harness reach the changed line at all, which
+// separates a gap in the harness's inputs from a gap in its oracle.
 //
 // The mutation is deliberately small and syntactic. It never touches files on disk:
 // each copy goes through `go test -overlay`, the same mechanism the planted-defect
@@ -33,6 +33,7 @@ type Mutant struct {
 	File   string `json:"file,omitempty"`
 	Callee string `json:"callee,omitempty"`
 	Source []byte `json:"-"` // the whole file with the change applied
+	col    int    // byte column of the change on Line, for the coverage lookup
 }
 
 // Name is a short human description: operator, line and the change.
@@ -207,20 +208,22 @@ func mutateDecl(fset *token.FileSet, src []byte, decl *ast.FuncDecl) []Mutant {
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.BinaryExpr:
-			line := fset.Position(x.OpPos).Line
+			at := fset.Position(x.OpPos)
+			line, col := at.Line, at.Column
 			if to, ok := boundary[x.Op]; ok {
-				ms = append(ms, Mutant{Operator: "cmp-boundary", Line: line, Was: x.Op.String(), Now: to.String(),
+				ms = append(ms, Mutant{Operator: "cmp-boundary", Line: line, col: col, Was: x.Op.String(), Now: to.String(),
 					Source: apply(edit{off(x.OpPos), len(x.Op.String()), to.String()})})
 			}
 			if to, ok := flip[x.Op]; ok && !wholeCond[x] {
-				ms = append(ms, Mutant{Operator: "cmp-flip", Line: line, Was: x.Op.String(), Now: to.String(),
+				ms = append(ms, Mutant{Operator: "cmp-flip", Line: line, col: col, Was: x.Op.String(), Now: to.String(),
 					Source: apply(edit{off(x.OpPos), len(x.Op.String()), to.String()})})
 			}
 		case *ast.IfStmt:
 			if x.Cond != nil {
 				a, b := off(x.Cond.Pos()), off(x.Cond.End())
 				was := string(bytes.TrimSpace(src[a:b]))
-				ms = append(ms, Mutant{Operator: "cond-negate", Line: fset.Position(x.Cond.Pos()).Line, Was: shorten(was), Now: shorten("!(" + was + ")"),
+				at := fset.Position(x.Cond.Pos())
+				ms = append(ms, Mutant{Operator: "cond-negate", Line: at.Line, col: at.Column, Was: shorten(was), Now: shorten("!(" + was + ")"),
 					Source: apply(edit{a, 0, "!("}, edit{b, 0, ")"})})
 			}
 		}
