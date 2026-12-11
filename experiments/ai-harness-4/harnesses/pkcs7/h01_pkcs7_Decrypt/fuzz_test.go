@@ -203,7 +203,8 @@ func checkModel(dec decryptFn, plain []byte, sel uint8) error {
 	// 5. pre-shared-key data is not enveloped data.
 	var psk []byte
 	var perr error
-	withAlg(pkcs7.EncryptionAlgorithmAES128CBC, func() {
+	// EncryptUsingPSK accepts only DES-CBC and AES-GCM as the content cipher (not AES-CBC).
+	withAlg(pkcs7.EncryptionAlgorithmAES128GCM, func() {
 		psk, perr = pkcs7.EncryptUsingPSK(plain, []byte("0123456789abcdef"))
 	})
 	if perr != nil {
