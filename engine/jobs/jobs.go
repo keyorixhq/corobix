@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 )
 
 // Max is the largest --jobs value.
@@ -52,7 +53,8 @@ func Parallel(jobs, cpus, explicit int) (parallel int, warn string) {
 // are handed out in increasing order. slot is in 0..n-1 and no two active calls share one, so
 // a caller can keep one private directory per slot. When ctx is done no further index is
 // started; the running calls are waited for. It returns the number of indexes that were
-// started (all of 0..started-1 have finished when it returns).
+// started (all of 0..started-1 have finished when it returns). A panic in run is re-raised
+// in the caller after the running calls have finished.
 func Pool(ctx context.Context, n, count int, run func(i, slot int)) (started int) {
 	if n < 1 {
 		n = 1
@@ -65,26 +67,43 @@ func Pool(ctx context.Context, n, count int, run func(i, slot int)) (started int
 		free <- s
 	}
 	var wg sync.WaitGroup
+	var pmu sync.Mutex
+	var panicked any
+	var didPanic atomic.Bool
+	finish := func() int {
+		wg.Wait()
+		if didPanic.Load() {
+			panic(panicked) // on the caller's goroutine, so its deferred cleanup and recover work
+		}
+		return started
+	}
 	for i := 0; i < count; i++ {
 		var slot int
 		select {
 		case <-ctx.Done():
-			wg.Wait()
-			return started
+			return finish()
 		case slot = <-free:
 		}
-		if ctx.Err() != nil { // both were ready: the cancellation wins
-			wg.Wait()
-			return started
+		if ctx.Err() != nil || didPanic.Load() { // both were ready: the cancellation wins
+			return finish()
 		}
 		started++
 		wg.Add(1)
 		go func(i, slot int) {
 			defer wg.Done()
 			defer func() { free <- slot }()
+			defer func() {
+				if r := recover(); r != nil {
+					pmu.Lock()
+					if !didPanic.Load() {
+						panicked = r
+					}
+					didPanic.Store(true)
+					pmu.Unlock()
+				}
+			}()
 			run(i, slot)
 		}(i, slot)
 	}
-	wg.Wait()
-	return started
+	return finish()
 }

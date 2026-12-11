@@ -130,3 +130,25 @@ func TestPoolCountZeroAndCancelledBeforeStart(t *testing.T) {
 		t.Errorf("started %d after cancel", n)
 	}
 }
+
+// A panic in a call comes out of Pool on the caller's goroutine, after the others finished,
+// and no further index is started.
+func TestPoolRepanicsInCaller(t *testing.T) {
+	var ran int32
+	defer func() {
+		if r := recover(); r != "boom" {
+			t.Errorf("recovered %v", r)
+		}
+		if n := atomic.LoadInt32(&ran); n > 4 {
+			t.Errorf("%d started after a panic", n)
+		}
+	}()
+	Pool(context.Background(), 2, 50, func(i, _ int) {
+		atomic.AddInt32(&ran, 1)
+		time.Sleep(5 * time.Millisecond)
+		if i == 0 {
+			panic("boom")
+		}
+	})
+	t.Error("no panic")
+}
