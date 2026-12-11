@@ -9,9 +9,11 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/jobs"
 	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/target"
 	"github.com/keyorixhq/corobix/engine/telemetry"
@@ -83,6 +85,12 @@ type Options struct {
 	// Telemetry gets a start and end event and a result for the control and for
 	// every changed copy (nil = none).
 	Telemetry *telemetry.Writer
+	// Jobs is how many changed copies run at once (0 or 1: one at a time, in the harness
+	// directory of the target). More than one gives each running copy a private copy of the
+	// harness directory, removed at the end.
+	Jobs int
+	// Parallel is the -parallel of every fuzz process (0 = the default of the run package).
+	Parallel int
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -196,9 +204,45 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 			logf("coverage not measured: %v", cov.err)
 		}
 	}
-	for i, m := range ms {
-		if ctx.Err() != nil {
-			return rep, ErrInterrupted
+	n := opt.Jobs
+	if n < 1 {
+		n = 1
+	}
+	outs := make([]Outcome, len(ms))
+	have := make([]bool, len(ms))
+	slots := make([]*slot, n)
+	defer func() {
+		for _, s := range slots {
+			if s != nil {
+				retErr = errors.Join(retErr, s.close())
+			}
+		}
+	}()
+	var mu sync.Mutex
+	var firstErr error
+	wctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	fail := func(err error) {
+		mu.Lock()
+		if firstErr == nil {
+			firstErr = err
+		}
+		mu.Unlock()
+		cancel() // no further copy is started; the running ones finish and clean up
+	}
+	jobs.Pool(wctx, n, len(ms), func(i, si int) {
+		m := ms[i]
+		// One copy at a time uses the harness directory of the target itself. Concurrent
+		// copies each get a private copy of it: the failing input go saves lands in the
+		// testdata of the directory it ran in, and the fuzz cache is keyed by package path.
+		s := slots[si]
+		if s == nil {
+			var err error
+			if s, err = newSlot(root, t, seeds, n > 1, si); err != nil {
+				fail(err)
+				return
+			}
+			slots[si] = s
 		}
 		repl := file
 		if m.File != "" {
@@ -210,43 +254,65 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		}
 		changed := filepath.Join(tmp, fmt.Sprintf("m%d.go", i))
 		if err := os.WriteFile(changed, m.Source, 0o644); err != nil {
-			return rep, err
+			fail(err)
+			return
 		}
 		ov := filepath.Join(tmp, fmt.Sprintf("overlay%d.json", i))
 		b, _ := json.Marshal(map[string]map[string]string{"Replace": {repl: changed}})
 		if err := os.WriteFile(ov, b, 0o644); err != nil {
-			return rep, err
+			fail(err)
+			return
 		}
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
 		// The id is the number of the copy: its description quotes the source.
 		done := record(opt.Telemetry, "health-mutant", fmt.Sprintf("%s#%d", t.ID, i+1))
-		o := fuzzOne(root, t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources})
+		o := fuzzOne(root, s.t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources, Parallel: opt.Parallel})
 		// The copy is finished, its replay included, so what it saved can go. A file that
 		// cannot be removed would be a seed of the next copy: stop instead.
-		if err := seeds.restore(); err != nil {
-			return rep, err
+		if err := s.seeds.restore(); err != nil {
+			fail(err)
+			return
 		}
 		if ctx.Err() != nil {
-			return rep, ErrInterrupted
+			return
 		}
 		out := Outcome{Mutant: m}
 		switch {
 		case notBuilt(o.Output):
 			out.Verdict = NotBuilt
-			rep.NotBuilt++
 		case o.Class != "":
 			out.Verdict, out.Class = Killed, o.Class
-			rep.Killed++
 		case o.Note != "":
 			out.Verdict = Inconclusive
-			rep.Unsure++
 		default:
 			out.Verdict = Survived
-			rep.Survived++
 		}
 		out.Metrics = metricsOf(o, out.Verdict)
 		done(out.Verdict, out.Metrics)
-		rep.Results = append(rep.Results, out)
+		outs[i], have[i] = out, true // each index is written by one call only
+	})
+	if firstErr != nil {
+		return rep, firstErr
+	}
+	if ctx.Err() != nil {
+		return rep, ErrInterrupted
+	}
+	// The report is in the order of the copies, not of their end.
+	for i := range outs {
+		if !have[i] {
+			continue
+		}
+		switch outs[i].Verdict {
+		case NotBuilt:
+			rep.NotBuilt++
+		case Killed:
+			rep.Killed++
+		case Inconclusive:
+			rep.Unsure++
+		default:
+			rep.Survived++
+		}
+		rep.Results = append(rep.Results, outs[i])
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
 	labelReach(&rep, cov, file)
