@@ -1,0 +1,11 @@
+--- a/lib/tiny.go
++++ b/lib/tiny.go
+@@ -10,7 +10,7 @@
+ 	a
+ 	b
+ 	c
+-	n := 0
++	n := 1
+ 	d
+ 	e
+ 	f

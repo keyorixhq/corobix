@@ -1,0 +1,7 @@
+{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"semgrep","rules":[]}},
+"results":[
+{"ruleId":"go.lang.security.audit.xss","level":"error","message":{"text":"possible xss"},
+ "locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/tiny.go","uriBaseId":"%SRCROOT%"},"region":{"startLine":5,"endLine":7,"snippet":{"text":"SECRET_SOURCE_BYTES()"}}}}]},
+{"ruleId":"go.lang.x","level":"note","message":{"text":"style"},
+ "locations":[{"physicalLocation":{"artifactLocation":{"uri":"./lib/../lib/tiny.go"},"region":{"startLine":40}}}]}
+]}]}

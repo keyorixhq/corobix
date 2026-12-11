@@ -1,0 +1,10 @@
+--- a/lib/other.go
++++ b/lib/other.go
+@@ -20,7 +20,5 @@
+ 	a
+ 	b
+ 	c
+-	gone1
+-	gone2
+ 	d
+ 	e
