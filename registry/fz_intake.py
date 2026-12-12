@@ -14,11 +14,20 @@ RUNS = 3
 FIRST_PARTY_HINTS = ("keyorixhq/",)
 
 
-def notify(line):
-    """POST a one-line neutral summary to $NTFY_TOPIC (same pattern as rediscovery-check.sh)."""
+def notify(line, target=None, cls="registry"):
+    """POST a one-line neutral summary to $NTFY_TOPIC (same pattern as rediscovery-check.sh).
+    With target and $FZ_ALERT_STATE set, an identical alert for the same (cls, target) within 24 h is dropped (fz_alerts)."""
     topic = os.environ.get("NTFY_TOPIC")
     if not topic:
         return
+    state = os.environ.get("FZ_ALERT_STATE")
+    if target and state:
+        import fz_alerts
+        try:
+            if not fz_alerts.should_send(state, cls, target, "-", line, log=os.environ.get("FZ_ALERT_LOG")):
+                return
+        except OSError:
+            pass  # fail open
     try:
         req = urllib.request.Request(topic, data=line.encode(), headers={"Title": "fuzz intake"})
         urllib.request.urlopen(req, timeout=10).close()
@@ -338,7 +347,7 @@ def run(fz, a):
         line = "%s %s %s %s reproduced %d/%d sig %s %s" % (r["id"], rcls, mod, e["fn"], n, RUNS, sig12, rel)
         lines.append("new        " + line)
         if apply_ and not a.no_notify:
-            notify(line)
+            notify(line, target=r["id"], cls="intake")
     print("mode: %s" % ("apply" if apply_ else "dry-run"))
     for ln in lines:
         print(ln[:300])

@@ -21,6 +21,8 @@ FU_WORK=${FU_WORK:-$HOME/unverified}
 FU_TOOLS=${FU_TOOLS:-$HOME/corobix-private}
 FU_CONF=${FU_CONF:-$FU_TOOLS/ops/deploy/fz/unverified.conf}
 FU_STATE=${FU_STATE:-$FU_WORK/state.tsv}
+FU_ALERT_STATE=${FU_ALERT_STATE:-$FU_WORK/alerts.state.tsv}   # dedupe state, registry/fz_alerts.py
+FU_ALERT_LOG=${FU_ALERT_LOG:-$FU_WORK/alerts.log.tsv}         # decision log, counted by ops/alert-volume.py
 FU_NTFY_FILE=${FU_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
 FU_RUNS=${FU_RUNS:-12}          # replays per input
 FU_PAR=${FU_PAR:-6}             # concurrent replays (load)
@@ -37,7 +39,11 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes)
 day=$(date -u +%F); W=$FU_WORK/$day
 log() { echo "[$(date -u +%FT%TZ)] fz-unverified-orch: $*"; }
 run_r() { "$FU_SSH" "${SSH_OPTS[@]}" "$FU_RUNNER" "$@"; }
+# at most one identical alert per class and target per 24 h (registry/fz_alerts.py): the text is compared with the day removed;
+# exit 3 = suppressed, anything else (also a broken state file or a missing python) = send
 notify() { local url; url=$(cat "$FU_NTFY_FILE" 2>/dev/null) || return 0
+  printf '%s' "${3//$day/DAY}" | python3 "$FU_TOOLS/registry/fz_alerts.py" "$FU_ALERT_STATE" "fz-unverified:$2" fz-unverified "$1" --log "$FU_ALERT_LOG" 2>/dev/null
+  [ $? -eq 3 ] && return 0
   [ -n "$url" ] && curl -s -m 15 -H "Title: fz-unverified" -H "Priority: $1" -H "Tags: $2" -d "$3" "$url" >/dev/null 2>&1 || true; }
 die() { log "$*"; notify 4 warning "fz-unverified $day FAILED: $*"; exit 1; }
 

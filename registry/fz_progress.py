@@ -302,7 +302,7 @@ def run(fz, a):
         for m in msgs:
             print(m)
             if a.apply and not a.no_notify:
-                notify(m)
+                notify(m, target=r["id"], cls="progress")
         if a.apply:
             p["last"] = res
             fz.save(r)

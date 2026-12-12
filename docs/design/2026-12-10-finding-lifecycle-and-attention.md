@@ -1,6 +1,8 @@
 # Finding lifecycle and attention budget (draft, 2026-12-10)
 
-Status: draft for review (2026-12-10). Inputs are named by record id and hash, never by bytes.
+Status: approved to build 2026-12-12; LIFE-1 implemented (branch eng-life/lifecycle, not merged). Inputs are named by record id and hash, never by bytes.
+Implemented: state table as data with consumer check and `fz.py lifecycle-check` (section 2); `unknown-flaky` rejected / `recheck_by` 30 and 7 days; alert dedupe library `registry/fz_alerts.py`, wired into `ops/fz-unverified-orch.sh`, `fz_intake.notify`, `fz_progress` (state via env, off by default in the python callers); `fya:` rendering with N=5 `registry/fz_attention.py` (library only); pipeline coverage line and warning `registry/fz_pipecov.py` (library and CLI); alert-volume counter `ops/alert-volume.py`.
+Not implemented: `fya:` wiring into a real digest (no digest generator exists in this repo); coverage line in a digest or the orch script; the alert-volume count itself (no alert log exists yet); the `lifecycle` block on real records (they live in fuzz-corpus); `fz-progress-orch.sh` dedupe; mapping onto `kx-asks`.
 
 ## 1. Why
 
@@ -48,3 +50,13 @@ Each job that checks findings reports what it did not reach: functions with open
 1. Value of N and the digest format.
 2. Whether `recheck_by` default is 30 days for all, or shorter (7 days) for protocol targets.
 3. Who owns the "pipeline coverage" line (rig digest vs registry check).
+
+## 7. Decisions taken (2026-12-12, by proposal; owner may override)
+
+Andrei approved building this design on 2026-12-12 without answering the open points; the proposals are taken as decisions.
+
+1. N = 5 needs-decision (`fya:`) items per day. Above N the digest prints one line, `fya: <count> items need a decision, list: <location>`, and no individual `fya:` lines. Informational lines carry no prefix. The 24 h dedupe window applies per (alert class, target); a changed text or state is a new alert.
+2. `recheck_by` default 30 days; 7 days for protocol targets (`lifecycle.protocol: true`).
+3. The pipeline coverage line is owned by the rig (it reads the job's own result files, `registry/fz_pipecov.py`); the registry check (`lifecycle-check`) owns the state table only.
+
+Assumptions made in the implementation: the `lifecycle` record block is optional and additive (records without it are not judged, because 155 legacy records exist); `closed` is reachable from each of the four dispositions; the coverage warning needs two consecutive days with data.

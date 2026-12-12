@@ -1,0 +1,29 @@
+{
+  "_doc": "Finding lifecycle as data (design 2026-12-10-finding-lifecycle-and-attention.md). Every transition names the consumer that reads the new state: kind job = a file in this repo (ref is a repo-relative path, checked to exist), kind person = a named human role. A state or transition without a consumer fails `fz.py lifecycle-check`.",
+  "initial": "signal",
+  "states": {
+    "signal":            {"owner": "rig",      "consumers": [{"kind": "job", "ref": "ops/fz-unverified-orch.sh"}]},
+    "unverified":        {"owner": "rig",      "consumers": [{"kind": "job", "ref": "ops/fz-unverified-orch.sh"}], "limit": "recheck_by"},
+    "classified":        {"owner": "registry", "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    "confirmed":         {"owner": "registry", "consumers": [{"kind": "person", "ref": "owner (fya: digest line)"}, {"kind": "job", "ref": "registry/fz_progress.py"}]},
+    "false-positive":    {"owner": "registry", "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    "handled-elsewhere": {"owner": "registry", "consumers": [{"kind": "job", "ref": "registry/fz_watch.py"}]},
+    "not-reportable":    {"owner": "registry", "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    "closed":            {"owner": "registry", "consumers": [{"kind": "job", "ref": "registry/fz.py"}]}
+  },
+  "transitions": [
+    {"from": "signal",            "to": "unverified",        "consumers": [{"kind": "job", "ref": "ops/fz-unverified-orch.sh"}]},
+    {"from": "unverified",        "to": "unverified",        "note": "recheck: stays unverified with a new recheck_by", "consumers": [{"kind": "job", "ref": "ops/fz-unverified-orch.sh"}]},
+    {"from": "unverified",        "to": "classified",        "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    {"from": "classified",        "to": "confirmed",         "consumers": [{"kind": "person", "ref": "owner (fya: digest line)"}, {"kind": "job", "ref": "registry/fz_progress.py"}]},
+    {"from": "classified",        "to": "false-positive",    "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    {"from": "classified",        "to": "handled-elsewhere", "consumers": [{"kind": "job", "ref": "registry/fz_watch.py"}]},
+    {"from": "classified",        "to": "not-reportable",    "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    {"from": "confirmed",         "to": "closed",            "consumers": [{"kind": "job", "ref": "registry/fz_progress.py"}]},
+    {"from": "false-positive",    "to": "closed",            "consumers": [{"kind": "job", "ref": "registry/fz.py"}]},
+    {"from": "handled-elsewhere", "to": "closed",            "consumers": [{"kind": "job", "ref": "registry/fz_watch.py"}]},
+    {"from": "not-reportable",    "to": "closed",            "consumers": [{"kind": "job", "ref": "registry/fz.py"}]}
+  ],
+  "recheck_days": {"default": 30, "protocol": 7},
+  "verdict_keys": ["method", "commit", "runs", "date"]
+}
