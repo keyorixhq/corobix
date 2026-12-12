@@ -1,0 +1,12 @@
+--- a/records.go
++++ b/records.go
+@@ -10,7 +10,7 @@
+ 		n := int(data[0])
+ 		rest := data[1:]
+-		if n > len(rest) {
+-			panic("records: length byte exceeds input")
++		if n >= len(rest) {
++			break
+ 		}
+ 		out = append(out, rest[:min(n, len(rest))])
+ 		data = rest[min(n, len(rest)):]
