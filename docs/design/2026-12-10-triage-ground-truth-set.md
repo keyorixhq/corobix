@@ -1,6 +1,6 @@
 # Ground-truth set for AI triage and AI harness evaluation (draft, 2026-12-10)
 
-Status: draft for review (2026-12-10). Inputs are named by record id and hash, never by bytes.
+Status: approved to build 2026-12-12. Implemented (TGT-1, registry/eval/): case format and validator, deterministic split, frozen-part ledger, scorer with fixed metrics and exact intervals, synthetic fixture, README. Not implemented: the 65 labelled records and `triage-gt-v1.jsonl` (data repo), the E4 positives, section 6 (AI harnesses), the re-check of weak labels under the reproduction contract. Originally: draft for review (2026-12-10). Inputs are named by record id and hash, never by bytes.
 
 ## 1. Why
 
@@ -44,3 +44,13 @@ Same set of rules, different cases: hard signatures from `AI-HARNESS-1` plus pla
 1. Location of the set (registry/eval/ in fuzz-corpus is the proposal).
 2. Split sizes (45/20) and whether the frozen part may ever be reused after a prompt version is published.
 3. Whether to wait for E4 positives before using lost-finding as a gate (proposal: report it, do not gate until at least 20 positives).
+
+## 8. Decisions taken (2026-12-12, by proposal; owner may override)
+
+Andrei approved building this design on 2026-12-12. No decision was recorded for section 7, so the proposals were taken:
+
+1. Location: the set lives in the data repo (`registry/eval/triage-gt-v1.jsonl` in fuzz-corpus); schema, validator, split, ledger and scorer live here in `registry/eval/`. Needed in the data repo (not done here): the case file and `triage-gt-v1.frozen-ledger.jsonl`.
+2. Split: about 45 dev / about 20 frozen, a hash of the record id (bucket < 3077 of 10000). Reuse of the frozen part: it is scored once per prompt version (ledger); a version that has scored it is recorded and cannot score it again; after a prompt version is published the frozen part counts as seen for that version, and new claims need a new prompt version. A fresh frozen part would need a new set version (file) with its own ledger.
+3. Lost-finding is a report, not a gate, until at least 20 positives exist; the scorer prints that sentence while positives < 20.
+
+Interpretation choices made while building (also overridable): a real case predicted `not-reportable` is listed beside, not inside, the lost-finding count; the majority-per-function baseline learns from the dev part (strong labels, no UNK) leave-one-out, falls back to the pool majority when the function has no other case, ties go to `real`; `needs-human` is a fifth prediction value and never a lost finding.
