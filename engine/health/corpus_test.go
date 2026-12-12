@@ -114,44 +114,75 @@ func fuzzCacheDir(t *testing.T, module string) string {
 	return filepath.Join(strings.TrimSpace(string(out)), "fuzz", "example.com", module)
 }
 
+// discoveryBudgets are the fuzz times per copy tried in turn. The copy of "x == 1" is caught
+// only if the fuzzer climbs seven levels within the time, which is a race against the
+// machine: with 1s it fails about two runs in three on an idle host, with 2s it passes
+// until the host is busy. Missing the catch says how fast the host is, not whether the
+// verdict depends on the order, so only that outcome (the copy that can be caught is not
+// caught, nothing else wrong) repeats with the next, longer budget. Any other deviation
+// fails at once, at any budget.
+var discoveryBudgets = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second, 16 * time.Second, 32 * time.Second}
+
+// runCopyOrder runs the two copies in the given order with the given budget and checks
+// everything the test is about. It reports whether the copy that can be caught by a short
+// run was not caught (the only reason to try again); other problems are errors of t.
+func runCopyOrder(t *testing.T, order [2]int, per time.Duration) (missed bool) {
+	t.Helper()
+	root, module, tg := pickModule(t, order[0], order[1])
+	cache := fuzzCacheDir(t, module)
+	defer os.RemoveAll(cache)
+	rep, err := RunWith(root, tg, per, 0, func(f string, a ...interface{}) {
+		t.Logf(f, a...)
+		if err := os.RemoveAll(cache); err != nil {
+			t.Error(err)
+		}
+	}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Control != ControlOK || len(rep.Results) != 2 {
+		t.Fatalf("control %q, %d copies", rep.Control, len(rep.Results))
+	}
+	for _, o := range rep.Results {
+		t.Logf("%s: %s", o.Name(), o.Verdict)
+	}
+	// "x == 1" can be caught by a short run, "x == 2" cannot: no input found by an earlier
+	// copy may reach it.
+	easy, hard := 0, 1
+	if order[0] == 2 {
+		easy, hard = 1, 0
+	}
+	if v := rep.Results[hard].Verdict; v != Survived {
+		t.Errorf("copy %d (%s): %s, want %s", hard+1, rep.Results[hard].Name(), v, Survived)
+	}
+	if v := rep.Results[easy].Verdict; v != Killed {
+		if v != Survived {
+			t.Errorf("copy %d (%s): %s, want %s", easy+1, rep.Results[easy].Name(), v, Killed)
+		} else {
+			missed = true
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, "h", "testdata")); !os.IsNotExist(err) {
+		t.Errorf("h/testdata is left behind: %v", err)
+	}
+	return missed
+}
+
 // A copy's verdict must not depend on which copies ran before it, and nothing the run
-// wrote under testdata may stay. This test fuzzes: two copies, two seconds each at most.
+// wrote under testdata may stay. This test fuzzes: two copies, from two seconds each.
 func TestCopyOrderDoesNotChangeVerdicts(t *testing.T) {
 	if testing.Short() {
 		t.Skip("fuzzes")
 	}
 	for _, order := range [][2]int{{1, 2}, {2, 1}} {
 		t.Run(fmt.Sprintf("x==%d first", order[0]), func(t *testing.T) {
-			root, module, tg := pickModule(t, order[0], order[1])
-			cache := fuzzCacheDir(t, module)
-			defer os.RemoveAll(cache)
-			rep, err := RunWith(root, tg, 2*time.Second, 0, func(f string, a ...interface{}) {
-				t.Logf(f, a...)
-				if err := os.RemoveAll(cache); err != nil {
-					t.Error(err)
+			for _, per := range discoveryBudgets {
+				if !runCopyOrder(t, order, per) || t.Failed() {
+					return
 				}
-			}, Options{})
-			if err != nil {
-				t.Fatal(err)
+				t.Logf("the catchable copy was not caught in %s; trying a longer time", per)
 			}
-			if rep.Control != ControlOK || len(rep.Results) != 2 {
-				t.Fatalf("control %q, %d copies", rep.Control, len(rep.Results))
-			}
-			for _, o := range rep.Results {
-				t.Logf("%s: %s", o.Name(), o.Verdict)
-			}
-			want := []string{Killed, Survived}
-			if order[0] == 2 {
-				want = []string{Survived, Killed}
-			}
-			for i, o := range rep.Results {
-				if o.Verdict != want[i] {
-					t.Errorf("copy %d (%s): %s, want %s", i+1, o.Name(), o.Verdict, want[i])
-				}
-			}
-			if _, err := os.Lstat(filepath.Join(root, "h", "testdata")); !os.IsNotExist(err) {
-				t.Errorf("h/testdata is left behind: %v", err)
-			}
+			t.Errorf("the catchable copy was not caught even in %s", discoveryBudgets[len(discoveryBudgets)-1])
 		})
 	}
 }
