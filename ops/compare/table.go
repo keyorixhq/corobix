@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 )
@@ -101,7 +102,7 @@ func Build(ds []Defect, in map[string]map[string]string) (*Table, error) {
 		// n excludes not-run; a drop and an unsure are runs that did not find it.
 		tot.N = len(t.Rows) - tot.NotRun
 		tot.Rate = NewRate(tot.Found, tot.N)
-		tot.RateText, tot.Lo, tot.Hi = tot.Rate.String(), tot.Rate.Lo, tot.Rate.Hi
+		tot.RateText, tot.Lo, tot.Hi = tot.Rate.String(), round6(tot.Rate.Lo), round6(tot.Rate.Hi)
 		t.Totals = append(t.Totals, tot)
 	}
 	t.pairs()
@@ -229,3 +230,7 @@ func list(ids []string) string {
 	sort.Strings(s)
 	return strings.Join(s, ", ")
 }
+
+// round6 rounds an interval bound to 6 decimals so the JSON does not depend on
+// the last bit of the bisection (it differs between amd64 and arm64).
+func round6(x float64) float64 { return math.Round(x*1e6) / 1e6 }
