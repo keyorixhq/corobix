@@ -1225,39 +1225,68 @@ unverified_recurrence() {
   echo "$n"
 }
 
+# known_fixed_lookup <fn> <sig> -> the row of ops/known-fixed-signatures.tsv (function, signature, fix, record, fixed_after,
+# note) when this exact failure signature is a known one; nothing when it is not or the file is absent (optional, fails open).
+known_fixed_lookup() {
+  local f="${KNOWN_FIXED_FILE:-${SCRIPT_DIR:-.}/ops/known-fixed-signatures.tsv}"
+  [ -r "$f" ] || return 0
+  awk -F'\t' -v fn="$1" -v sig="$2" '/^#/ || NF < 5 {next} $1 == fn && $2 == sig {print; exit}' "$f"
+}
+
 # report_recurring_unverified <fn> <sig>: a reproducer that replays clean is downgraded to
 # "transient" (reproducer_reverifies), but the SAME failure signature showing up again and again
 # under live fuzzing is not noise: it is a failure that depends on timing or load (e.g. a
 # connection-churn budget, a heartbeat loop) and a single replay misses it. From the
-# UNVERIFIED_RECUR_ALERT-th occurrence (default 2) it is alerted, at most once per target per
-# 24h. Detect-and-tell only: it neither pushes the reproducer nor changes the quarantine.
+# UNVERIFIED_RECUR_ALERT-th occurrence (default 2) it is reported, at most once per target and
+# kind per 24h. Detect-and-tell only: it neither pushes the reproducer nor changes the quarantine.
 # (2026-11-30: FuzzMongoReply was dismissed as transient 3 times in 9 days; all three were the
 # same moreToCome heartbeat-flood class.)
 #
-# <class> and <msg> are the cold-replay classification (reproducer_reverifies). "timing/load-
-# dependent" is said only for transient (both cold replays passed) or flaky (mixed); a
-# deterministic cold failure is reported as such with its failing line. At most ONE alert per
-# target per RECUR_ALERT_INTERVAL (default 24h), whatever the signature: the stamp holds the
-# epoch of the last alert.
+# What the message says and whether it asks for action ("fya:" first, priority 4) or is a plain
+# line (priority 2, nothing to do):
+#   - signature listed in ops/known-fixed-signatures.tsv, before its fixed_after (or not fixed yet): plain, says which fix/record;
+#   - listed, at or after fixed_after: "fya:" the failure is BACK (rig older than the fix, or the fix is incomplete);
+#   - not listed, cold single-input replay deterministic or flaky (1 of 2): "fya:" a real failure, triage it;
+#   - not listed, both cold replays passed (transient) or not replayed: plain, "timing/load dependent, not a finding yet":
+#     the daily fz-unverified run replays it under load and sends an action line itself when it reproduces.
+# <class> and <msg> are the cold-replay classification (reproducer_reverifies). At most ONE
+# message per target, kind and RECUR_ALERT_INTERVAL (default 24h), whatever the signature: the
+# stamp holds the epoch of the last one.
 report_recurring_unverified() {
-  local fn="$1" sig="${2:-}" class="${3:-transient}" msg="${4:-}" n now stamp last what
+  local fn="$1" sig="${2:-}" class="${3:-transient}" msg="${4:-}" n now now_ts stamp last what kind body known fref frec fafter fnote
   [ -n "$sig" ] || return 0
   n="$(unverified_recurrence "$fn" "$sig")"
   [ "$n" -ge "${UNVERIFIED_RECUR_ALERT:-2}" ] 2>/dev/null || return 0
   case "$class" in
-    deterministic) what="deterministic on cold replay${msg:+ ($msg)}" ;;
-    flaky)         what="timing/load-dependent (cold single-input replays mixed, 1 of 2 failed${msg:+: $msg})" ;;
-    transient)     what="timing/load-dependent (both cold single-input replays passed)" ;;
-    *)             what="not replayed cold, so not known to be timing/load-dependent" ;;
+    deterministic) what="deterministic on cold replay${msg:+ ($msg)}"; kind=action ;;
+    flaky)         what="intermittent on cold single-input replay (1 of 2 failed${msg:+: $msg})"; kind=action ;;
+    transient)     what="both cold single-input replays passed, so it depends on timing or load"; kind=info ;;
+    *)             what="not replayed cold, class unknown"; kind=info ;;
   esac
-  log "$fn: RECURRING unverified failure — $n quarantined reproducers share the signature '$sig'; $what (see $FINDINGS_DIR/$fn/unverified-*)"
-  now="$(date -u +%s)"
-  stamp="${STATE_DIR:-.}/recurring-${fn}"
+  now="$(date -u +%s)"; now_ts="$(date -u +%Y%m%dT%H%M%SZ)"
+  known="$(known_fixed_lookup "$fn" "$sig")"
+  if [ -n "$known" ]; then
+    IFS=$'\t' read -r _ _ fref frec fafter fnote <<<"$known"
+    if [ -n "$fafter" ] && [[ ! "$now_ts" < "$fafter" ]]; then
+      kind=action
+      body="fya: $fn: a failure that was fixed is BACK: $n quarantined reproducers share the signature '$sig' on $(hostname) ($what). Fix $fref${frec:+, record $frec}, reached main $fafter. Either this rig still runs code older than the fix (update its checkout), or the fix is incomplete (triage). Reproducers: $FINDINGS_DIR/$fn/unverified-*"
+    else
+      kind=info
+      body="$fn: known failure, nothing to do: $n quarantined reproducers share the signature '$sig' on $(hostname). Fix $fref${frec:+, record $frec}${fafter:+, reached main $fafter}${fnote:+. $fnote}"
+    fi
+  elif [ "$kind" = action ]; then
+    body="fya: $fn: a failure that is not known and is not noise: $n quarantined reproducers share the signature '$sig' on $(hostname); $what. Next: triage it as a real finding. Reproducers: $FINDINGS_DIR/$fn/unverified-*"
+  else
+    body="$fn: $n quarantined reproducers share the signature '$sig' on $(hostname); $what. Not a finding yet. The daily fz-unverified run replays it under load and sends an action line itself if it reproduces. Reproducers: $FINDINGS_DIR/$fn/unverified-*"
+  fi
+  log "$fn: RECURRING unverified failure ($kind) — $n quarantined reproducers share the signature '$sig'; $what (see $FINDINGS_DIR/$fn/unverified-*)"
+  stamp="${STATE_DIR:-.}/recurring-${fn}"; [ "$kind" = info ] && stamp="${STATE_DIR:-.}/recurring-info-${fn}"
   last="$(cat "$stamp" 2>/dev/null || true)"; last="${last%% *}"
   case "$last" in ''|*[!0-9]*) last=0 ;; esac
   if [ $((now - last)) -ge "${RECUR_ALERT_INTERVAL:-86400}" ]; then
     printf '%s %s\n' "$now" "$sig" >"$stamp" 2>/dev/null || true
-    notify_alert "RECURRING unverified failure: $fn failed $n times with the same signature ('$sig') on $(hostname); $what; reproducers in $FINDINGS_DIR/$fn/unverified-*" "$fn"
+    if [ "$kind" = action ]; then notify_alert "$body" "$fn"
+    else notify "$body" "${NOTIFY_INFO_PRIORITY:-2}" "information_source" "RECURRING $fn on $(hostname)"; fi
   fi
 }
 

@@ -398,41 +398,93 @@ EOF
   ! grep -q -- '-count=1' "$FAKE_GO_CALLS"
 }
 
-@test "report_recurring_unverified: wording follows the cold-replay class" {
+# recurring_setup: two quarantined reproducers with one signature, both message paths stubbed into one file
+recurring_setup() {
   FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
-  sig="budget.go RESGUARD alloc_bytes"
+  sig="${1:-budget.go RESGUARD alloc_bytes}"
   for d in 1 2; do mkdir -p "$FINDINGS_DIR/FuzzA/unverified-$d"; echo "$sig" >"$FINDINGS_DIR/FuzzA/unverified-$d/signature.txt"; done
-  notify_alert() { echo "$1" >> "$BATS_TEST_TMPDIR/alerts"; }
-  log() { :; }
-  report_recurring_unverified FuzzA "$sig" deterministic "budget.go:42: boom"
-  grep -q "deterministic on cold replay (budget.go:42: boom)" "$BATS_TEST_TMPDIR/alerts"
-  ! grep -q "timing/load" "$BATS_TEST_TMPDIR/alerts"
-  rm "$STATE_DIR/recurring-FuzzA"
-  report_recurring_unverified FuzzA "$sig" flaky "budget.go:42: boom"
-  grep -q "timing/load-dependent (cold single-input replays mixed, 1 of 2 failed: budget.go:42: boom)" "$BATS_TEST_TMPDIR/alerts"
-  rm "$STATE_DIR/recurring-FuzzA"
-  report_recurring_unverified FuzzA "$sig" transient ""
-  grep -q "timing/load-dependent (both cold single-input replays passed)" "$BATS_TEST_TMPDIR/alerts"
-  rm "$STATE_DIR/recurring-FuzzA"
   : >"$BATS_TEST_TMPDIR/alerts"
-  report_recurring_unverified FuzzA "$sig" none ""
-  grep -q "not replayed cold" "$BATS_TEST_TMPDIR/alerts"
-  ! grep -q "^[^;]*; timing/load" "$BATS_TEST_TMPDIR/alerts"
+  notify_alert() { echo "ACTION $1" >> "$BATS_TEST_TMPDIR/alerts"; }
+  notify() { echo "PLAIN prio=$2 $1" >> "$BATS_TEST_TMPDIR/alerts"; }
+  log() { :; }
+  KNOWN_FIXED_FILE="$BATS_TEST_TMPDIR/no-such-file"
 }
 
-@test "report_recurring_unverified: one alert per target per 24h, across signatures" {
-  FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
+@test "report_recurring_unverified: deterministic or flaky cold replay of an unknown failure asks for action (fya first)" {
+  recurring_setup
+  report_recurring_unverified FuzzA "$sig" deterministic "budget.go:42: boom"
+  grep -q "^ACTION fya: FuzzA: " "$BATS_TEST_TMPDIR/alerts"
+  grep -q "deterministic on cold replay (budget.go:42: boom)" "$BATS_TEST_TMPDIR/alerts"
+  grep -q "Next: triage it" "$BATS_TEST_TMPDIR/alerts"
+  rm "$STATE_DIR/recurring-FuzzA"; : >"$BATS_TEST_TMPDIR/alerts"
+  report_recurring_unverified FuzzA "$sig" flaky "budget.go:42: boom"
+  grep -q "^ACTION fya: " "$BATS_TEST_TMPDIR/alerts"
+  grep -q "intermittent on cold single-input replay (1 of 2 failed: budget.go:42: boom)" "$BATS_TEST_TMPDIR/alerts"
+}
+
+@test "report_recurring_unverified: transient or not-replayed is a plain line, no fya, nothing to do" {
+  recurring_setup
+  report_recurring_unverified FuzzA "$sig" transient ""
+  grep -q "^PLAIN prio=2 FuzzA: " "$BATS_TEST_TMPDIR/alerts"
+  grep -q "both cold single-input replays passed, so it depends on timing or load" "$BATS_TEST_TMPDIR/alerts"
+  grep -q "Not a finding yet" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "fya:" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "^ACTION" "$BATS_TEST_TMPDIR/alerts"
+  rm "$STATE_DIR/recurring-info-FuzzA"; : >"$BATS_TEST_TMPDIR/alerts"
+  report_recurring_unverified FuzzA "$sig" none ""
+  grep -q "not replayed cold, class unknown" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "fya:" "$BATS_TEST_TMPDIR/alerts"
+}
+
+@test "report_recurring_unverified: one message per target and kind per 24h, across signatures; plain and action do not suppress each other" {
+  recurring_setup
   for s in sigA sigB; do for d in 1 2; do
     mkdir -p "$FINDINGS_DIR/FuzzA/unverified-$s$d"; echo "x.go $s" >"$FINDINGS_DIR/FuzzA/unverified-$s$d/signature.txt"
   done; done
-  notify_alert() { echo "alert" >> "$BATS_TEST_TMPDIR/alerts"; }
-  log() { :; }
-  report_recurring_unverified FuzzA "x.go sigA" transient ""
-  report_recurring_unverified FuzzA "x.go sigB" transient ""     # other signature, same target, same day
+  report_recurring_unverified FuzzA "x.go sigA" deterministic ""
+  report_recurring_unverified FuzzA "x.go sigB" deterministic ""     # other signature, same target, same kind, same day
   [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 1 ]
-  echo "$(( $(date -u +%s) - 90000 )) x.go sigA" >"$STATE_DIR/recurring-FuzzA"   # last alert 25h ago
-  report_recurring_unverified FuzzA "x.go sigA" transient ""
+  report_recurring_unverified FuzzA "x.go sigA" transient ""         # a plain line is another kind: it is not swallowed
   [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 2 ]
+  echo "$(( $(date -u +%s) - 90000 )) x.go sigA" >"$STATE_DIR/recurring-FuzzA"   # last action message 25h ago
+  report_recurring_unverified FuzzA "x.go sigA" deterministic ""
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts")" -eq 3 ]
+}
+
+@test "report_recurring_unverified: a known fixed signature before its fix reached main is a plain line naming the fix" {
+  recurring_setup "budget.go RESGUARD pgx_copy:"
+  printf 'FuzzA\tbudget.go RESGUARD pgx_copy:\tkeyorix#5413\tKFZ-2026-999\t29991231T000000Z\tcalibrated\n' >"$BATS_TEST_TMPDIR/known.tsv"
+  KNOWN_FIXED_FILE="$BATS_TEST_TMPDIR/known.tsv"
+  report_recurring_unverified FuzzA "$sig" transient ""
+  grep -q "^PLAIN prio=2 FuzzA: known failure, nothing to do" "$BATS_TEST_TMPDIR/alerts"
+  grep -q "keyorix#5413, record KFZ-2026-999" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "fya:" "$BATS_TEST_TMPDIR/alerts"
+}
+
+@test "report_recurring_unverified: a known fixed signature after the fix is BACK, asks for action even if the cold replay passed" {
+  recurring_setup "budget.go RESGUARD pgx_copy:"
+  printf 'FuzzA\tbudget.go RESGUARD pgx_copy:\tkeyorix#5413\t-\t20200101T000000Z\tcalibrated\n' >"$BATS_TEST_TMPDIR/known.tsv"
+  KNOWN_FIXED_FILE="$BATS_TEST_TMPDIR/known.tsv"
+  report_recurring_unverified FuzzA "$sig" transient ""
+  grep -q "^ACTION fya: FuzzA: a failure that was fixed is BACK" "$BATS_TEST_TMPDIR/alerts"
+  grep -q "update its checkout" "$BATS_TEST_TMPDIR/alerts"
+}
+
+@test "report_recurring_unverified: a signature listed with no fixed_after is known and tracked, a plain line; another signature in the file does not match" {
+  recurring_setup
+  printf '# comment\nFuzzA\tother sig\tkeyorix#1\t-\t20200101T000000Z\tn\nFuzzA\t%s\tkeyorix#2\tKFZ-1\t\ttracked only\n' "$sig" >"$BATS_TEST_TMPDIR/known.tsv"
+  KNOWN_FIXED_FILE="$BATS_TEST_TMPDIR/known.tsv"
+  report_recurring_unverified FuzzA "$sig" transient ""
+  grep -q "known failure, nothing to do" "$BATS_TEST_TMPDIR/alerts"
+  grep -q "keyorix#2, record KFZ-1" "$BATS_TEST_TMPDIR/alerts"
+  ! grep -q "keyorix#1" "$BATS_TEST_TMPDIR/alerts"
+}
+
+@test "known-fixed table in ops/: every data row has 6 tab-separated fields and a valid fixed_after" {
+  f="${BATS_TEST_DIRNAME}/../ops/known-fixed-signatures.tsv"
+  [ -r "$f" ] || skip "the table is private (ops/ is not mirrored to the public repo)"
+  run awk -F'\t' '/^#/ {next} NF != 6 {print "bad field count line " NR; bad=1} $5 != "" && $5 !~ /^[0-9]{8}T[0-9]{6}Z$/ {print "bad fixed_after line " NR; bad=1} END {exit bad}' "$f"
+  [ "$status" -eq 0 ]
 }
 
 # --- minimize-time cap (MINIMIZE_CAP) ----------------------------------------
@@ -1009,6 +1061,8 @@ EOF
   sig="budget.go RESGUARD mongo_reply:"
   mkdir -p "$FINDINGS_DIR/FuzzA/unverified-1"; echo "$sig" >"$FINDINGS_DIR/FuzzA/unverified-1/signature.txt"
   notify_alert() { echo "alert $2" >> "$BATS_TEST_TMPDIR/alerts"; }
+  notify() { echo "plain" >> "$BATS_TEST_TMPDIR/alerts"; }
+  KNOWN_FIXED_FILE="$BATS_TEST_TMPDIR/no-such-file"
   log() { :; }
   report_recurring_unverified FuzzA "$sig"
   [ ! -e "$BATS_TEST_TMPDIR/alerts" ]

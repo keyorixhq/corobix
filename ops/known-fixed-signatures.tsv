@@ -1,0 +1,15 @@
+# Known failure signatures of quarantined "unverified" reproducers, read by report_recurring_unverified (fuzz-runner.sh).
+# Tab separated: function, signature (exactly as written to signature.txt), fix (PR or commit), record (registry id, or "-"),
+# fixed_after (UTC stamp YYYYmmddTHHMMSSZ when the fix reached main; empty = not fixed yet, tracked only), note.
+# A RECURRING alert for a listed signature says what it is. Before fixed_after (or when empty) it is a plain line: nothing to do.
+# At or after fixed_after the failure is BACK: that is an action line (either the rig still runs code older than the fix, or the
+# fix is incomplete). fixed_after is the merge time of the fix, used as the time it reached the rigs: update the rig first.
+# The file is optional and PRIVATE (ops/ is not mirrored to the public repo): when it is missing every signature is treated as unknown
+# (the alert is then classified by the cold replay). A rig reads it from KNOWN_FIXED_FILE, default <runner dir>/ops/known-fixed-signatures.tsv,
+# so deploy a copy next to the runner or point KNOWN_FIXED_FILE at one.
+# Never put input bytes here; name records and fixes only.
+FuzzPgxCopyResponse	budget.go RESGUARD pgx_copy:	keyorix#5413	-	20261210T195259Z	pgx resource budget calibrated (cold cost of a large claimed row count); review docs/triage/2026-12-10-false-positives-review.md in fuzz-corpus
+FuzzPgxExtendedResponse	budget.go RESGUARD pgx_extended:	keyorix#5413	-	20261210T195259Z	same fix as FuzzPgxCopyResponse
+FuzzPgxHandshake	budget.go RESGUARD pgx_handshake:	keyorix#5413	-	20261210T195259Z	same fix as FuzzPgxCopyResponse
+FuzzPgxSimpleQueryResponse	budget.go RESGUARD pgx_simplequery:	keyorix#5413	-	20261210T195259Z	same fix as FuzzPgxCopyResponse
+FuzzMySQLResponseMixing	hostile_mysql_mixing_test.go ORACLE response-mixing	keyorix#5407	-	20261210T172554Z	mixing oracle rested on a fixture defect, fixed in the test fixture; review docs/triage/2026-12-10-false-positives-review.md in fuzz-corpus
