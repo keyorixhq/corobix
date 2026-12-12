@@ -118,6 +118,22 @@ func (o Options) buildFlags(t target.Target) []string {
 	return f
 }
 
+// ReplayFlags and ReplayEnv are the go test flags and environment that make a replay build like the
+// fuzz run (the sanitizer), for package confirm's Reproduce.
+func (o Options) ReplayFlags(t target.Target) []string { return o.buildFlags(t) }
+
+// ReplayEnv: see ReplayFlags.
+func (o Options) ReplayEnv(t target.Target) []string {
+	if !o.UsesASan(t) {
+		return nil
+	}
+	env := []string{"CGO_ENABLED=1"}
+	if os.Getenv("ASAN_OPTIONS") == "" {
+		env = append(env, "ASAN_OPTIONS=detect_leaks=0")
+	}
+	return env
+}
+
 // ASanSupported says whether go test -asan exists on this platform. The Go
 // toolchain documents it for linux/amd64, linux/arm64 and linux/loong64.
 func ASanSupported(goos, goarch string) (bool, string) {
