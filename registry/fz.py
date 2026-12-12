@@ -165,6 +165,9 @@ def check(recs):
         for u in r.get("public_proof", []):
             if not u.startswith("http"):
                 errs.append(f"{fid}: public_proof entry is not a URL")
+        import fz_repro
+        for p in fz_repro.check_record(r):
+            errs.append(f"{fid}: {p}")
         if r.get("scope") not in SCOPES:
             errs.append(f"{fid}: scope must be one of {SCOPES}, got {r.get('scope')!r}")
         if r.get("severity") not in SEVERITIES:

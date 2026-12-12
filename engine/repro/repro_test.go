@@ -2,6 +2,7 @@ package repro
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -202,5 +203,34 @@ func TestClosedSetOfModes(t *testing.T) {
 	}
 	if WarmFunction.MeasuresReproducer() || !ColdInput.MeasuresReproducer() {
 		t.Error("only the one-input run measures the reproducer itself")
+	}
+}
+
+// testdata/derive_cases.json is shared with registry/tests/test_repro.py: both
+// implementations of the derivation must give the same answers on it.
+func TestSharedDeriveCases(t *testing.T) {
+	b, err := os.ReadFile("testdata/derive_cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Name  string          `json:"name"`
+		Modes [][]interface{} `json:"modes"`
+		Kind  Kind            `json:"kind"`
+		Rate  float64         `json:"rate"`
+		Bound float64         `json:"bound"`
+	}
+	if err := json.Unmarshal(b, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		var recs []Record
+		for _, m := range c.Modes {
+			recs = append(recs, rec(Mode(m[0].(string)), int(m[1].(float64)), int(m[2].(float64))))
+		}
+		v, err := Derive(recs)
+		if err != nil || v.Kind != c.Kind || diff(v.Rate, c.Rate) || diff(v.Bound, c.Bound) {
+			t.Errorf("%s: got %s %v %v (%v), want %s %v %v", c.Name, v.Kind, v.Rate, v.Bound, err, c.Kind, c.Rate, c.Bound)
+		}
 	}
 }
