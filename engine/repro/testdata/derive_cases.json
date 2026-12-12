@@ -1,0 +1,12 @@
+[
+  {"name": "deterministic", "modes": [["cold-input", 3, 3], ["warm-function", 1, 1]], "kind": "deterministic", "rate": 0, "bound": 0},
+  {"name": "cold 2 of 3", "modes": [["cold-input", 3, 2]], "kind": "transient", "rate": 0.6666666666666666, "bound": 0},
+  {"name": "transient in warm", "modes": [["cold-input", 3, 0], ["warm-function", 10, 1]], "kind": "transient", "rate": 0.1, "bound": 0},
+  {"name": "load dependent (starved only)", "modes": [["cold-input", 3, 0], ["parallel", 20, 0], ["starved", 7200, 18]], "kind": "load-dependent", "rate": 0.0025, "bound": 0},
+  {"name": "one cold run failed", "modes": [["cold-input", 1, 1]], "kind": "failed-unsettled", "rate": 0, "bound": 0},
+  {"name": "3 cold + 1 warm clean", "modes": [["cold-input", 3, 0], ["warm-function", 1, 0]], "kind": "not-reproduced", "rate": 0, "bound": 1},
+  {"name": "40 clean", "modes": [["starved", 40, 0]], "kind": "not-reproduced", "rate": 0, "bound": 0.075},
+  {"name": "2400 clean", "modes": [["starved", 2400, 0]], "kind": "not-reproduced", "rate": 0, "bound": 0.00125},
+  {"name": "300 clean", "modes": [["starved", 300, 0]], "kind": "not-reproduced", "rate": 0, "bound": 0.01},
+  {"name": "weakest mode sets the bound", "modes": [["cold-input", 300, 0], ["starved", 3000, 0]], "kind": "not-reproduced", "rate": 0, "bound": 0.01}
+]

@@ -108,6 +108,8 @@ type quickFinder struct {
 	Against       *againstOut         `json:"against,omitempty"`        // --against: the same input on another tree
 	Newer         *newerOut           `json:"newer,omitempty"`          // --newer: the same input on the newest version in the module cache
 	Known         *knownOut           `json:"known,omitempty"`          // --known: advisories that name this package
+	// --reproduce: runs and fails per mode of the kept input (reproduction contract); the verdict is derived from them.
+	Reproduction *reproOut `json:"reproduction,omitempty"`
 }
 
 // cmdQuick is the one-command path for a project that has nothing set up:
@@ -135,6 +137,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	knownFlag := fs.Bool("known", false, "look each finding up in the OSV advisory database; USES THE NETWORK and sends the module path only")
 	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
 	jf := addJobsFlags(fs)
+	reproduce := fs.Bool("reproduce", false, "replay each finding's kept input in the default matrix of the reproduction contract (cold-input x3, warm-function x1) and report runs and fails per mode with the derived verdict")
 	asan := fs.Bool("asan", false, "build targets of packages that use cgo with AddressSanitizer (go test -asan) so memory errors in C code are found; Linux amd64/arm64/loong64 with gcc or clang, otherwise it refuses to run")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -332,6 +335,10 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 			logf("checking %s on the newest %s in the module cache", f.Target.ID, res.Module)
 			n := checkNewer(root, res.Module, f, latestFor(*latest, *proxy))
 			q.Newer = &n
+		}
+		if *reproduce {
+			logf("replaying %s (cold-input x3, warm-function x1)", f.Target.ID)
+			q.Reproduction = reproduceFinding(root, f, fzOpts)
 		}
 		if *knownFlag {
 			logf("looking up %s in %s", f.Target.ID, *osvURL)

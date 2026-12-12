@@ -17,6 +17,7 @@ import (
 const guardFixturePrelude = `package gcfix
 
 import (
+	"runtime"
 	"runtime/debug"
 	"time"
 )
@@ -28,6 +29,22 @@ var sink []byte
 
 func hold() { time.Sleep(300 * time.Millisecond) }
 
+func numGC() uint32 {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	return ms.NumGC
+}
+
+// waitGC waits (at most 2 s) until a collection has finished since gc0. Memory
+// that is allocated while the guard's collection runs counts as live, so a fixture
+// that wants its garbage to be dead when the guard decides must stop allocating
+// until the collection is over.
+func waitGC(gc0 uint32) {
+	for i := 0; i < 200 && numGC() == gc0; i++ {
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 `
 
 var guardFixtures = []struct {
@@ -37,17 +54,19 @@ var guardFixtures = []struct {
 	wantGuard bool
 }{
 	{
-		// 128 MiB allocated in 4 MiB pieces, each dead as soon as the next is
+		// 80 MiB allocated in 4 MiB pieces, each dead as soon as the next is
 		// made: no more than one piece is live. HeapAlloc still shows all of it
 		// because nothing has been swept.
 		name: "garbage",
 		body: `func Run(b []byte) int {
-	for i := 0; i < 32; i++ {
+	gc0 := numGC()
+	for i := 0; i < 20; i++ {
 		m := make([]byte, 4<<20)
 		m[0] = byte(i)
 		sink = m
 	}
 	sink = nil
+	waitGC(gc0)
 	hold()
 	return len(b)
 }
