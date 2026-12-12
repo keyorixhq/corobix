@@ -1,0 +1,6 @@
+defect	gen	lib	outcome	detail	rerun	first
+D1	g	lib	killed-by-seeds	x		
+D2	g	lib	killed-by-fuzz	x		
+D3	g	lib	survived			
+D4	g	lib	killed-by-fuzz			
+D5	g	lib	harness-error	build	true	harness-error
