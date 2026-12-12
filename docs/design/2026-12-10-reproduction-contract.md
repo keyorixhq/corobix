@@ -1,6 +1,6 @@
 # Reproduction contract: what "reproduced" and "not reproduced" mean (draft, 2026-12-10)
 
-Status: draft for review (2026-12-10). Inputs are named by record id and hash, never by bytes.
+Status: approved 2026-12-12. Implemented: `engine/repro` (modes, records, derived verdict, closing rule, `schema.json` with version and legacy marker), `engine/confirm.Reproduce` and `crbx-fz quick --reproduce` (cold-input x3, warm-function x1). Not implemented: starved mode (ops/, decision 2), the rig side (`fuzz-runner.sh`, `ops/fz-unverified-orch.sh`), registry validation (`fz.py`, FIX-REGISTRY-VERDICT-1), the 300-run starved matrix. Inputs are named by record id and hash, never by bytes.
 
 ## 1. Problem
 
@@ -63,3 +63,15 @@ All replays ran on one machine and architecture (Mac arm64). Postgres-dependent 
 1. A protocol or timing finding is not closed on a verdict without cold-input and starved.
 2. Starved mode lives in `ops/`, not in the engine's `confirm`.
 3. Minimum 300 starved runs per function (bound 1%).
+
+## 9. Decisions taken (2026-12-12, by proposal; owner may override)
+
+Andrei approved building this design on 2026-12-12. Section 8 records decisions 1-3 of section 7. Decisions the implementation had to take where the design is silent, each by the most reasonable reading:
+
+1. **Bound per mode, not pooled.** The bound is 3/n per mode and the verdict shows the weakest (highest) one, capped at 100%. This is the only reading that gives the section 3 example "3 and 1 runs, bound 100%" (a pooled 3/4 would be 75%), and it keeps clean runs in one mode from vouching for another.
+2. **Verdict order.** deterministic (cold-input, at least 3 runs, fails == runs) first; then not-reproduced (no failure anywhere); then load-dependent (failures only in parallel or starved); then transient (some mode with 0 < fails < runs); anything else is `failed-unsettled`, a fifth kind the design lacks (for example one cold run that failed, or a warm-only failure that failed every run). It keeps the finding open and cannot close.
+3. **Closing rule.** `repro.CanClose(class, verdict)`: any failure in any mode keeps the finding open; a protocol or timing finding needs cold-input and starved runs and at least 300 starved runs (decision 3); a `legacy` record never closes a finding.
+4. **Verdicts are derived per input hash**; records of different inputs are not summed.
+5. **The engine emits the default matrix only when asked** (`crbx-fz quick --reproduce`), so `quick` is unchanged by default (four extra `go test` runs per finding). Making it the default is the owner's call.
+6. **Machine** in a record is the OS name and **arch** the architecture (`linux`, `amd64`), not a host name.
+7. **Legacy**: a document with `legacy: true` and a note and no records; it derives to no verdict.
