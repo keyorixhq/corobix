@@ -1,6 +1,6 @@
 # Starved replay mode and path to a deterministic test (draft, 2026-12-10)
 
-Status: draft for review (2026-12-10). Inputs are named by record id and hash, never by bytes.
+Status: draft for review (2026-12-10). Implemented 2026-12-12: `ops/starve-replay` (Go; sections 2 and the budget line, serial rule, gate, caps, seconds per run; section 3 is a README checklist only). NOT implemented: the target list of section 4 as a job, the night timer, the open points of section 5 (none verified), any real run. Inputs are named by record id and hash, never by bytes.
 
 ## 1. Why
 
@@ -43,3 +43,10 @@ Functions tagged as network protocol, handshake, reply parsing, or anything with
 
 1. Run it on the Mac (shared, perturbs other work) or on the runner under the pve01 gate. Proposal: runner, gate-checked, as a night job; the Mac only for one-off investigations.
 2. The target list of section 4.
+
+## 7. Decisions taken (2026-12-12, by proposal; owner may override)
+
+Andrei approved building this design on 2026-12-12; nobody answered the decisions, so the proposals stand:
+
+1. Runner under the pve01 gate, as a night job; the Mac only for one-off investigations. (`--gate-cmd` implements the gate check; the night job itself is not built.)
+2. Target list of section 4: pgx, mysql, mongodb, redis drivers and the HTTP-like clients already in the corpus. (Not wired: the tool takes one function at a time.)
