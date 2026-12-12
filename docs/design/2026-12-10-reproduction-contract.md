@@ -1,6 +1,6 @@
 # Reproduction contract: what "reproduced" and "not reproduced" mean (draft, 2026-12-10)
 
-Status: approved 2026-12-12. Implemented: `engine/repro` (modes, records, derived verdict, closing rule, `schema.json` with version and legacy marker), `engine/confirm.Reproduce` and `crbx-fz quick --reproduce` (cold-input x3, warm-function x1). Not implemented: starved mode (ops/, decision 2), the rig side (`fuzz-runner.sh`, `ops/fz-unverified-orch.sh`), registry validation (`fz.py`, FIX-REGISTRY-VERDICT-1), the 300-run starved matrix. Inputs are named by record id and hash, never by bytes.
+Status: approved 2026-12-12. Implemented: `engine/repro` (modes, records, derived verdict, closing rule, `schema.json` with version and legacy marker), `engine/confirm.Reproduce` and `crbx-fz quick --reproduce` (cold-input x3, warm-function x1). Not implemented: starved mode (ops/, decision 2), the rig side (`fuzz-runner.sh`, `ops/fz-unverified-orch.sh`), the 300-run starved matrix, runner output of method/runs for `fz_replay` rows (they stay legacy). Registry: `registry/fz_repro.py` validates `repro.replays` entries (method, commit, date, runs, fails; legacy kept), derives the verdict and applies the closing rule (FIX-REGISTRY-VERDICT-1, the validation part). Inputs are named by record id and hash, never by bytes.
 
 ## 1. Problem
 
