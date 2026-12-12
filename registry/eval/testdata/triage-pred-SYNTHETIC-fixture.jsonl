@@ -1,0 +1,12 @@
+{"cause": "FIX", "cost": 0.004, "id": "SYN-001", "verdict": "real"}
+{"cost": 0.002, "id": "SYN-002", "verdict": "needs-human"}
+{"cause": "O-SPEC", "cost": 0.003, "id": "SYN-003", "verdict": "false-positive"}
+{"cause": "O-SYS", "cost": 0.001, "id": "SYN-004", "verdict": "real"}
+{"cause": "B-CAL", "cost": 0.002, "id": "SYN-005", "verdict": "false-positive"}
+{"cause": "O-SYS", "cost": 0.004, "id": "SYN-006", "verdict": "not-reportable"}
+{"cause": "O-GAP", "cost": 0.002, "id": "SYN-007", "verdict": "handled-elsewhere"}
+{"cause": "O-GAP", "cost": 0.002, "id": "SYN-008", "verdict": "false-positive"}
+{"cause": "R-ENV", "cost": 0.001, "id": "SYN-009", "verdict": "false-positive"}
+{"cause": "O-SPEC", "id": "SYN-010", "verdict": "false-positive"}
+{"cause": "O-GAP", "cost": 0.003, "id": "SYN-012", "verdict": "handled-elsewhere"}
+{"cause": "FIX", "cost": 0.001, "id": "SYN-013", "verdict": "not-reportable"}

@@ -347,6 +347,10 @@ func TestVdiffUsageErrors(t *testing.T) {
 // Without --latest the offline settings reach the go command and no HTTP client
 // is used (the transport tripwire in runVdiff covers the in-process side).
 func TestVdiffEnvOfflineByDefault(t *testing.T) {
+	// vdiff.Env inherits the process environment; an ambient GOPROXY must not
+	// decide this test.
+	t.Setenv("GOPROXY", "")
+	t.Setenv("GOSUMDB", "")
 	has := func(env []string, kv string) bool {
 		for _, e := range env {
 			if e == kv {

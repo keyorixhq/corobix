@@ -115,6 +115,10 @@ func TestStage(t *testing.T) {
 }
 
 func TestEnv(t *testing.T) {
+	// Env inherits the process environment; an ambient GOPROXY (for example
+	// GOPROXY=off on an offline host) must not decide this test.
+	t.Setenv("GOPROXY", "")
+	t.Setenv("GOSUMDB", "")
 	has := func(env []string, kv string) bool {
 		for _, e := range env {
 			if e == kv {
