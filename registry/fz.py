@@ -5,7 +5,7 @@ One JSON file per finding in ./findings/. Dates are the source of truth; the sta
 deadline and talk counters are derived from them. Never put crash bytes in a record:
 only the PRIVATE PATH of the reproducer.
 
-Commands: check | list [--all] | due [--days N] | counters | render | new | set | show
+Commands: check | lifecycle-check | list [--all] | due [--days N] | counters | render | new | set | show
           | intake | progress   (see fz_intake.py, fz_progress.py)
           | sync-prs   (fix_prs[].state from GitHub, see fz_prs.py)
           | replay-inputs   (candidate inputs on current main, see fz_replay.py)
@@ -798,6 +798,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("check")
+    lc = sp.add_parser("lifecycle-check", help="records violating the lifecycle table (read only, never edits)")
+    lc.add_argument("--day", help="YYYY-MM-DD, default today")
     l = sp.add_parser("list"); l.add_argument("--all", action="store_true")
     du = sp.add_parser("due"); du.add_argument("--days", type=int, default=30)
     sp.add_parser("counters")
@@ -897,6 +899,9 @@ def main():
     if a.cmd == "replay-inputs":
         import fz_replay
         sys.exit(fz_replay.run(sys.modules[__name__], a))
+    if a.cmd == "lifecycle-check":
+        import fz_lifecycle
+        sys.exit(fz_lifecycle.run(sys.modules[__name__], a))
     if a.cmd == "attach-siblings":
         import fz_attach
         sys.exit(fz_attach.run(sys.modules[__name__], a))
