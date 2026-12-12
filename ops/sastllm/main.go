@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const usage = `usage: sastllm run --candidates FILE --module DIR --out NEWDIR --model-cmd PROG [--model-arg A]...
+const usage = `usage: sastllm run --candidates FILE --module DIR --out NEWDIR --model-cmd PROG [--model-arg A]... [--model-env NAME]...
               --model-name N --model-version V --temperature T [--window 40] [--passes N] [--timeout 120s]
               [--max-reply 65536] [--price-in P] [--price-out P] [--json]
        sastllm eval --candidates FILE [--candidates FILE]... --defects DIR [--window 0] [--json]
@@ -52,6 +52,8 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	m := &Model{}
 	fs.StringVar(&m.Cmd, "model-cmd", "", "program that reads the prompt on stdin and writes the reply on stdout (run directly, not by a shell)")
 	fs.Var(&margs, "model-arg", "argument of the model command (repeatable)")
+	var menv multi
+	fs.Var(&menv, "model-env", "name of an environment variable passed from this environment to the model command (repeatable; credential-like names refused; must be set)")
 	fs.StringVar(&m.Name, "model-name", "", "model name, recorded verbatim")
 	fs.StringVar(&m.Version, "model-version", "", "model version, recorded verbatim")
 	fs.StringVar(&m.Temperature, "temperature", "", "temperature, recorded verbatim")
@@ -69,6 +71,10 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	if fs.NArg() != 0 || *cand == "" || *module == "" || *out == "" || m.Cmd == "" ||
 		m.Name == "" || m.Version == "" || m.Temperature == "" || *window < 0 || *passes < 1 || *passes > 9 || m.Timeout <= 0 || m.MaxReply <= 0 {
 		fmt.Fprint(stderr, usage)
+		return 2
+	}
+	if err := m.SetEnv(menv); err != nil {
+		fmt.Fprintln(stderr, "sastllm run:", err)
 		return 2
 	}
 	cs, err := ReadCandidates(*cand)

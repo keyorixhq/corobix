@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -25,7 +26,9 @@ type Model struct {
 	MaxReply    int           `json:"max_reply_bytes"`
 	PriceIn     float64       `json:"price_in_per_mtok,omitempty"`
 	PriceOut    float64       `json:"price_out_per_mtok,omitempty"`
-	HomeDir     string        `json:"-"` // empty directory used as HOME
+	HomeDir     string        `json:"-"`                   // empty directory used as HOME
+	EnvNames    []string      `json:"env_names,omitempty"` // names passed with --model-env; never the values
+	envKV       []string      // NAME=value of those names; not serialised, never recorded
 }
 
 // Call is the outcome of one model invocation.
@@ -66,7 +69,59 @@ func (m *Model) env() []string {
 	if p := os.Getenv("PATH"); p != "" {
 		e = append(e, "PATH="+p)
 	}
-	return e
+	return append(e, m.envKV...)
+}
+
+var envNameRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+
+// Names the runner sets itself: passing them would replace the empty HOME/TMPDIR or duplicate the others.
+var envReserved = map[string]bool{"HOME": true, "TMPDIR": true, "LANG": true, "PATH": true}
+
+// envDenied says why a name is refused even when asked for: it looks like a credential, or it can
+// load code into the model command.
+func envDenied(n string) string {
+	for _, s := range []string{"KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL"} {
+		if strings.Contains(n, s) {
+			return "contains " + s
+		}
+	}
+	for _, p := range []string{"AWS_", "GITHUB_", "GH_", "ANTHROPIC_", "OPENAI_", "SSH_", "DYLD_"} {
+		if strings.HasPrefix(n, p) {
+			return "starts with " + p
+		}
+	}
+	if n == "LD_PRELOAD" || n == "LD_LIBRARY_PATH" {
+		return "loads code into the command"
+	}
+	return ""
+}
+
+// SetEnv validates the names and takes their values from the caller's environment. A refused,
+// reserved or unset name is an error; an empty value is accepted only when the variable is set.
+func (m *Model) SetEnv(names []string) error {
+	seen := map[string]bool{}
+	var kv []string
+	for _, n := range names {
+		switch {
+		case !envNameRe.MatchString(n):
+			return fmt.Errorf("--model-env %q: name must match ^[A-Z][A-Z0-9_]*$", n)
+		case envDenied(n) != "":
+			return fmt.Errorf("--model-env %s: refused (%s)", n, envDenied(n))
+		case envReserved[n]:
+			return fmt.Errorf("--model-env %s: set by the runner itself", n)
+		case seen[n]:
+			continue
+		}
+		v, ok := os.LookupEnv(n)
+		if !ok {
+			return fmt.Errorf("--model-env %s: not set in the environment", n)
+		}
+		seen[n] = true
+		kv = append(kv, n+"="+v)
+		m.EnvNames = append(m.EnvNames, n)
+	}
+	m.envKV = kv
+	return nil
 }
 
 // Run starts the command directly (no shell), writes the prompt on stdin and
