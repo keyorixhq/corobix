@@ -29,6 +29,7 @@ EOF
   printf '#!/bin/bash\necho "$*" >> "$FAKE_NTFY_LOG"\n' > "$T/bin/curl"
   cat > "$T/bin/go" <<'EOF'
 #!/bin/bash
+[ -z "${FAKE_GO_FAIL:-}" ] || { echo "build failed" >&2; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { out=$2; break; }; shift; done
 cp "$FAKE_TESTBIN" "$out"; chmod +x "$out"
 EOF
@@ -37,6 +38,7 @@ EOF
 run=""; for ((i = 1; i <= $#; i++)); do [ "${!i}" = -test.run ] && { j=$((i + 1)); run=${!j}; }; done
 echo "start $$ $run" >> "$FAKE_REC"; sleep 0.15; echo "end $$ $run" >> "$FAKE_REC"
 fn=${run#^}; fn=${fn%%\$*}; name=${run##*/^}; name=${name%\$}
+if [ "$fn" = "${FAKE_FAIL_FN:-}" ]; then echo "--- FAIL: $fn/$name"; echo "    budget.go:9: boom"; exit 1; fi
 echo "--- PASS: $fn/$name"
 EOF
   # the runner is Linux: BSD xargs (macOS) refuses the long `-I{} sh -c` line, so stand in for GNU `xargs -P n -I{}`
@@ -74,7 +76,7 @@ target() {
 orch() {
   run env PATH="$T/bin:$PATH" HOME="$T/home" FAKE_RUNNER_HOME="$T/runnerhome" FAKE_TESTBIN="$T/testbin" FAKE_REC="$REC" \
     FAKE_NTFY_LOG="$T/ntfy.log" FU_SSH="$T/bin/ssh" FU_RUNNER=fz-runner FU_WORK="$T/work" FU_STATE="$T/work/state.tsv" \
-    FU_CONF="$T/unverified.conf" FU_NTFY_FILE="$T/ntfy-url" FU_PG_DSN_FILE="$T/no-dsn" FU_WT_KEYORIX="$WT" \
+    FU_CONF="$T/unverified.conf" FU_NTFY_FILE="$T/ntfy-url" FU_TOOLS="$BATS_TEST_DIRNAME/.." FU_PG_DSN_FILE="$T/no-dsn" FU_WT_KEYORIX="$WT" \
     FU_RUNS=4 FU_PAR=3 FU_ROTATE=0 "$@" bash "$ORCH"
 }
 
@@ -130,21 +132,24 @@ layout() {   # the shape of the real quarantine: one big function sorted first, 
   quarantine FuzzAlpha 2; quarantine FuzzBeta 1; target FuzzAlpha; target FuzzBeta
   orch
   [ "$(wc -l < "$(results)" | tr -d ' ')" -eq 3 ]
-  grep -q 'reached 2 of 2 function' "$T/ntfy.log"
-  ! grep -q 'not reached' "$T/ntfy.log"
+  [[ "$output" == *"reached 2 of 2 function"* ]]
+  [[ "$output" != *"not reached"* ]]
+  grep -q -- '-d fz-unverified [0-9-]*: ok\. 3 input(s) replayed' "$T/ntfy.log"
+  ! grep -q 'fya:' "$T/ntfy.log"
 }
 
 @test "with fewer slots than functions the ntfy line names what was not reached, and the start rotates" {
   layout
   orch FU_MAX=4
   [ "$(picked FuzzPgxHandshake)" -eq 0 ]
-  grep -q 'reached 4 of 5 function' "$T/ntfy.log"
-  grep -q 'not reached (1): FuzzPgxHandshake' "$T/ntfy.log"
+  [[ "$output" == *"reached 4 of 5 function"* ]]
+  [[ "$output" == *"not reached (1): FuzzPgxHandshake"* ]]
+  ! grep -q 'coverage' "$T/ntfy.log"     # one day short of full coverage is normal: no message
   rm -rf "$T/work"
   orch FU_MAX=4 FU_ROTATE=4
   [ "$(picked FuzzPgxHandshake)" -eq 1 ]
   [ "$(picked FuzzAlpha)" -eq 1 ]
-  grep -q 'not reached (1): FuzzMySQLResponseMixing' "$T/ntfy.log"
+  [[ "$output" == *"not reached (1): FuzzMySQLResponseMixing"* ]]
 }
 
 @test "an input already in the state file does not use a slot" {
@@ -153,4 +158,48 @@ layout() {   # the shape of the real quarantine: one big function sorted first, 
   orch
   [ "$(picked FuzzAlpha)" -eq 1 ]
   grep -q 'FuzzAlpha/20261202T000000Z/' "$(results)"
+}
+
+# --- what the ntfy lines say -------------------------------------------------
+
+@test "nothing reproduced: one plain line, priority 1, no fya" {
+  quarantine FuzzAlpha 2; target FuzzAlpha
+  orch
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$T/ntfy.log" | tr -d ' ')" -eq 1 ]
+  grep -q 'Priority: 1' "$T/ntfy.log"
+  grep -q -- '-d fz-unverified [0-9-]*: ok\. 2 input(s) replayed 4 times each under load, none reproduced\.' "$T/ntfy.log"
+  ! grep -q 'fya:' "$T/ntfy.log"
+}
+
+@test "an input that reproduces: fya first, the function and k of n replays, priority 4, exit 2" {
+  quarantine FuzzAlpha 1; quarantine FuzzBeta 1; target FuzzAlpha; target FuzzBeta
+  orch FAKE_FAIL_FN=FuzzAlpha
+  [ "$status" -eq 2 ]
+  grep -q 'Priority: 4' "$T/ntfy.log"
+  grep -q -- '-d fya: fz-unverified [0-9-]*: FuzzAlpha failed 4 of 4 replays under load' "$T/ntfy.log"
+  grep -q 'Next: triage it (1 other input(s) did not reproduce, 0 not run)' "$T/ntfy.log"
+  ! grep -q 'FuzzBeta failed' "$T/ntfy.log"
+}
+
+@test "an input in ERROR three runs in a row: fya with the function and the reason, only at the third run" {
+  quarantine FuzzAlpha 1; target FuzzAlpha
+  orch FAKE_GO_FAIL=1; orch FAKE_GO_FAIL=1
+  ! grep -q 'fya:' "$T/ntfy.log"
+  orch FAKE_GO_FAIL=1
+  grep -q 'Priority: 3' "$T/ntfy.log"
+  grep -q -- '-d fya: fz-unverified [0-9-]*: 1 input(s) could not be replayed 3 runs in a row, so nothing checks them: FuzzAlpha (build failed)' "$T/ntfy.log"
+}
+
+@test "coverage: silent after one short day, a plain line naming the blind functions after two short days in a row" {
+  layout
+  yday=$(python3 -c 'import datetime as d; print((d.datetime.now(d.timezone.utc) - d.timedelta(days=1)).date())')
+  mkdir -p "$T/work/$yday"
+  printf 'FuzzAlpha\t4\t3\nFuzzBeta\t5\t3\nFuzzCrossReplicaInvariants\t30\t3\nFuzzMySQLResponseMixing\t1\t1\nFuzzPgxHandshake\t2\t0\n' > "$T/work/$yday/fns.tsv"
+  : > "$T/work/$yday/results.tsv"
+  orch FU_MAX=4
+  grep -q 'Priority: 2' "$T/ntfy.log"
+  grep -q 'coverage gap, not urgent: reached share below 100% on' "$T/ntfy.log"
+  grep -q 'never reached on both days (1): FuzzPgxHandshake' "$T/ntfy.log"
+  ! grep -q 'fya:' "$T/ntfy.log"
 }

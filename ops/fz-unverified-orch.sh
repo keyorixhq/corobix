@@ -9,8 +9,12 @@
 #      with UV_PAR copies at once (CPU load is what exposes timing-dependent failures); a package that uses the shared
 #      Postgres (see pg=1 in loop.sh) is replayed one copy at a time, because parallel copies reset each other's project
 #   3. verdict per input: REPRODUCES (failed at least once) | NOT-REPRODUCED (0 failures in all runs) | ERROR (did not run)
-#   4. one ntfy line: REPRODUCES -> priority 4 (a real, load-dependent failure), otherwise priority 1 (nothing to do);
-#      it also says how many functions with new quarantined inputs this run reached and names the ones it did not
+#   4. ntfy: a line starts with "fya:" only when a person has to do something, everything else is a plain status line.
+#      REPRODUCES -> "fya:" priority 4 (function, k of n replays, signature, where the input is);
+#      an input in ERROR 3 runs in a row -> "fya:" priority 3 (nothing checks it, the cause is ours);
+#      the run itself failing -> "fya:" priority 4; nothing reproduced -> one plain line, priority 1;
+#      coverage: a plain line (priority 2) only when the SAME functions were missed two days running (registry/fz_pipecov.py),
+#      and "fya:" when open entries are older than its limit; a day that reached fewer functions than exist is normal (FU_MAX)
 # Nothing is written to the registry or to any repo; the state file is the only side effect.
 # Exit: 0 done, 1 the run itself failed, 2 at least one REPRODUCES.
 # shellcheck disable=SC2016
@@ -45,7 +49,7 @@ notify() { local url; url=$(cat "$FU_NTFY_FILE" 2>/dev/null) || return 0
   printf '%s' "${3//$day/DAY}" | python3 "$FU_TOOLS/registry/fz_alerts.py" "$FU_ALERT_STATE" "fz-unverified:$2" fz-unverified "$1" --log "$FU_ALERT_LOG" 2>/dev/null
   [ $? -eq 3 ] && return 0
   [ -n "$url" ] && curl -s -m 15 -H "Title: fz-unverified" -H "Priority: $1" -H "Tags: $2" -d "$3" "$url" >/dev/null 2>&1 || true; }
-die() { log "$*"; notify 4 warning "fz-unverified $day FAILED: $*"; exit 1; }
+die() { log "$*"; notify 4 warning "fya: fz-unverified $day did not finish: $*"; exit 1; }
 
 mkdir -p "$FU_WORK"; touch "$FU_STATE"; rm -rf "$W"; mkdir -p "$W/ship"; : > "$W/ship/items.txt"; : > "$W/cand.tsv"
 nc=0
@@ -136,18 +140,36 @@ rc=$?; log "runner exit $rc"
 awk -F'\t' '$2 != "ERROR" {print $1}' "$W/results.tsv" >> "$FU_STATE"   # ERROR (did not run) is retried next time; kept even when the run was cut short, so finished inputs are not redone
 # an input that is ERROR run after run is a problem of ours (build, environment), not noise: count the streak and say so at 3
 ERRS="$FU_STATE.err"; touch "$ERRS"
-awk -F'\t' -v OFS='\t' 'FNR==NR {c[$1]=$2; next} $2=="ERROR" {print $1, c[$1]+1}' "$ERRS" "$W/results.tsv" > "$ERRS.new"
-awk -F'\t' -v OFS='\t' 'FNR==NR {seen[$1]=1; next} !($1 in seen)' "$W/results.tsv" "$ERRS" >> "$ERRS.new"   # inputs this run did not reach keep their streak
+# (the first file is told apart by name, not by FNR==NR: with an empty streak file FNR==NR is also true for the second file,
+# so the streak never started and the "3 runs in a row" message below could never fire)
+awk -F'\t' -v OFS='\t' -v f="$ERRS" 'FILENAME==f {c[$1]=$2; next} $2=="ERROR" {print $1, c[$1]+1}' "$ERRS" "$W/results.tsv" > "$ERRS.new"
+awk -F'\t' -v OFS='\t' -v f="$W/results.tsv" 'FILENAME==f {seen[$1]=1; next} !($1 in seen)' "$W/results.tsv" "$ERRS" >> "$ERRS.new"   # inputs this run did not reach keep their streak
 mv "$ERRS.new" "$ERRS"
 stuck=$(awk -F'\t' '$2>=3 {print $1}' "$ERRS")
-[ -z "$stuck" ] || notify 3 warning "fz-unverified $day: $(printf '%s\n' "$stuck" | grep -c .) input(s) ERROR in 3 runs in a row, needs a human (reason in the last column of results.tsv): $(printf '%s\n' "$stuck" | head -3 | tr '\n' ' ')"
+if [ -n "$stuck" ]; then
+  sn=$(printf '%s\n' "$stuck" | grep -c .); sl=""
+  while IFS= read -r k; do   # function and, when today's run saw it, the reason (last column of results.tsv)
+    why=$(awk -F'\t' -v k="$k" '$1 == k {print $5; exit}' "$W/results.tsv" 2>/dev/null)
+    sl="$sl$(printf '%s' "$k" | cut -d/ -f2)${why:+ ($why)}; "
+  done < <(printf '%s\n' "$stuck" | head -3)
+  [ "$sn" -le 3 ] || sl="${sl}and $((sn - 3)) more; "
+  notify 3 warning "fya: fz-unverified $day: $sn input(s) could not be replayed 3 runs in a row, so nothing checks them: ${sl%; }. The cause is on our side (build, environment, timeout); details in $W/results.tsv."
+fi
 [ "$rc" -le 1 ] || die "the triage run was cut short (exit $rc): $(wc -l < "$W/results.tsv" | tr -d ' ')/$n inputs finished, the rest wait for the next run"
 rep=$(awk -F'\t' '$2=="REPRODUCES"' "$W/results.tsv" | grep -c .); nrep=$(awk -F'\t' '$2=="NOT-REPRODUCED"' "$W/results.tsv" | grep -c .)
 err=$(awk -F'\t' '$2!="REPRODUCES" && $2!="NOT-REPRODUCED"' "$W/results.tsv" | grep -c .)
 cat "$W/results.tsv"
+# coverage (plain line, no action): only when the same functions were missed two days running; a stale entry is an action
+pc=$(python3 "$FU_TOOLS/registry/fz_pipecov.py" "$FU_WORK" "$day" 2>/dev/null || true)
+cw=$(printf '%s\n' "$pc" | grep '^WARN coverage: reached share' | sed 's/^WARN coverage: //')
+cs=$(printf '%s\n' "$pc" | grep '^WARN coverage: [0-9]* open entries' | sed 's/^WARN coverage: //')
+[ -z "$cw" ] || notify 2 information_source "fz-unverified $day: coverage gap, not urgent: $cw. The start moves one function per day; if the same names stay on the list, raise FU_MAX."
+[ -z "$cs" ] || notify 3 warning "fya: fz-unverified $day: $cs, so they are not being replayed. Look at why (results.tsv, ERROR streak)."
 if [ "$rep" -gt 0 ]; then
-  list=$(awk -F'\t' '$2=="REPRODUCES" {print $1, $3, $6}' "$W/results.tsv" | head -8 | tr '\n' ';')
-  notify 4 warning "fz-unverified $day: $rep input(s) REPRODUCE under load ($nrep did not, $err not run; $cover): $list"; exit 2
+  list=$(awk -F'\t' '$2=="REPRODUCES" { split($1, k, "/"); split($3, r, "/"); s = ($4 == "" || $4 == "-") ? "" : " (" $4 ")"
+      printf "%s failed %s of %s replays under load%s, input quarantined %s on %s\n", k[2], r[1], r[2], s, k[3], k[1] }' "$W/results.tsv" | head -5 | paste -sd '|' - | sed 's/|/; /g')
+  [ "$rep" -le 5 ] || list="$list; and $((rep - 5)) more"
+  notify 4 warning "fya: fz-unverified $day: $list. A failure that shows up only under load is real, not noise. Next: triage it ($nrep other input(s) did not reproduce, $err not run)."; exit 2
 fi
-notify 1 white_check_mark "fz-unverified $day: $n unverified input(s) replayed under load, none reproduced ($err not run); $cover"
+notify 1 white_check_mark "fz-unverified $day: ok. $n input(s) replayed $FU_RUNS times each under load, none reproduced$([ "$err" -gt 0 ] && echo "; $err not run")."
 exit 0
