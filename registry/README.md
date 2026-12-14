@@ -6,7 +6,7 @@ One JSON file per finding in `findings/` (`KFZ-<year>-<nnn>.json`). This is the 
 1. Dates are the truth. Stage, deadline and counters are derived, never typed by hand.
 2. **NEVER STORE CRASH BYTES.** No payloads, minimized inputs or byte/string literals in a record, note, commit, log excerpt or message. Store only the PRIVATE PATH of the reproducer (`repro.private_path`), hashes, failure class, function names and pass/fail. `intake` and `progress` filter all `go test` output (`fz_scrub.py`): lines starting with `go test fuzz v1` and lines with quoted literals are dropped, the rest truncated to 160 characters, and only ids, versions and results are printed.
 3. One record per distinct defect. Duplicate reports of the same defect get `disposition: duplicate`.
-4. Disposition: `active` (counted), `not-reportable` (e.g. maintainer already fixed it before we found it), `withdrawn`, `duplicate`, `false-positive` (stale or noise crasher; requires a note), `handled-elsewhere` (fixed or triaged outside the registry; requires `ref`, a ledger row text or PR number, and a note; counted nowhere). Only `active` records are counted.
+4. Disposition: `active` (counted), `not-reportable` (e.g. maintainer already fixed it before we found it), `withdrawn`, `duplicate`, `false-positive` (stale or noise crasher; requires a note), `handled-elsewhere` (fixed or triaged outside the registry; requires `ref`, a ledger row text or PR number, and a note; counted nowhere). Only `active` records are counted. **A not-reproducible verdict states method, commit, function and class, and expires.** A `false-positive` or `handled-elsewhere` record whose notes or class say not reproducible, unknown-flaky or transient (or rest on a passing replay or on a match that was not replayed) carries a `verdict` block (see "Verdict" below). `unknown-flaky` is a state with a `recheck_by` date, not a final answer: a warm replay of one stored input cannot show a failure that needs a cold process, load or timing.
 5. "Public" means a public proof exists (`public_proof` URLs): a published advisory, a vulndb issue, a CVE. A private advisory is not public.
 6. Disclosure clock: 90 days from `dates.reported`, counted conservatively from the report date even though the window is meant to start at acknowledgement. Override with `deadline_override`. No deadline once public or fixed.
 7. **First private-channel message carries everything, in one shot** — never drip-feed details across a back-and-forth. Include: a plain-language summary of the bug and its impact; CWE class; affected version(s), with a note on whether a newer release or branch already fixes it; our own severity read, stated honestly even when it's "low/none for us" so the message doesn't read as more urgent than it is; a runnable minimal reproducer; an honest reachability/scope section (what does and doesn't trigger it, and our own products' exposure if relevant); the duplicate check we ran and its result; a suggested fix direction (sketch, not a patch, unless we have one); and an explicit timing line with a concrete number of days (default 30, per `claude/2026-09-18-crewjam-saml-private-advisories.md`'s GHSA precedent) after which we'll consider public disclosure absent a response — never "no deadline, whenever works for you": an open-ended ask gives the maintainer no reason to prioritize it. The goal is zero follow-up emails needed for the maintainer to triage and fix; asking them to request missing information is a sign the first message was incomplete. **Attach or paste everything that could help the maintainer, so they never have to ask and Andrei never has to answer a follow-up:** the full stack trace or complete program output verbatim (for a Go fatal error such as a stack overflow, the runtime trace with the repeating frame cycle shown, not a one-line summary), the exact Go version, OS and architecture, the exact command line and module pins (`go.mod` / `go get pkg@version`) used to reproduce, the complete reproducer source as an attached file (plus a zip when it has more than one file), expected versus actual behaviour, how deterministic it is (every run, or a depth/size threshold per platform), any fuzz corpus entry or input that triggers it, a patch and a failing-then-passing test when we have one, and logs. Remove only our own local paths (home directory, scratch dirs) and secrets. This applies to every private channel (private GitHub advisory, email, private reporting form); a form without attachments gets the files pasted into a comment. Rule 2 (never store crash bytes) governs what we keep in the registry and its notes, not what we send a maintainer privately; what goes into a PUBLIC issue is decided separately, per finding. Found 2026-11-18 (KFZ-2026-156): the first email to the jsonschema/v6 maintainer had no stack trace, and he replied "Where is the stacktrace???" within hours. Generate the first draft with `fz.py disclosure-draft ID` (see Commands), then edit for tone and add attachments before sending. This command is a drafting aid, never an auto-send tool.
@@ -21,8 +21,9 @@ found -> reproduced -> reported -> acknowledged -> fixed. Public is a separate f
 ## Commands
 ```
 python3 fz.py check              # validate records (run before every commit)
-python3 fz.py list [--all]       # table
-python3 fz.py due [--days 30]    # deadlines and next actions, overdue first
+python3 fz.py list [--all]       # table; last column = verdict state (open unknown-flaky shown without --all)
+python3 fz.py due [--days 30]    # deadlines, next actions and overdue verdict rechecks, overdue first
+python3 fz.py verdicts-report    # read only: closed records that would need a verdict, and what they already say
 python3 fz.py counters           # talk counters
 python3 fz.py show KFZ-2026-004
 python3 fz.py disclosure-draft KFZ-2026-004 [--days 30] [--format text|json]   # rule-7 draft; edit before sending
@@ -32,8 +33,12 @@ python3 fz.py reported KFZ-2026-004 --channel "GitHub private advisory on owner/
 python3 fz.py set KFZ-2026-004 cve='"CVE-2026-XXXXX"'
 python3 fz.py render             # writes VIEW.md (generated, do not edit)
 python3 fz.py intake [--crashers-root P] [--project X] [--module-dir D] [--attach ID] [--apply] [--no-notify] [--triage]
-python3 fz.py intake --mark-false-positive crashers/<project>/<...> --reason TEXT [--apply]
-python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --reason TEXT [--apply]
+python3 fz.py intake --mark-false-positive crashers/<project>/<...> --reason TEXT [--apply] [VERDICT FLAGS]
+python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --reason TEXT [--apply] [VERDICT FLAGS]
+   VERDICT FLAGS: --verdict-method cold-input,load --verdict-commit HEX --verdict-inputs N
+                  --verdict-runs cold-input=5,load=3 --verdict-pass N --verdict-fail N
+                  --verdict-function FuzzX --verdict-class CLASS [--verdict-state S] [--verdict-date D]
+                  [--verdict-recheck-by D]   or   --verdict-json FILE (flags override the file)
 python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
 python3 fz.py canaries [--inputs-root CHECKOUT]   # wave-1 known-finding gates; exit 0 required
 python3 fz.py intake --wave1 [--private-root P]   # classify private wave-1 crashers (report only)
@@ -100,6 +105,24 @@ For each active record with a `progression` block:
 - Only `progression.last` is written. `dates.fixed` is never set automatically: on `not reproduced` a suggestion is printed. A record that already has `dates.fixed` and reproduces at a newer version prints an ALERT (exit status 2, ntfy if configured).
 - `due` flags a progression never checked or last checked more than 14 days ago; `render` shows latest version, result and checked date.
 
+## Verdict (closures that say "not reproducible")
+Optional block `verdict` on `false-positive` and `handled-elsewhere` records (an error on any other disposition). All fields are required except `recheck_by`; names and counts only, never input bytes (rule 2):
+```
+"verdict": {"state": "unknown-flaky" | "not-reproducible",
+            "method": ["cold-input", "warm-function", "load", "starved"],   # what was done; distinct, non-empty
+            "commit": "27ab27ebf",                    # the tree replayed, 7-40 lowercase hex
+            "date": "2026-12-10",                     # when it was checked, not in the future
+            "inputs": 2,                              # stored inputs replayed (>= 1 with cold-input)
+            "runs": {"cold-input": 3, "load": 2},     # runs per input and method; keys = method
+            "result": {"pass": 6, "fail": 0},         # for cold-input/warm-function only: pass+fail = inputs x runs
+            "function": "FuzzX", "class": "unknown-flaky",   # what the verdict speaks about
+            "recheck_by": "2027-01-09"}               # optional
+```
+- `cold-input`: a fresh process per stored input. `warm-function`: the whole fuzz function replayed in one warm process (the old "plain replay"). `load`: run under CPU/IO load or parallel. `starved`: with a small memory, time or descriptor budget.
+- `state: unknown-flaky` expires 30 days after `date`, `not-reproducible` after 90, unless `recheck_by` says otherwise. `check` warns when it is overdue (and when a `not-reproducible` verdict never ran cold-input plus load or starved); `due` lists it with the action "replay cold and under load"; `list` shows the state.
+- **Who needs one.** `check` makes the verdict an error for a `false-positive` or `handled-elsewhere` record whose notes or class say not reproducible, unknown-flaky, transient or flaky (or rest on "N/N PASS" or on a match that was not replayed), **if the record was closed on or after 2026-12-10**. The date is `dates.closed`, else `dates.found`. `intake --mark-false-positive` and `--mark-handled` set `dates.closed` to today and refuse (exit 2, nothing written) a record that would need a verdict and has none or an invalid one. Edit a legacy record by hand into a not-reproducible closure: set `dates.closed` too, or `check` cannot see the change.
+- **Legacy.** Older records stay valid; `check` prints how many it counts as "legacy" (no verdict). `verdicts-report` lists them with what the notes already say (function, class, guessed method, commit candidates, check date; "unknown" when the record does not say) and changes nothing. A verdict is added when the record is next replayed, with `fz.py set ID verdict='{...}'`.
+
 ## Defects vs vulnerabilities (two separate counters)
 `security: false` on an `active` record marks a DEFECT: a reproducible bug with no security impact, found as a by-product of fuzzing. Records without the flag (or `security: true`) are vulnerabilities. `counters` and `render` print two blocks that are never mixed:
 - Vulnerabilities: found / reproduced / reported / acknowledged / fixed / public (meaning unchanged).
@@ -117,7 +140,7 @@ Usage: `fz.py new ...` then `fz.py set ID security=false security_note='"<why no
 5. `fz.py progress --apply` runs weekly (see RUNBOOK-scheduling.md) and tells you when upstream appears fixed or regresses.
 
 ## Record fields
-id, title, module, versions, scope (upstream|first-party), class, severity, disposition, dates{found,reproduced,reported,acknowledged,fixed}, channel, advisory[{id,visibility,url}], cve, go_id, public_proof[], credit{status,note}, reachability{keyorix,dashdiag,note}, guard, repro{private_path,regression_test}, deadline_override, next{date,text}, notes.
+id, title, module, versions, scope (upstream|first-party), class, severity, disposition, dates{found,reproduced,reported,acknowledged,fixed; optional closed}, channel, advisory[{id,visibility,url}], cve, go_id, public_proof[], credit{status,note}, reachability{keyorix,dashdiag,note}, guard, repro{private_path,regression_test}, deadline_override, next{date,text}, notes.
 
 Optional (disclosure draft — populate before sending the first private-channel message):
 - `cwe`: CWE identifier and name (e.g. `"CWE-400: Uncontrolled Resource Consumption"`). Used by `disclosure-draft` to fill the CWE section; falls back to `class` if absent.
