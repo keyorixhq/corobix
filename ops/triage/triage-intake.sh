@@ -58,6 +58,10 @@ while read -r n sha; do
   sync_repo "$FC"
   git -C "$BASE/repos/$FC" worktree prune
   git -C "$BASE/repos/$FC" worktree add -q --detach "$W/corpus" "${CORPUS_REF:-origin/main}" 2>>"$BASE/logs/git.err"
+  # the registry tool code lives here (corobix-private), not in the data repo: place it in the checkout so
+  # corpus/registry/fz.py is the current tool whether or not fuzz-corpus still carries a copy
+  TOOLS=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+  bash "$TOOLS/ops/overlay-tools.sh" "$TOOLS" "$W/corpus" >>"$BASE/logs/git.err" 2>&1 || log "overlay-tools failed for PR $n"
   # overlay the PR crasher directory onto the checkout (registry stays as at the ref)
   gitx -C "$BASE/repos/$FC" fetch -q origin "+pull/$n/head:refs/triage/pr$n" 2>>"$BASE/logs/git.err" && git -C "$W/corpus" checkout -q "refs/triage/pr$n" -- crashers 2>>"$BASE/logs/git.err"
   repo=$(grep -oE "github\.com/$OWNER/[A-Za-z0-9_.-]+" "$W/pr.md" | head -1 | awk -F/ '{print $3}')
