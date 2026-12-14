@@ -6,7 +6,7 @@ only copied (by the OS) into a temporary copy of the harness module and replayed
 """
 import datetime as dt, fnmatch, os, re, shutil, subprocess, sys, tempfile, urllib.request
 
-import fz_scrub, fz_triage
+import fz_scrub, fz_triage, fz_verdict
 
 IGNORE_PROJECTS = {"upstream-wave1"}   # owned by another session: never touched
 HEX16 = re.compile(r"^[0-9a-f]{16}$")
@@ -386,16 +386,28 @@ def mark_fp(fz, a, recs, byid, cidx, entries, root, repo, apply_):
         r["crashers"] = []
     r["disposition"] = "false-positive"
     r["notes"] = ((r.get("notes") or "") + ("; " if r.get("notes") else "") + "false-positive: " + a.reason)
+    r.setdefault("dates", {})["closed"] = fz.today().isoformat()
+    err = fz_verdict.gate(a, r, a.reason, fz.today())
+    if err:
+        print("--mark-false-positive %s" % err, file=sys.stderr)
+        return 2
     for x in rels:
         if x not in r.setdefault("crashers", []):
             r["crashers"].append(x)
         cidx[x] = r["id"]
     print("mode: %s" % ("apply" if apply_ else "dry-run"))
     print("false-positive %s <- %d crasher dir(s)" % (r["id"], len(rels)))
+    if r.get("verdict"):
+        print("verdict: %s" % _verdict_line(fz, r["verdict"]))
     if apply_:
         fz.save(r)
         fz.write_index("crashers.json", cidx)
     return 0
+
+
+def _verdict_line(fz, v):
+    return "%s method=%s commit=%s recheck_by=%s" % (
+        v["state"], "+".join(v["method"]), v["commit"], fz_verdict.recheck_date(v).isoformat())
 
 
 def _matches(rel, want):
@@ -431,6 +443,14 @@ def mark_handled(fz, a, recs, byid, cidx, entries, repo, apply_):
         if rel in cidx:
             continue   # already known: repeated runs are no-ops
         groups.setdefault((e["project"], e["fn"]), []).append(rel)
+    if a.attach and fz_verdict.CLAIM.search(a.reason) and groups:
+        # a not-reproducible claim attached to a record that is not closed would carry no verdict
+        # anywhere: the verdict block is only valid on a false-positive or handled-elsewhere record
+        if byid[a.attach].get("disposition") not in fz_verdict.VERDICT_DISPOSITIONS:
+            print("--mark-handled refused: the reason says not reproducible, but %s is %s; a verdict can only "
+                  "be recorded on a false-positive or handled-elsewhere record" %
+                  (a.attach, byid[a.attach].get("disposition")), file=sys.stderr)
+            return 2
     print("mode: %s" % ("apply" if apply_ else "dry-run"))
     dirty = set()
     for (proj, fn), rels in sorted(groups.items()):
@@ -439,6 +459,8 @@ def mark_handled(fz, a, recs, byid, cidx, entries, repo, apply_):
             r["notes"] = ((r.get("notes") or "") + ("; " if r.get("notes") else "") +
                           "linked by --mark-handled (%s): %s" % (fn, a.reason))
             verb = "linked"
+            if r.get("disposition") in fz_verdict.VERDICT_DISPOSITIONS:
+                r.setdefault("dates", {})["closed"] = fz.today().isoformat()
         else:
             scope = "first-party" if proj in ("keyorix", "dashdiag") else "upstream"
             r = fz.new_record(recs, proj, "%s: handled elsewhere" % fn, "handled-elsewhere",
@@ -446,9 +468,17 @@ def mark_handled(fz, a, recs, byid, cidx, entries, repo, apply_):
             r["disposition"] = "handled-elsewhere"
             r["ref"] = a.ref
             r["notes"] = "handled-elsewhere: %s" % a.reason
+            r["dates"]["closed"] = fz.today().isoformat()
             r["crashers"] = []
             recs.append(r); byid[r["id"]] = r
             verb = "handled-elsewhere"
+        if r.get("disposition") in fz_verdict.VERDICT_DISPOSITIONS:
+            err = fz_verdict.gate(a, r, a.reason, fz.today())
+            if err:
+                print("--mark-handled %s" % err, file=sys.stderr)
+                return 2
+            if r.get("verdict"):
+                print("verdict: %s" % _verdict_line(fz, r["verdict"]))
         for x in rels:
             if x not in r.setdefault("crashers", []):
                 r["crashers"].append(x)

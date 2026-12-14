@@ -18,6 +18,7 @@ verdict: both | pin-only (fixed upstream: not-reportable, bump pin) | latest-onl
 latest-error. Report only. See fz_latest.py.
 """
 import argparse, datetime as dt, glob, json, os, re, subprocess, sys
+import fz_verdict
 
 ROOT = os.environ.get("FZ_ROOT") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("FZ_REPO") or os.path.dirname(ROOT)
@@ -145,7 +146,9 @@ def check(recs):
             if r["dates"].get("reported") and not r.get("channel"):
                 errs.append(f"{fid}: reported but no channel")
             if not r.get("repro", {}).get("private_path"):
-                warns.append(f"{fid}: no repro path recorded")
+                # a finding from code review or an inventory has no crasher to point at
+                if r.get("source") != "review":
+                    warns.append(f"{fid}: no repro path recorded")
             elif "TODO" in r["repro"]["private_path"]:
                 warns.append(f"{fid}: repro path is a TODO")
             else:
@@ -186,6 +189,9 @@ def check(recs):
                 errs.append(f"{fid}: handled-elsewhere requires a ref (ledger row text or PR number)")
             if not (r.get("notes") or "").strip():
                 errs.append(f"{fid}: handled-elsewhere requires a note")
+        ve, vw = fz_verdict.check_record(fid, r, today())
+        errs += ve
+        warns += vw
         sig = r.get("signature")
         if sig is not None and not re.fullmatch(r"[0-9a-f]{12}", str(sig)):
             errs.append(f"{fid}: signature must be 12 lowercase hex characters")
@@ -469,19 +475,20 @@ HEAD = ["ID", "Module", "Class", "Sev", "Stage", "Reported", "Deadline", "Public
         "Progression (latest, result, checked)"]
 
 
-def table(rows, md=False):
-    rows = [HEAD] + rows
+def table(rows, md=False, head=HEAD):
+    rows = [head] + rows
     if md:
-        out = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * len(HEAD)]
+        out = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * len(head)]
         out += ["| " + " | ".join(x) + " |" for x in rows[1:]]
         return "\n".join(out)
-    w = [max(len(x[i]) for x in rows) for i in range(len(HEAD))]
+    w = [max(len(x[i]) for x in rows) for i in range(len(head))]
     return "\n".join("  ".join(c.ljust(w[i]) for i, c in enumerate(x)) for x in rows)
 
 
 def due_items(recs, days):
     items, lim = [], today() + dt.timedelta(days=days)
     for r in recs:
+        items += fz_verdict.due_entries(r, lim, today())
         if r["disposition"] != "active":
             continue
         dl = deadline(r)
@@ -803,6 +810,8 @@ def main():
     l = sp.add_parser("list"); l.add_argument("--all", action="store_true")
     du = sp.add_parser("due"); du.add_argument("--days", type=int, default=30)
     sp.add_parser("counters")
+    sp.add_parser("verdicts-report",
+                  help="read only: closed records that say not reproducible/unknown-flaky/transient and need a verdict")
     sp.add_parser("render")
     sh = sp.add_parser("show"); sh.add_argument("id")
     dd = sp.add_parser("disclosure-draft",
@@ -835,6 +844,7 @@ def main():
                     help="record dirs as handled elsewhere (one record per Fuzz function); needs --ref and --reason. "
                          "With --attach ID: link to that existing record instead, without replay")
     it.add_argument("--ref", help="ledger row text or PR number for --mark-handled")
+    fz_verdict.add_arguments(it)
     it.add_argument("--no-latest", action="store_true",
                     help="skip the latest-release / default-branch replay of new upstream records (needs network; "
                          "on by default so a defect upstream already fixed is not filed as a new active record)")
@@ -947,10 +957,18 @@ def main():
         e, w = check(recs)
         for x in w: print("warn:", x)
         for x in e: print("ERROR:", x)
+        lg = fz_verdict.legacy_ids(recs)
+        if lg:
+            print(f"legacy: {len(lg)} closed record(s) say not reproducible/unknown-flaky/transient with no "
+                  f"verdict (closed before {fz_verdict.VERDICT_RULE_FROM}, still valid); see verdicts-report")
         print(f"{len(recs)} records, {len(e)} errors, {len(w)} warnings")
         sys.exit(1 if e else 0)
+    elif a.cmd == "verdicts-report":
+        print(fz_verdict.report(recs))
     elif a.cmd == "list":
-        print(table([row(r) for r in recs if a.all or r["disposition"] == "active"]))
+        print(table([row(r) + [fz_verdict.cell(r, today())] for r in recs
+                     if a.all or r["disposition"] == "active" or fz_verdict.open_state(r)],
+                    head=HEAD + ["Verdict"]))
     elif a.cmd == "due":
         for dd, fid, txt in due_items(recs, a.days):
             print(dd.isoformat(), fid, txt)
