@@ -398,6 +398,204 @@ EOF
   ! grep -q -- '-count=1' "$FAKE_GO_CALLS"
 }
 
+# --- whole-function replay timeout vs saved inputs replayed alone (CRBX-REVERIFY-2) ----
+# A `go` stub on PATH: the whole replay (-run=^Fn$) answers $RV/whole (timeout|fail|pass); a
+# single-input replay (-run=^Fn$/^name$) answers $RV/in.<name> (pass|fail|hang|none, default
+# pass). `none` is Go's silent "matched no test": exit 0 and no "--- PASS: Fn/name" line.
+# Every call logs its args and the tag/env it saw to $RV/calls.
+
+_rv_setup() {
+  RV="$BATS_TEST_TMPDIR/rv"; mkdir -p "$RV" "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/logs" "$BATS_TEST_TMPDIR/state"
+  export RV; STATE_DIR="$BATS_TEST_TMPDIR/state"; LOG_DIR="$BATS_TEST_TMPDIR/logs"
+  mkdir -p "$BATS_TEST_TMPDIR/mod/testdata/fuzz/FuzzX"
+  for n in $1; do echo input > "$BATS_TEST_TMPDIR/mod/testdata/fuzz/FuzzX/$n"; done
+  echo "$2" > "$RV/whole"
+  cat >"$BATS_TEST_TMPDIR/bin/go" <<'EOF'
+#!/bin/sh
+for a in "$@"; do case "$a" in -run=*) run="${a#-run=}" ;; esac; done
+echo "$* | KX_T=${KX_T:-}" >> "$RV/calls"
+case "$run" in
+  *'$/^'*) name="${run#*/^}"; name="${name%\$}"; mode="$(cat "$RV/in.$name" 2>/dev/null || echo pass)"
+    case "$mode" in
+      pass) printf '=== RUN   FuzzX/%s\n    --- PASS: FuzzX/%s (0.00s)\n' "$name" "$name"; exit 0 ;;
+      fail) printf '    x.go:1: boom\n    --- FAIL: FuzzX/%s (0.00s)\n' "$name"; exit 1 ;;
+      hang) echo "panic: test timed out after 2m0s"; exit 1 ;;
+      none) echo "testing: warning: no tests to run"; exit 0 ;;
+    esac ;;
+  *) case "$(cat "$RV/whole")" in
+       timeout) echo "panic: test timed out after 2m0s"; exit 1 ;;
+       fail) echo "--- FAIL: FuzzX"; exit 1 ;;
+       *) exit 0 ;;
+     esac ;;
+esac
+EOF
+  chmod +x "$BATS_TEST_TMPDIR/bin/go"; PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  new_repro_files() { :; }     # no new file: skip the cold pass, test the whole-replay path only
+  log() { :; }; notify() { echo "NOTIFY $*" >> "$RV/notes"; }
+  cd "$BATS_TEST_TMPDIR/mod"
+}
+
+@test "reverify timeout: whole replay times out, every saved input passes alone -> suppressed, counter line written" {
+  _rv_setup "seed1 seed2 seed3" timeout
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 1 ]
+  [ "$REVERIFY_SUPPRESSED" = 1 ] && [ "$REVERIFY_SUPPRESSED_INPUTS" = 3 ]
+  [ "$(wc -l <"$STATE_DIR/reverify-suppressed.log")" -eq 1 ]
+  IFS=$'\t' read -r ts tgt n secs ep <"$STATE_DIR/reverify-suppressed.log"
+  [[ "$ts" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]]
+  [ "$tgt" = FuzzX ] && [ "$n" = 3 ] && [[ "$secs" =~ ^[0-9]+$ ]] && [[ "$ep" =~ ^[0-9]+$ ]]
+  grep -qF 'panic: test timed out' "$LOG_DIR/FuzzX.reverify.log"      # the evidence stays in the log
+}
+
+@test "reverify timeout: one saved input fails alone -> REAL crash, nothing counted" {
+  _rv_setup "seed1 seed2" timeout; echo fail > "$RV/in.seed2"
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify timeout: one saved input hangs alone -> REAL crash, nothing counted" {
+  _rv_setup "seed1 seed2" timeout; echo hang > "$RV/in.seed1"
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify timeout: a single-input replay that ran no test is NOT clean (silent zero-match) -> REAL crash" {
+  _rv_setup "seed1 seed2" timeout; echo none > "$RV/in.seed2"
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify timeout: no reproducer dir, or an empty one -> REAL crash, nothing counted" {
+  _rv_setup "" timeout
+  rc=0; reproducer_reverifies FuzzNoDir ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?     # FuzzX dir exists but holds no file
+  [ "$rc" -eq 0 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify: plain failure of the whole replay (no timeout) -> REAL crash, saved inputs not even tried" {
+  _rv_setup "seed1 seed2" fail
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ "$(wc -l <"$RV/calls")" -eq 1 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify: whole replay passes -> transient as before, no counter line" {
+  _rv_setup "seed1 seed2" pass
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 1 ] && [ "$REVERIFY_SUPPRESSED" = 0 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify timeout: with REVERIFY_RUNS=3 one suppressed case writes ONE counter line; a later real failure writes none" {
+  _rv_setup "seed1" timeout
+  rc=0; REVERIFY_RUNS=3 reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 1 ]
+  [ "$(wc -l <"$STATE_DIR/reverify-suppressed.log")" -eq 1 ]
+  rm "$STATE_DIR/reverify-suppressed.log"; echo fail > "$RV/in.seed1"
+  rc=0; REVERIFY_RUNS=3 reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ ! -e "$STATE_DIR/reverify-suppressed.log" ]
+}
+
+@test "reverify timeout: the single-input replays get the same -tags and ENV_<fn> as the whole replay" {
+  _rv_setup "seed1 seed2" timeout
+  FUZZ_TAGS_FuzzX=kx_fast; ENV_FuzzX="KX_T=on BAD"
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 1 ]
+  [ "$(wc -l <"$RV/calls")" -eq 3 ]                         # 1 whole + 2 single
+  [ "$(grep -c -- '-tags kx_fast' "$RV/calls")" -eq 3 ]
+  [ "$(grep -c 'KX_T=on$' "$RV/calls")" -eq 3 ]
+  [ "$(grep -F -- '/^seed' "$RV/calls" | grep -c -- '-tags kx_fast .*KX_T=on$')" -eq 2 ]
+}
+
+@test "reverify timeout: the single-input pattern is anchored, escaped, and uses REVERIFY_INPUT_TIMEOUT" {
+  _rv_setup "seed1 a.b" timeout
+  reproducer_reverifies FuzzX ./pkg || true
+  grep -qF -- '-run=^FuzzX$/^seed1$ ' "$RV/calls"
+  grep -qF -- '-run=^FuzzX$/^a\.b$ ' "$RV/calls"
+  grep -qF -- '-timeout=2m ' "$RV/calls"
+  REVERIFY_INPUT_TIMEOUT=7s; : >"$RV/calls"; reproducer_reverifies FuzzX ./pkg || true
+  grep -qF -- '-timeout=7s' "$RV/calls"
+}
+
+# The pattern against REAL `go test` on a real fuzz target: exactly one subtest per saved input
+# (a1 must not also select a1b), regexp metacharacters in file names are escaped, and a name Go
+# cannot select ("sp ace" matches no subtest and `go test` still exits 0) is not clean.
+_rv_real_fixture() {
+  command -v go >/dev/null || skip "go not installed"
+  FX="$BATS_TEST_TMPDIR/fx"; mkdir -p "$FX/testdata/fuzz/FuzzX" "$BATS_TEST_TMPDIR/logs" "$BATS_TEST_TMPDIR/state"
+  printf 'module fx\n\ngo 1.21\n' >"$FX/go.mod"
+  printf 'package fx\n\nimport "testing"\n\nfunc FuzzX(f *testing.F) { f.Fuzz(func(t *testing.T, b []byte) {}) }\n' >"$FX/fx_test.go"
+  for n in "$@"; do printf 'go test fuzz v1\n[]byte("x")\n' >"$FX/testdata/fuzz/FuzzX/$n"; done
+  STATE_DIR="$BATS_TEST_TMPDIR/state"; LOG_DIR="$BATS_TEST_TMPDIR/logs"; log() { :; }
+  cd "$FX"
+}
+
+@test "single-input pattern on a real fuzz target: exactly one test per input, odd names included" {
+  _rv_real_fixture a1 a1b weird.name 'p+lus' 'h#sh'
+  run go test . -run='^FuzzX$/^a1$' -count=1 -v
+  [ "$status" -eq 0 ]
+  [ "$(grep -cE '^[[:space:]]*--- PASS: FuzzX/' <<<"$output")" -eq 1 ]
+  grep -qE -- '--- PASS: FuzzX/a1 ' <<<"$output"
+  _saved_inputs_replay_clean FuzzX .
+  [ "$REVERIFY_SUPPRESSED_INPUTS" -eq 5 ]
+}
+
+@test "single-input pattern on a real fuzz target: a name that matches no test passes silently in go, but is NOT clean here" {
+  _rv_real_fixture a1 'sp ace'
+  run go test . -run='^FuzzX$/^sp ace$' -count=1 -v
+  [ "$status" -eq 0 ]                                              # the hazard: exit 0 ...
+  [ "$(grep -cE '^[[:space:]]*--- PASS: FuzzX/' <<<"$output")" -eq 0 ]   # ... and no test ran
+  ! _saved_inputs_replay_clean FuzzX .
+}
+
+@test "reverify_suppressed_summary: counts the last 7 days only, names the top target; empty when none" {
+  STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"
+  [ -z "$(reverify_suppressed_summary 7)" ]
+  now="$(date -u +%s)"
+  { printf 'x\tFuzzA\t3\t40\t%s\n' "$((now - 10*86400))"
+    printf 'x\tFuzzA\t3\t40\t%s\n' "$((now - 3600))"
+    printf 'x\tFuzzB\t2\t30\t%s\n' "$((now - 7200))"
+    printf 'x\tFuzzB\t2\t30\t%s\n' "$((now - 86400))"; } >"$STATE_DIR/reverify-suppressed.log"
+  [ "$(reverify_suppressed_summary 7)" = "3 reverify timeouts suppressed in 7 days: top target FuzzB (2)" ]
+  [ "$(reverify_suppressed_summary 30)" = "4 reverify timeouts suppressed in 30 days: top target FuzzA (2)" ]
+}
+
+@test "reverify_suppressed_notice: logs and notifies once per 24h, silent when nothing was suppressed" {
+  STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"; RV="$BATS_TEST_TMPDIR"
+  log() { echo "LOG $*" >> "$RV/notes"; }; notify() { echo "NOTIFY $*" >> "$RV/notes"; }
+  reverify_suppressed_notice; [ ! -e "$RV/notes" ]
+  record_reverify_suppressed FuzzA 4 55
+  reverify_suppressed_notice
+  grep -q '^LOG 1 reverify timeouts suppressed in 7 days: top target FuzzA (1)' "$RV/notes"
+  grep -q '^NOTIFY 1 reverify timeouts suppressed in 7 days: top target FuzzA (1)' "$RV/notes"
+  : >"$RV/notes"; reverify_suppressed_notice; [ ! -s "$RV/notes" ]       # same day: nothing more
+  echo 1 >"$STATE_DIR/last-reverify-suppressed-notice"; reverify_suppressed_notice
+  [ -s "$RV/notes" ]                                                      # a day later: again
+}
+
+@test "fuzz-runner.sh --suppressed: read-only report from STATE_DIR, no rotation started" {
+  mkdir -p "$BATS_TEST_TMPDIR/st" "$BATS_TEST_TMPDIR/m"
+  printf 'MODULE_DIR=%s\nSTATE_DIR=%s\nLOG_DIR=%s\n' "$BATS_TEST_TMPDIR/m" "$BATS_TEST_TMPDIR/st" "$BATS_TEST_TMPDIR/lg" >"$BATS_TEST_TMPDIR/fuzz.conf"
+  run env -u FUZZ_RUNNER_LIB FUZZ_CONF="$BATS_TEST_TMPDIR/fuzz.conf" bash "${BATS_TEST_DIRNAME}/../fuzz-runner.sh" --suppressed
+  [ "$status" -eq 0 ]
+  [[ "$output" == "0 reverify timeouts suppressed in 7 days"* ]]
+  printf 'x\tFuzzA\t3\t40\t%s\n' "$(date -u +%s)" >"$BATS_TEST_TMPDIR/st/reverify-suppressed.log"
+  run env -u FUZZ_RUNNER_LIB FUZZ_CONF="$BATS_TEST_TMPDIR/fuzz.conf" bash "${BATS_TEST_DIRNAME}/../fuzz-runner.sh" --suppressed 7
+  [ "$status" -eq 0 ]
+  [[ "$output" == "1 reverify timeouts suppressed in 7 days: top target FuzzA (1)"* ]]
+  [[ "$output" == *"FuzzA  inputs=3  secs=40"* ]]
+  run env -u FUZZ_RUNNER_LIB FUZZ_CONF="$BATS_TEST_TMPDIR/fuzz.conf" bash "${BATS_TEST_DIRNAME}/../fuzz-runner.sh" --suppressed abc
+  [ "$status" -eq 2 ]
+  [ ! -d "$BATS_TEST_TMPDIR/lg/FuzzA" ]
+}
+
 # recurring_setup: two quarantined reproducers with one signature, both message paths stubbed into one file
 recurring_setup() {
   FINDINGS_DIR="$BATS_TEST_TMPDIR/findings"; STATE_DIR="$BATS_TEST_TMPDIR/state"; mkdir -p "$STATE_DIR"

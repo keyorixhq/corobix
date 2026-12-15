@@ -716,6 +716,7 @@ run_target_group() {
           none)  rdesc="did NOT re-fail on ${REVERIFY_RUNS:-1}x whole-function replay (no reproducer file to replay cold)" ;;
           *)     rdesc="did NOT re-fail on 2 cold single-input replays or ${REVERIFY_RUNS:-1}x whole-function replay (transient worker death)" ;;
         esac
+        [ "$REVERIFY_SUPPRESSED" != 1 ] || rdesc="did NOT re-fail: the whole-function replay timed out (load) but all $REVERIFY_SUPPRESSED_INPUTS saved inputs pass alone"
         log "$gfn: reproducer $rdesc, not alerting (local copy kept in $FINDINGS_DIR/$gfn)"
         usig="$(slice_failure_signature "$gfn" "${offs[$idx]:-0}")"
         quarantine_unverified "$gfn" "$usig"
@@ -1078,10 +1079,23 @@ _new_repro_dir() {
 # reason (watchdog kill under CPU/IO load, e.g. during a corpus git-push), blaming
 # whatever input was in flight. That input then replays clean. This replays the target's
 # seed corpus (which now includes the just-written input) as a normal test, up to
-# REVERIFY_RUNS times; ANY failure (including a REVERIFY_TIMEOUT hang, which is itself a
-# real finding) means the crash reproduces. Only an all-clean replay is downgraded to a
-# non-alert — so a genuinely reproducible crash is never suppressed. (2026-09-14: closes
-# the dashdiag "~92% of CRASH alerts are harness noise" class.)
+# REVERIFY_RUNS times; ANY failure means the crash reproduces. Only an all-clean replay is
+# downgraded to a non-alert — so a genuinely reproducible crash is never suppressed.
+# (2026-09-14: closes the dashdiag "~92% of CRASH alerts are harness noise" class.)
+#
+# ONE failure is not taken at face value: a whole-function replay that dies with
+# "panic: test timed out" is a real crash UNLESS every saved input in the target's
+# reproducer dir (seeds and crashers alike) passes when replayed alone and cold, each with
+# its own REVERIFY_INPUT_TIMEOUT (default 2m), under the same tags and ENV_<fn> as the
+# whole replay. Then the time limit was spent replaying many seeds on a loaded rig, not on a
+# reproducer, and the replay counts as clean (2026-11-20: two faultops targets opened false
+# crash issues that way; decision Andrei 2026-12-10, "accept with a counter"). Everything
+# else stays real: any plain failure, an input that fails or hangs alone, a single-input
+# replay that did not run exactly one test, no reproducer dir, or an empty one. The old
+# rule ("a hang is itself a real finding") held only for a hang that survives isolation.
+# Every suppression is appended to $STATE_DIR/reverify-suppressed.log and surfaced by
+# reverify_suppressed_summary (rotation notice and `fuzz-runner.sh --suppressed`), so a
+# target that keeps timing out is seen by a human within a week.
 #
 # FIRST, each new reproducer is replayed ALONE and COLD (classify_cold_replay): a fresh test
 # process running only `-run '^Fn$/^name$' -count=1`, which is what a fuzz worker and a human
@@ -1097,6 +1111,9 @@ _new_repro_dir() {
 # none = no reproducer file to replay cold) and the first failing line.
 REVERIFY_CLASS=none REVERIFY_MSG=""
 
+# _run_re_escape <name> -> <name> with regexp metacharacters escaped, for a -run element.
+_run_re_escape() { printf '%s' "$1" | sed -E 's#[][\\.*^$+?(){}|/]#\\&#g'; }
+
 # classify_cold_replay <fn> <pkg> <name> -> sets REVERIFY_CLASS and REVERIFY_MSG. Two cold
 # single-input replays: 2 of 2 fail = deterministic, 1 of 2 = flaky, 0 of 2 = transient.
 # Returns 0 when any replay failed, 1 when both passed.
@@ -1105,7 +1122,7 @@ classify_cold_replay() {
   local -a tagargs=()
   tags="$(target_tags "$fn")"
   tag_flags "$tags"; [ "${#TAG_FLAGS[@]}" -eq 0 ] || tagargs=("${TAG_FLAGS[@]}")
-  re="$(printf '%s' "$name" | sed -E 's#[][\\.*^$+?(){}|/]#\\&#g')"
+  re="$(_run_re_escape "$name")"
   REVERIFY_CLASS=transient REVERIFY_MSG=""
   for i in 1 2; do
     target_env "$fn"
@@ -1126,10 +1143,82 @@ classify_cold_replay() {
   [ "$fails" -gt 0 ]
 }
 
-reproducer_reverifies() {
-  local fn="$1" pkg="$2" i tags f cls="none" msg=""
+REVERIFY_SUPPRESSED=0 REVERIFY_SUPPRESSED_INPUTS=0
+
+# _saved_inputs_replay_clean <fn> <pkg> -> 0 only if the target's reproducer dir holds at
+# least one input and EVERY one passes when replayed alone and cold, with the target's tags
+# and ENV_<fn> (the same as the whole replay, or it would test something else). Sets
+# REVERIFY_SUPPRESSED_INPUTS to the number replayed. "Passes" means exactly one test ran
+# and passed: `go test -run` that matches nothing exits 0, so the -v output must show
+# exactly one "--- PASS: <fn>/..." line and no FAIL, or the input counts as NOT clean.
+_saved_inputs_replay_clean() {
+  local fn="$1" pkg="$2" dir f n=0 tags re out
   local -a tagargs=()
-  REVERIFY_CLASS=none REVERIFY_MSG=""
+  REVERIFY_SUPPRESSED_INPUTS=0
+  dir="$(_find_repro_dir "$fn")"; [ -n "$dir" ] || return 1
+  tags="$(target_tags "$fn")"
+  tag_flags "$tags"; [ "${#TAG_FLAGS[@]}" -eq 0 ] || tagargs=("${TAG_FLAGS[@]}")
+  out="$LOG_DIR/${fn}.reverify.input.$$"
+  for f in "$dir"/*; do
+    [ -f "$f" ] || continue
+    re="$(_run_re_escape "$(basename "$f")")"
+    target_env "$fn"
+    if ! (
+        [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
+        go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run="^${fn}\$/^${re}\$" -count=1 -v -timeout="${REVERIFY_INPUT_TIMEOUT:-2m}"
+      ) >"$out" 2>&1; then
+      cat "$out" >>"$LOG_DIR/${fn}.reverify.log" 2>/dev/null; rm -f "$out"; return 1
+    fi
+    cat "$out" >>"$LOG_DIR/${fn}.reverify.log" 2>/dev/null
+    if [ "$(grep -cE "^[[:space:]]*--- PASS: ${fn}/" "$out")" -ne 1 ] || grep -qE '^[[:space:]]*--- FAIL' "$out"; then
+      rm -f "$out"; return 1
+    fi
+    n=$((n+1))
+  done
+  rm -f "$out"
+  REVERIFY_SUPPRESSED_INPUTS="$n"
+  [ "$n" -gt 0 ]
+}
+
+# record_reverify_suppressed <fn> <inputs> <secs> -> one tab-separated line in
+# $STATE_DIR/reverify-suppressed.log: UTC time, target, inputs replayed clean, seconds the
+# single-input replays took, epoch (so summaries need no date arithmetic). Never fails the run.
+record_reverify_suppressed() {
+  mkdir -p "${STATE_DIR:-.}" 2>/dev/null || true
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$1" "$2" "$3" "$(date -u +%s)" \
+    >>"${STATE_DIR:-.}/reverify-suppressed.log" 2>/dev/null || true
+}
+
+# reverify_suppressed_summary [days] -> one line on stdout, nothing when none:
+# "N reverify timeouts suppressed in D days: top target X (K)".
+reverify_suppressed_summary() {
+  local days="${1:-7}" f="${STATE_DIR:-.}/reverify-suppressed.log" since
+  [ -s "$f" ] || return 0
+  since=$(( $(date -u +%s) - days * 86400 ))
+  awk -F'\t' -v since="$since" -v days="$days" '
+    $5 + 0 >= since { n++; c[$2]++ }
+    END { if (n) { for (t in c) if (c[t] > mx || (c[t] == mx && t < top)) { mx = c[t]; top = t }
+          printf "%d reverify timeouts suppressed in %d days: top target %s (%d)\n", n, days, top, mx } }' "$f"
+}
+
+# reverify_suppressed_notice -> once per 24h, when the last 7 days hold any suppression:
+# log the summary and send it as a plain low-priority note. Independent of
+# SATURATION_REPORT, so a runner without any digest still shows it. Never fails the run.
+reverify_suppressed_notice() {
+  local line stamp="${STATE_DIR:-.}/last-reverify-suppressed-notice" now last
+  line="$(reverify_suppressed_summary 7)"; [ -n "$line" ] || return 0
+  now="$(date -u +%s)"; last="$(cat "$stamp" 2>/dev/null || echo 0)"
+  case "$last" in ''|*[!0-9]*) last=0 ;; esac
+  [ $((now - last)) -ge 86400 ] || return 0
+  log "$line (see $STATE_DIR/reverify-suppressed.log)"
+  notify "$line on $(hostname). A target that keeps timing out on replay is slow or hanging: look at its seeds. Detail: $STATE_DIR/reverify-suppressed.log" "${NOTIFY_INFO_PRIORITY:-2}" "hourglass" "reverify timeouts $(hostname)"
+  echo "$now" >"$stamp" 2>/dev/null || true
+}
+
+reproducer_reverifies() {
+  local fn="$1" pkg="$2" i tags f cls="none" msg="" out t0 supp=0 supp_n=0 supp_s=0
+  local -a tagargs=()
+  REVERIFY_CLASS=none REVERIFY_MSG="" REVERIFY_SUPPRESSED=0
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     classify_cold_replay "$fn" "$pkg" "$(basename "$f")" || true
@@ -1142,16 +1231,33 @@ reproducer_reverifies() {
   REVERIFY_CLASS="$cls" REVERIFY_MSG="$msg"
   tags="$(target_tags "$fn")"
   tag_flags "$tags"; [ "${#TAG_FLAGS[@]}" -eq 0 ] || tagargs=("${TAG_FLAGS[@]}")
+  out="$LOG_DIR/${fn}.reverify.out.$$"
   for ((i=1; i<=${REVERIFY_RUNS:-1}; i++)); do
     target_env "$fn"
     if ! (
         [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
         go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run="^${fn}\$" -timeout="${REVERIFY_TIMEOUT:-2m}"
-      ) >>"$LOG_DIR/${fn}.reverify.log" 2>&1; then
+      ) >"$out" 2>&1; then
+      cat "$out" >>"$LOG_DIR/${fn}.reverify.log" 2>/dev/null
+      if grep -q 'panic: test timed out' "$out"; then
+        t0="$(date -u +%s)"
+        if _saved_inputs_replay_clean "$fn" "$pkg"; then
+          supp=1; supp_n="$REVERIFY_SUPPRESSED_INPUTS"; supp_s=$(( $(date -u +%s) - t0 ))
+          log "$fn: whole-function replay timed out after ${REVERIFY_TIMEOUT:-2m} but all $supp_n saved inputs pass alone: load, not a crash (counted in reverify-suppressed.log)"
+          continue
+        fi
+        log "$fn: whole-function replay timed out and the saved inputs do NOT all pass alone: real crash"
+      fi
+      rm -f "$out"
       return 0   # re-failed → real crash
     fi
   done
-  return 1        # every replay passed → transient, not a real crash
+  rm -f "$out"
+  if [ "$supp" = 1 ]; then
+    REVERIFY_SUPPRESSED=1
+    record_reverify_suppressed "$fn" "$supp_n" "$supp_s"
+  fi
+  return 1        # every replay passed (or only timed out with every input clean alone) → transient
 }
 
 # quarantine_unverified <fn> -> keep a LOCAL copy of a reproducer that did not re-verify,
@@ -1403,7 +1509,17 @@ main() {
   : "${CONFIRM_WARMUP_MULT:=10}"; : "${CONFIRM_MIN_RUNS:=3}"
   # Re-verify a reproducer before alerting/pushing (on = suppress transient worker
   # deaths that don't actually reproduce; see reproducer_reverifies).
-  : "${REVERIFY_CRASH:=on}"; : "${REVERIFY_RUNS:=1}"; : "${REVERIFY_TIMEOUT:=2m}"
+  : "${REVERIFY_CRASH:=on}"; : "${REVERIFY_RUNS:=1}"; : "${REVERIFY_TIMEOUT:=2m}"; : "${REVERIFY_INPUT_TIMEOUT:=2m}"
+  # --suppressed: read-only report of the reverify timeouts the runner treated as load (the
+  # last 7 days, or `--suppressed N` days), then exit. Safe to run next to a live rotation.
+  if [ "${1:-}" = --suppressed ]; then
+    local sdays="${2:-7}" sline
+    [[ "$sdays" =~ ^[0-9]+$ ]] || { echo "fuzz-runner: --suppressed takes a number of days, got '$sdays'" >&2; exit 2; }
+    sline="$(reverify_suppressed_summary "$sdays")"
+    if [ -z "$sline" ]; then echo "0 reverify timeouts suppressed in $sdays days ($STATE_DIR/reverify-suppressed.log)"
+    else echo "$sline"; tail -n 20 "$STATE_DIR/reverify-suppressed.log" | awk -F'\t' '{printf "  %s  %s  inputs=%s  secs=%s\n", $1, $2, $3, $4}'; fi
+    exit 0
+  fi
   # Prebuilt-test-binary mode (off by default — see the FUZZ_PREBUILT section
   # above discover()). PREBUILT_DIR defaults to a sibling of MODULE_DIR, same
   # convention as STATE_DIR/LOG_DIR/FINDINGS_DIR, and MUST stay outside GOCACHE.
@@ -1469,6 +1585,7 @@ main() {
       [ "$SOURCE_MODE" = "git" ] && sync_main
       sync_corpus
       saturation_report
+      reverify_suppressed_notice
       mapfile -t NEW < <(discover_targets | sort | filter_targets)
       if [ "${#NEW[@]}" -gt 0 ] && [ "${NEW[*]}" != "${TARGETS[*]}" ]; then
         log "target set changed (${#TARGETS[@]} -> ${#NEW[@]}) — reloading"; exec "$0" "$@"
