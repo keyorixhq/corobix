@@ -1,0 +1,66 @@
+id	function	review_title
+KFZ-2026-011	FuzzParseMiB	FuzzParseMiB
+KFZ-2026-012	FuzzParseZFSVdevErrors	FuzzParseZFSVdevErrors
+KFZ-2026-013	FuzzAWSSMConnectorResponse	FuzzAWSSMConnectorResponse
+KFZ-2026-014	FuzzAzureKVConnectorResponse	FuzzAzureKVConnectorResponse
+KFZ-2026-015	FuzzGCPSMConnectorResponse	FuzzGCPSMConnectorResponse
+KFZ-2026-016	FuzzVaultConnectorResponse	FuzzVaultConnectorResponse
+KFZ-2026-017	FuzzConcurrentOpsLinearizable	FuzzConcurrentOpsLinearizable
+KFZ-2026-018	FuzzEtreeRoundTripIdempotent	FuzzEtreeRoundTripIdempotent
+KFZ-2026-019	FuzzCanarySecretLeakage	FuzzCanarySecretLeakage
+KFZ-2026-020	FuzzPATValidateLifecycle	FuzzPATValidateLifecycle
+KFZ-2026-034	FuzzStorageBackendDifferential	FuzzStorageBackendDifferential
+KFZ-2026-056		Hostile-backend harness artifacts and non-reproducing candid
+KFZ-2026-073	FuzzLoadTarball	FuzzLoadTarball
+KFZ-2026-074		dashdiag parseMiB
+KFZ-2026-075		dashdiag unit-parsing overflow in several collectors (fixed
+KFZ-2026-087		Identity folding uses NFC, not NFKC
+KFZ-2026-091		SplitDSNHostList dropped an empty bracketed host
+KFZ-2026-092	FuzzAuthzDiff	FuzzAuthzDiff stale model after #4332
+KFZ-2026-130	FuzzMongoReply	FuzzMongoReply
+KFZ-2026-158	FuzzDSNHostsCoverDriverHosts	FuzzDSNHostsCoverDriverHosts
+KFZ-2026-159	FuzzConfigLoadFailClosed	FuzzConfigLoadFailClosed
+KFZ-2026-160	FuzzFaultInjectedOperations	FuzzFaultInjectedOperations
+KFZ-2026-163	FuzzKeySecretRoundTrip	FuzzKeySecretRoundTrip
+KFZ-2026-164	FuzzResguardExtractArchive	FuzzResguardExtractArchive
+KFZ-2026-165	FuzzTPMAttestationRegistration	FuzzTPMAttestationRegistration/TrustRoot
+KFZ-2026-166	FuzzConfigCompat	FuzzConfigCompat
+KFZ-2026-167	FuzzConfigLoadValidate	FuzzConfigLoadValidate
+KFZ-2026-168	FuzzOwedAuditRevocations	FuzzOwedAuditRevocations / FuzzStorageFaultOperations
+KFZ-2026-174	FuzzCompleteSSOTokenEndpoint	FuzzCompleteSSOTokenEndpoint oracle too strict
+KFZ-2026-175	FuzzSetupLinkEmailMIMERoundTrip	FuzzSetupLinkEmailMIMERoundTrip
+KFZ-2026-177	FuzzSetupLinkEmailMIMERoundTrip	FuzzSetupLinkEmailMIMERoundTrip
+KFZ-2026-179	FuzzFaultInjectedOperations	FuzzFaultInjectedOperations
+KFZ-2026-180	FuzzGoMailRenderRoundTrip	FuzzGoMailRenderRoundTrip
+KFZ-2026-182	FuzzGoMailRenderRoundTrip	FuzzGoMailRenderRoundTrip
+KFZ-2026-183	FuzzIOFaultOperations	FuzzIOFaultOperations
+KFZ-2026-185	FuzzDigitorusTimestamp	FuzzDigitorusTimestamp
+KFZ-2026-189		dashdiag story renderer printed stored CheckResult.Status wi
+KFZ-2026-190	FuzzTPMAttestationRegistration	FuzzTPMAttestationRegistration
+KFZ-2026-194	FuzzSetupLinkSMTPWireRoundTrip	FuzzSetupLinkSMTPWireRoundTrip
+KFZ-2026-197	FuzzStorageFaultOperations	FuzzStorageFaultOperations
+KFZ-2026-198	FuzzAuthzSeq	FuzzAuthzSeq
+KFZ-2026-199	FuzzHealthscanHostileVault	FuzzHealthscanHostileVault
+KFZ-2026-200	FuzzKEKRotationCrashConsistency	FuzzKEKRotationCrashConsistency
+KFZ-2026-201	FuzzGoMailRenderRoundTrip	FuzzGoMailRenderRoundTrip
+KFZ-2026-205	FuzzHealthscanHostileVault	FuzzHealthscanHostileVault
+KFZ-2026-207	FuzzConfigLoadValidate	FuzzConfigLoadValidate
+KFZ-2026-208	FuzzAuthzSeq	FuzzAuthzSeq
+KFZ-2026-209	FuzzIOFaultOperations	FuzzIOFaultOperations
+KFZ-2026-211	FuzzAzureKeysResponse	FuzzAzureKeysResponse
+KFZ-2026-212	FuzzOTPURLRoundTrip	FuzzOTPURLRoundTrip
+KFZ-2026-213	FuzzLoadPrecedenceMetamorphic	FuzzLoadPrecedenceMetamorphic
+KFZ-2026-215	FuzzXMLEtreeVsEncodingXML	FuzzXMLEtreeVsEncodingXML
+KFZ-2026-216	FuzzYAMLParseComplexity	FuzzYAMLParseComplexity
+KFZ-2026-217	FuzzGoMailRenderRoundTrip	FuzzGoMailRenderRoundTrip
+KFZ-2026-218	FuzzMCPJSONRPCToolArgs	FuzzMCPJSONRPCToolArgs
+KFZ-2026-219	FuzzMySQLResponseMixing	FuzzMySQLResponseMixing
+KFZ-2026-220	FuzzPgxCopyResponse	FuzzPgxCopyResponse
+KFZ-2026-221	FuzzVaultSourceHostileWalk	FuzzVaultSourceHostileWalk
+KFZ-2026-222	FuzzConnectRefScopingGRPC	FuzzConnectRefScopingGRPC
+KFZ-2026-223	FuzzUpgradePGInterrupted	FuzzUpgradePGInterrupted
+KFZ-2026-224	FuzzAuthCacheDifferential	FuzzAuthCacheDifferential
+KFZ-2026-225	FuzzManifestRoundTrip	FuzzManifestRoundTrip
+KFZ-2026-226	FuzzAzureSourceHostileEndpoint	FuzzAzureSourceHostileEndpoint
+KFZ-2026-230	FuzzStorageFaultOperations	FuzzStorageFaultOperations
+KFZ-2026-231	FuzzIOFaultOperations	FuzzIOFaultOperations

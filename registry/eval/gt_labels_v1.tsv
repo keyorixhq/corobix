@@ -1,0 +1,66 @@
+id	verdict	cause	label_source	weak	note
+KFZ-2026-011	false-positive	R-ENV	replay	false	stale rig reproducer, passes on main
+KFZ-2026-012	false-positive	R-ENV	replay	false	stale rig reproducer, passes on main
+KFZ-2026-013	handled-elsewhere	FIX	fix-commit	false	cross-reference: defect is KFZ-2026-101 (empty-value bypass, fixed)
+KFZ-2026-014	handled-elsewhere	UNK	human-review	true	matched to a fix by function and date only, never replayed before 2026-12-10
+KFZ-2026-015	handled-elsewhere	UNK	human-review	true	matched by function and date only; related defect is KFZ-2026-105
+KFZ-2026-016	handled-elsewhere	UNK	human-review	true	matched by function and date only, never replayed before 2026-12-10
+KFZ-2026-017	handled-elsewhere	UNK	human-review	true	session-revoke cache race fixed; one possible earlier hit lost (disk full while saving the input)
+KFZ-2026-018	handled-elsewhere	P-OK	human-review	false	etree empty-CDATA round trip is documented default behaviour
+KFZ-2026-019	handled-elsewhere	UNK	replay	true	3/3 pass on main 2026-11-04
+KFZ-2026-020	handled-elsewhere	UNK	replay	true	3 s timeout class; 3/3 pass in 0.00 s on 2026-11-04
+KFZ-2026-034	handled-elsewhere	UNK	replay	true	not reproduced on main or on the failing commit; first operation after a wipe
+KFZ-2026-056	false-positive	H-GEN	human-review	false	hostile-backend harness artifacts and non-reproducing candidates (H-011..H-019)
+KFZ-2026-073	false-positive	R-ENV	replay	false	transient fuzz-worker death; input replays clean
+KFZ-2026-074	handled-elsewhere	FIX	fix-commit	false	dashdiag parseMiB overflow, fixed in dashdiag #862
+KFZ-2026-075	handled-elsewhere	FIX	fix-commit	false	dashdiag unit-parsing overflow, fixed in #1021
+KFZ-2026-087	handled-elsewhere	P-OK	human-review	false	identity folding NFC vs NFKC; decision recorded 2026-11-15, keyorix #4335
+KFZ-2026-091	handled-elsewhere	FIX	fix-commit	false	SplitDSNHostList dropped an empty bracketed host, fixed in keyorix #4198
+KFZ-2026-092	handled-elsewhere	O-SYS	human-review	false	authzdiff model stale after #4332 tightened IssueMachineToken
+KFZ-2026-130	false-positive	B-CAL	human-review	false	inline 32 MiB bound is below the driver default max message size (48,000,000); harness artifact
+KFZ-2026-158	false-positive	O-SPEC	human-review	false	oracle compared host strings the driver never dials (nested brackets)
+KFZ-2026-159	false-positive	B-CAL	human-review	false	factor 256 calibrated on an earlier 371x case; real cost 616x but flat in input size
+KFZ-2026-160	false-positive	UNK	replay	true	does not reproduce; likely harness ordering or incidental fix
+KFZ-2026-163	false-positive	H-GEN	human-review	false	key-name length unbounded in the harness; product cannot hit it (NAME_MAX 255, K8s 253)
+KFZ-2026-164	false-positive	UNK	replay	true	2-byte input does not reproduce on main or branch; cause of the alert unknown
+KFZ-2026-165	false-positive	O-SPEC	human-review	false	oracle accepts only COSE alg -7; the relying party also accepts -9 and -47
+KFZ-2026-166	false-positive	H-GEN	human-review	false	canary typed as an unknown top-level key; strict loader names unknown fields by design
+KFZ-2026-167	false-positive	H-GEN	human-review	false	canary typed into an enum field; echoing a rejected value is normal (product question left open)
+KFZ-2026-168	false-positive	R-ENV	human-review	false	rig reverify replays the whole seed corpus under a 2 min go test timeout on a loaded box
+KFZ-2026-174	false-positive	O-SPEC	human-review	false	base64url signature with non-zero trailing bits verifies; no claim or signature byte differs
+KFZ-2026-175	false-positive	O-GAP	human-review	false	encoded-word lookalike pattern excluded whitespace
+KFZ-2026-177	false-positive	O-GAP	human-review	false	encoded-word lookalike pattern forbids "?" inside the encoded text
+KFZ-2026-179	false-positive	H-GEN	human-review	false	invalid UTF-8 seeded raw into a Postgres text column in the seed step
+KFZ-2026-180	false-positive	O-GAP	human-review	false	same encoded-word pattern gap in the go-mail render harness
+KFZ-2026-182	false-positive	O-GAP	human-review	false	no waiver for golang/go#80592 (display name with a backslash) in this harness
+KFZ-2026-183	false-positive	O-SYS	human-review	false	read-only dry-run served by per-statement fallback on a full disk: authentication correct, not fail-open
+KFZ-2026-185	false-positive	B-CAL	human-review	false	stall monitor takes a runtime/metrics baseline on the first Guard call; first tiny seed under -parallel=6 exceeds its budget
+KFZ-2026-189	handled-elsewhere	FIX	fix-commit	false	dashdiag story renderer printed Status without SanitizeControl, fixed in #1237
+KFZ-2026-190	false-positive	O-SPEC	human-review	false	oracle hashes the raw pubArea; the relying party ignores trailing bytes and re-marshals
+KFZ-2026-194	false-positive	O-GAP	human-review	false	go-mail folds the To header inside a quoted local part; RFC 5322 unfolding keeps both spaces
+KFZ-2026-197	false-positive	O-SYS	human-review	false	effect-then-error on a step-up grant; the undelivered grant is revoked, snapshot differs from both expected states
+KFZ-2026-198	false-positive	O-SYS	human-review	false	legacy role granted at a project: every layer refuses with the same 400, the authorization model reads it as allowed
+KFZ-2026-199	false-positive	O-GAP	human-review	false	redirect-followed counted per route, so 22 independent probes on one catch-all route read as a loop
+KFZ-2026-200	false-positive	O-SPEC	human-review	false	passphrases compared as strings; PBKDF2-HMAC zero-pads short keys, so they derive the same key
+KFZ-2026-201	false-positive	O-GAP	human-review	false	tab treated as a fold point; go-mail folds at spaces only (KFZ-2026-146)
+KFZ-2026-205	false-positive	B-CAL	human-review	false	allocation limit counts the in-process hostile server own allocations
+KFZ-2026-207	false-positive	O-GAP	human-review	false	canary flagged inside an invalid DSN that has no password (pgx redacts passwords only)
+KFZ-2026-208	false-positive	O-SYS	human-review	false	second revoke of an already removed grant: REST 404 and gRPC NotFound, model says allowed
+KFZ-2026-209	false-positive	P-OK	human-review	false	partial-commit oracle fired on a change from #4963 (credential committed, display record written later and fails closed)
+KFZ-2026-211	false-positive	B-CAL	human-review	false	known upstream amplification azure-sdk-for-go#28052: 4.8 KB nested body, 257 MB against a 40 MB budget
+KFZ-2026-212	false-positive	O-SPEC	human-review	false	round-trip oracle flags net/url behaviour on a string that is not an otpauth URL
+KFZ-2026-213	false-positive	H-GEN	human-review	false	generator wrote U+2028/U+2029 raw inside a quoted key; loader rejects cleanly (fail-closed)
+KFZ-2026-215	false-positive	O-SPEC	human-review	false	one parser side dropped any attribute with local name xmlns, the other only real namespace declarations
+KFZ-2026-216	false-positive	B-CAL	human-review	false	cost oracle (512 B/byte) flags plain deep flow nesting in yaml v4: 4.13 MB against 3.99 MB
+KFZ-2026-217	false-positive	O-SPEC	human-review	false	display names compared byte-for-byte; go-mail folds whitespace runs at fold points
+KFZ-2026-218	false-positive	O-SPEC	human-review	false	CR/LF between tokens is legal JSON whitespace; oracle read it as stdlib rejection
+KFZ-2026-219	handled-elsewhere	UNK	replay	true	"unknown-flaky", plain replay passed 2026-12-08; today other inputs of this function fail under load (see section 4)
+KFZ-2026-220	handled-elsewhere	UNK	replay	true	"unknown-flaky", plain replay passed 2026-12-08; today other inputs of this function fail cold (see section 4)
+KFZ-2026-221	handled-elsewhere	UNK	replay	true	"unknown-flaky", plain replay passed 2026-12-08
+KFZ-2026-222	handled-elsewhere	UNK	replay	true	"unknown-flaky", plain replay passed 2026-12-08
+KFZ-2026-223	handled-elsewhere	UNK	replay	true	"unknown-flaky", plain replay passed 2026-12-08
+KFZ-2026-224	handled-elsewhere	H-GEN	human-review	false	issue 119: harness artefact (branch hf1)
+KFZ-2026-225	handled-elsewhere	UNK	replay	true	plain replay passed; classification from the 2026-11-16 batch not located
+KFZ-2026-226	false-positive	B-CAL	human-review	false	allocation limit counts the in-process hostile server JSON tree build
+KFZ-2026-230	false-positive	O-SYS	human-review	false	partial-commit oracle on invitation accept after a failed inviter-activity read; see the record
+KFZ-2026-231	false-positive	O-SYS	human-review	false	lost COMMIT makes a reserved login attempt differ; bot first pass said needs-human; see the record
