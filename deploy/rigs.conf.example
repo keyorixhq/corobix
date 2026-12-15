@@ -1,0 +1,26 @@
+# Rig registry for deploy/deploy.sh. Copy to your PRIVATE ops tree
+# (default ops/deploy/rigs.conf, or set DEPLOY_RIGS_FILE) and fill in your rigs.
+# Never commit real host names, addresses or users to this file.
+#
+# One line per rig, '|' separated; '#' comments and blank lines are ignored:
+#   rig | ssh_host | runner_path | conf_path | service | module_repo | module_dir
+#
+#   rig          key you pass on the command line; also names examples/<rig>.conf
+#                (the seed conf) and, for a standalone rig, targets/<rig>/
+#   ssh_host     an ssh destination or ~/.ssh/config alias
+#   runner_path  absolute path of fuzz-runner.sh THE SERVICE RUNS (its ExecStart).
+#                Two rigs on one box may share one runner copy: give both the same path.
+#   conf_path    the fuzz.conf that service's runner reads (FUZZ_CONF, or the
+#                fuzz.conf beside the runner)
+#   service      systemd unit name without .service; the unit comes from
+#                deploy/systemd/<service>.service (or DEPLOY_UNIT_DIR)
+#   module_repo  https git URL to clone for a git-mode rig, '-' for a standalone rig
+#   module_dir   absolute path of the module on the rig; must equal MODULE_DIR in
+#                that rig's fuzz.conf
+#
+# Values must be plain tokens (no spaces, quotes or shell characters); deploy.sh
+# rejects anything else because they are spliced into ssh commands.
+keyorix|rig-keyorix|/srv/corobix/fuzz-runner.sh|/srv/corobix/fuzz.conf|keyorix-fuzz|https://example.invalid/org/keyorix.git|/srv/keyorix
+dashdiag|rig-shared|/srv/corobix/fuzz-runner.sh|/srv/corobix/fuzz.conf|dashdiag-fuzz|https://example.invalid/org/dashdiag.git|/srv/dashdiag
+libs-extra|rig-shared|/srv/corobix/fuzz-runner.sh|/srv/libs-extra-fuzz/fuzz.conf|libs-extra-fuzz|-|/srv/libs-extra-fuzz
+libs|rig-libs|/srv/libs-fuzz/fuzz-runner.sh|/srv/libs-fuzz/fuzz.conf|libsfuzz|-|/srv/libs-fuzz

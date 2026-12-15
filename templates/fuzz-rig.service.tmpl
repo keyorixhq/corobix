@@ -1,33 +1,77 @@
-# systemd unit template for a corobix rig.
-# Substitute the {{...}} placeholders and drop into /etc/systemd/system/,
-# then: systemctl daemon-reload && systemctl enable --now <name>.service
+# ─────────────────────────────────────────────────────────────────────────────
+# systemd unit STARTER for a NEW fuzz-harness rig.
 #
-# Notes:
-#  - MemoryMax MUST sit below physical RAM and MemorySwapMax=0, so a runaway
-#    target is OOM-killed inside the cgroup instead of thrashing the host.
-#  - Restart=always keeps the rig up across crashes and reboots; the runner
-#    resumes mid-rotation from its saved position.
-#  - snap-installed Go escapes the service cgroup unless the real toolchain is
-#    on PATH; use /usr/local/go/bin (or /snap/go/current/bin for snap Go).
+# This is a starting point to TUNE, not a renderer for the rigs already in
+# service. Those are hand-tuned per box and live, commented, in
+# deploy/systemd/*.service; THOSE files are the source of truth for those rigs.
+# Copy this file when standing up a brand-new rig, fill the {{...}} blanks,
+# uncomment the knobs your box needs, and save the result in deploy/systemd/ as
+# <service>.service so it becomes tracked and deployable with
+# `deploy/deploy.sh --unit <rig>` / `--bootstrap <rig>` (the rig also needs a
+# line in your rig registry, see deploy/rigs.conf.example).
+#
+# What is uncommented is the fleet baseline, the shape every rig shares. The
+# commented knobs are the per-box facts that legitimately differ: sizing, run
+# user, shared-box CPU limits, rig-local secrets, a second conf on a shared runner.
+#
+# Install (or let `deploy.sh --bootstrap` do it): substitute {{...}}, then
+#   sudo install -m0644 <this> /etc/systemd/system/<service>.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now <service>.service
+# ─────────────────────────────────────────────────────────────────────────────
 [Unit]
 Description={{DESCRIPTION}}
-After=network.target
+# network-online (not plain network.target) so the first corpus/module git sync
+# has real connectivity. A dedicated box with no sync-on-boot may use
+# `After=network.target` instead.
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
+# Run user. Set both, matched, for a normal user-owned rig. A dedicated box that
+# runs as root omits both lines.
 User={{USER}}
+Group={{USER}}
 Environment=HOME={{HOME}}
-Environment=PATH=/usr/local/go/bin:/usr/bin:/bin
+# The Go toolchain MUST be on PATH inside the cgroup: a snap-installed Go escapes
+# the service unless its real bin dir is listed. {{GO_BIN}} is e.g.
+# /snap/go/current/bin (snap Go) or /usr/local/go/bin (tarball/apt Go).
+Environment=PATH={{GO_BIN}}:/usr/bin:/bin
 Environment=GOPATH={{HOME}}/go
-Environment=GOMODCACHE={{HOME}}/go/pkg/mod
-Environment=GOCACHE={{HOME}}/.cache/go-build
 Environment=GOTOOLCHAIN=auto
-Environment=FUZZ_CONF={{FUZZ_CONF}}
+# GOMODCACHE/GOCACHE default under HOME; set them only if HOME is not where you
+# want the caches:
+#Environment=GOMODCACHE={{HOME}}/go/pkg/mod
+#Environment=GOCACHE={{HOME}}/.cache/go-build
+# Rig-local secrets (e.g. the CORPUS_REPO deploy key): leading '-' so a missing
+# file does not fail the unit. NOT tracked in this repo; it lives only on the rig.
+#EnvironmentFile=-/etc/{{SERVICE}}/config.env
+# Set FUZZ_CONF ONLY when this rig shares a runner copy with another service and
+# its conf is therefore NOT the fuzz.conf beside the runner. Otherwise the runner
+# uses $SCRIPT_DIR/fuzz.conf and you leave this out.
+#Environment=FUZZ_CONF={{CONF_PATH}}
+# Some targets need a working directory (a repo root); set it to the module dir.
+# Harmless to omit otherwise.
+#WorkingDirectory={{MODULE_DIR}}
 ExecStart={{RUNNER_PATH}}
-Restart=always
-RestartSec=10
+# on-failure brings the rig back after a crash/OOM-kill; the runner resumes
+# mid-rotation from its saved position. A rig that must also come back after a
+# clean exit uses Restart=always.
+Restart=on-failure
+RestartSec=30
+# Shared-box politeness: uncomment on a box that also does other work.
+#Nice=10
+# CPUQuota caps cores on a SHARED box so fuzzing leaves headroom for the host
+# (700% = 7 cores). Omit on a dedicated box.
+#CPUQuota=700%
+# MemoryMax MUST sit below physical RAM. With MemorySwapMax=0 a runaway/OOM-class
+# target (e.g. an amplification DoS) is OOM-killed inside the cgroup and recorded,
+# instead of thrashing swap and taking the box down. Size to THIS box's RAM.
 MemoryMax={{MEMORY_MAX}}
 MemorySwapMax=0
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier={{SERVICE}}
 
 [Install]
 WantedBy=multi-user.target
