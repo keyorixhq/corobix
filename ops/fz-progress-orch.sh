@@ -20,6 +20,8 @@ FP_GH=${FP_GH:-gh}
 FP_SSH=${FP_SSH:-ssh}
 FP_NTFY_FILE=${FP_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
 FP_TOOLS=${FP_TOOLS:-$HOME/corobix-private}   # checkout that holds registry/ and harnesses/ (tool code)
+FP_ALERT_STATE=${FP_ALERT_STATE:-$FP_WORK/alerts.state.tsv}   # dedupe state, registry/fz_alerts.py
+FP_ALERT_LOG=${FP_ALERT_LOG:-$FP_WORK/alerts.log.tsv}         # decision log, counted by ops/alert-volume.py
 FP_PUSH=${FP_PUSH:-1}      # 0 = do everything except pushing and opening the PR
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes)
 
@@ -27,11 +29,17 @@ day=$(date -u +%F)
 W=$FP_WORK/$day
 log() { echo "[$(date -u +%FT%TZ)] fz-progress-orch: $*"; }
 run_r() { "$FP_SSH" "${SSH_OPTS[@]}" "$FP_RUNNER" "$@"; }
+# notify <class> <text>: at most one identical alert per class and target per 24 h (registry/fz_alerts.py, the same rule as
+# ops/fz-unverified-orch.sh); the text is compared with the day removed; exit 3 = suppressed, anything else (a broken state
+# file, a missing python) = send. class: failed (the run itself failed) | summary (the weekly result line).
 notify() {
   local url; url=$(cat "$FP_NTFY_FILE" 2>/dev/null) || return 0
-  [ -n "$url" ] && curl -s -m 15 -H "Title: fz-progress" -d "$1" "$url" >/dev/null 2>&1 || true
+  mkdir -p "$FP_WORK" 2>/dev/null
+  printf '%s' "${2//$day/DAY}" | python3 "$FP_TOOLS/registry/fz_alerts.py" "$FP_ALERT_STATE" "fz-progress:$1" fz-progress "$1" --log "$FP_ALERT_LOG" 2>/dev/null
+  [ $? -eq 3 ] && return 0
+  [ -n "$url" ] && curl -s -m 15 -H "Title: fz-progress" -d "$2" "$url" >/dev/null 2>&1 || true
 }
-die() { log "$*"; notify "fz-progress $day FAILED: $*"; exit 1; }
+die() { log "$*"; notify failed "fz-progress $day FAILED: $*"; exit 1; }
 
 rm -rf "$W"; mkdir -p "$W/out" || exit 1
 "$FP_GIT" clone -q --depth 1 "https://github.com/$FP_REPO.git" "$W/corpus" || die "cannot clone $FP_REPO"
@@ -72,7 +80,7 @@ for rf in sorted(glob.glob(os.path.join(out, "KFZ-*.json"))):
 PY
 n=$(grep -c . "$W/changed.txt")
 log "$n record(s) with new results"
-if [ "$n" -eq 0 ] || [ "$FP_PUSH" != 1 ]; then notify "$sum (no changes to commit)"; [ "$rc" -eq 0 ] && exit 0 || exit "$rc"; fi
+if [ "$n" -eq 0 ] || [ "$FP_PUSH" != 1 ]; then notify summary "$sum (no changes to commit)"; [ "$rc" -eq 0 ] && exit 0 || exit "$rc"; fi
 
 br="progress-$day"
 ( cd "$W/corpus" \
@@ -82,6 +90,6 @@ br="progress-$day"
   && "$FP_GIT" push -q origin "$br" ) || die "cannot push $br"
 body=$(printf 'Weekly progression run on fz-runner (corpus at %s). Only `progression.last` changed in each record.\n\n```\n%s\n```\n' "$head" "$(head -n 60 "$W/summary.txt")")
 url=$("$FP_GH" pr create -R "$FP_REPO" --base main --head "$br" --title "fz-progress $day: $n record(s) updated" --body "$body") || die "cannot open the PR"
-notify "$sum -> $url"
+notify summary "$sum -> $url"
 log "PR $url"
 [ "$rc" -eq 0 ] && exit 0 || exit "$rc"

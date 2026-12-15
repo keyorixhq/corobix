@@ -7,3 +7,6 @@ fuzz.conf
 
 # Generated fuzz corpus + crash reproducers live in the fuzz-corpus repo.
 testdata/fuzz/
+
+__pycache__/
+*.pyc

@@ -1,6 +1,6 @@
 # Finding lifecycle and attention budget (draft, 2026-12-10)
 
-Status: approved to build 2026-12-12; LIFE-1 implemented (branch eng-life/lifecycle, not merged). Inputs are named by record id and hash, never by bytes.
+Status: approved to build 2026-12-12; LIFE-1 implemented (merged, #108). LIFE-2 (2026-12-15): the 24 h alert dedupe is wired into ops/fz-progress-orch.sh and ops/alert-volume.py counts sent alerts per day, class and target against a daily budget (default 5, a proposal). Not done: the attention split in the digest (the digest is produced outside this repo), and a coverage line in the progress orchestration (it has no coverage notion yet). Inputs are named by record id and hash, never by bytes.
 Implemented: state table as data with consumer check and `fz.py lifecycle-check` (section 2); `unknown-flaky` rejected / `recheck_by` 30 and 7 days; alert dedupe library `registry/fz_alerts.py`, wired into `ops/fz-unverified-orch.sh`, `fz_intake.notify`, `fz_progress` (state via env, off by default in the python callers); `fya:` rendering with N=5 `registry/fz_attention.py` (library only); pipeline coverage line and warning `registry/fz_pipecov.py` (library and CLI); alert-volume counter `ops/alert-volume.py`.
 Not implemented: `fya:` wiring into a real digest (no digest generator exists in this repo); coverage line in a digest or the orch script; the alert-volume count itself (no alert log exists yet); the `lifecycle` block on real records (they live in fuzz-corpus); `fz-progress-orch.sh` dedupe; mapping onto `kx-asks`.
 
