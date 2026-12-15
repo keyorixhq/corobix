@@ -13,7 +13,7 @@ set -uo pipefail
 FI_REPO=${FI_REPO:-keyorixhq/fuzz-corpus}
 FI_RUNNER=${FI_RUNNER:-fz-runner}
 FI_WORK=${FI_WORK:-$HOME/inputs}
-FI_TIMEOUT=${FI_TIMEOUT:-90m}
+FI_TIMEOUT=${FI_TIMEOUT:-240m}   # 2026-12-14: 25 inputs, 9 of them server/http (3 slow runs each), 90m ended at input 21 (exit 124)
 FI_GIT=${FI_GIT:-git}; FI_GH=${FI_GH:-gh}; FI_SSH=${FI_SSH:-ssh}
 FI_NTFY_FILE=${FI_NTFY_FILE:-$HOME/.config/crasher-pull/ntfy-url}
 FI_TOOLS=${FI_TOOLS:-$HOME/corobix-private}
@@ -52,6 +52,7 @@ while IFS=$'\t' read -r project fn h rel; do
   printf '%s %s %s %s\n' "$project" "$fn" "$h" "$(base64 < "$W/corpus/$rel" | tr -d '\n')" >> "$W/ship/items.txt"
 done < "$W/targets.tsv"
 cp "$FI_REPLAY" "$W/ship/replay.sh" || die "no crasher-replay.sh at $FI_REPLAY"
+cp "$(dirname "$FI_REPLAY")/pick-fuzz-target.sh" "$W/ship/pick-fuzz-target.sh" 2>/dev/null || log "no pick-fuzz-target.sh: the first matching file is used"
 cat > "$W/ship/loop.sh" <<LOOP
 set -u
 export CR_PG_DSN_FILE=$FI_PG_DSN_FILE

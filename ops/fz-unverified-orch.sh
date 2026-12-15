@@ -96,7 +96,9 @@ export GOFLAGS='' GOTOOLCHAIN=local
 d=\$(cd "\$(dirname "\$0")" && pwd); mkdir -p "\$d/bin"
 while read -r project fn ts sig key b64; do
   case "\$project" in keyorix) wt=$FU_WT_KEYORIX ;; dashdiag) wt=$FU_WT_DASHDIAG ;; *) continue ;; esac
-  t=\$(grep -rl --include='*_test.go' "^func \$fn(" "\$wt" 2>/dev/null | head -n1)
+  # the same name can be a fuzz target in several packages (FuzzParse x3, one an empty stub): the helper skips stubs and uses the signature as a hint
+  if [ -f "\$d/pick-fuzz-target.sh" ]; then t=\$(bash "\$d/pick-fuzz-target.sh" "\$wt" "\$fn" "\$sig" 2>>"\$d/pick.err")
+  else t=\$(grep -rl --include='*_test.go' "^func \$fn(" "\$wt" 2>/dev/null | head -n1); fi
   [ -n "\$t" ] || { printf '%s\tNO_TARGET\t0/0\t%s\t-\n' "\$key" "\$sig"; continue; }
   pd=\$(dirname "\$t"); bin="\$d/bin/\$(printf '%s' "\$pd" | tr '/' '_').test"
   # a package inside a nested module (migrate/, ...) is not in the root go.work: build it with the workspace off
@@ -133,6 +135,7 @@ while read -r project fn ts sig key b64; do
   rm -rf "\$out"
 done < "\$d/items.txt"
 LOOP
+cp "$FU_TOOLS/scripts/pick-fuzz-target.sh" "$W/ship/pick-fuzz-target.sh" 2>/dev/null || log "no pick-fuzz-target.sh: the first matching file is used"
 tar -C "$W/ship" -czf - . | run_r 'rm -rf "$HOME/fz-unverified" && mkdir -p "$HOME/fz-unverified" && tar xzf - -C "$HOME/fz-unverified"' || die "inputs did not reach the runner"
 log "triaging $n input(s) on $FU_RUNNER ($FU_RUNS runs x $FU_PAR parallel per input, one at a time for Postgres packages, timeout $FU_TIMEOUT)"
 run_r ". /etc/profile.d/fz-egress.sh; . /etc/profile.d/fz-tmpdir.sh; timeout $FU_TIMEOUT bash \$HOME/fz-unverified/loop.sh" </dev/null > "$W/results.tsv" 2> "$W/run.err"

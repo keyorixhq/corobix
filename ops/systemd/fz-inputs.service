@@ -6,5 +6,5 @@ After=network-online.target
 Type=oneshot
 User=fz
 ExecStart=/bin/bash -c '. /home/fz/bin/fz-env.sh; exec bash /home/fz/corobix-private/ops/fz-inputs-orch.sh'
-TimeoutStartSec=2h
+TimeoutStartSec=5h
 SuccessExitStatus=1 2
