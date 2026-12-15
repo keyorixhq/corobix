@@ -25,7 +25,10 @@ if [ -n "${CR_PG_DSN_FILE:-}" ] && [ -r "$CR_PG_DSN_FILE" ]; then KEYORIX_TEST_P
 out() { printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5"; }
 
 head -n1 "$F" | grep -q '^go test fuzz v1' || { out NOT_GOFUZZ 0/0 - 0 -; exit 0; }
-t=$(grep -rl --include='*_test.go' "^func $FN(" "$WT" 2>/dev/null | head -n1)
+# the same name can be a fuzz target in several packages: pick-fuzz-target.sh skips stubs; without it the first match (old behaviour)
+PICK="$(dirname "${BASH_SOURCE[0]}")/pick-fuzz-target.sh"
+if [ -f "$PICK" ]; then t=$(bash "$PICK" "$WT" "$FN")
+else t=$(grep -rl --include='*_test.go' "^func $FN(" "$WT" 2>/dev/null | head -n1); fi
 [ -n "$t" ] || { out NO_TARGET 0/0 - 0 -; exit 0; }
 d=$(dirname "$t"); rel=${d#"$WT"/}
 mod=$d; while [ ! -f "$mod/go.mod" ] && [ "$mod" != "$WT" ]; do mod=$(dirname "$mod"); done
