@@ -38,6 +38,16 @@ for n in ${(f)prs}; do
     case "$tpmod" in ""|github.com/keyorixhq/*) log "PR #$n: cannot tell which module this is ('$mod'), left to a human"; echo "not first-party" > $ST/$n; continue;; esac
     kind=third;;
   esac
+  # The fuzz target can live in our repo while the defect is in a library: the bot then writes "third-party module, github.com/x/y ..."
+  # in the verdict. Such a live-bug/needs-human is a disclosure package (FZT), not a first-party fix (FZI); the brief also asks for our own mitigation.
+  mitnote=""
+  if [ "$kind" = first ]; then
+    case "$verdict" in live-bug*|needs-human*)
+      vtp=$(print -r -- "$verdict" | grep -m1 -oE 'third-party module,? github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' | grep -oE 'github\.com/.*')
+      case "$vtp" in ""|github.com/keyorixhq/*) ;; *) kind=third; tpmod=$vtp
+        mitnote="The fuzz target lives in our repo keyorixhq/$repo but the defect is in the library. If our own code can reach it, ALSO open a separate mitigation PR in keyorixhq/$repo (a guard or an error path) and say so in the registry record; the upstream report stays a package for Andrei to send.";; esac;;
+    esac
+  fi
   nh=0
   if [ "$kind" = third ]; then
     case "$verdict" in
@@ -60,7 +70,7 @@ for n in ${(f)prs}; do
     [ "$nh" = 1 ] && nhnote="THE BOT COULD NOT DECIDE (verdict needs-human). Its comment below says what it could not establish. Settle that question yourself in step 1 by replaying and reading the oracle and the code; then continue as for the class you find. Stop with NEEDS DECISION (root cause, options, your recommendation) only if the answer depends on a product or security judgement that evidence cannot settle. Do not hand the question back just because the bot did."
     if [ "$kind" = third ]; then
     cat <<EOF3
-[$tag] Auto-started by fz-intake-dispatch: the triage bot gave a verdict on a THIRD-PARTY finding (library $tpmod) and nobody had acted on it. Turn it into a disclosure package Andrei can send in one step: verified facts, a minimal reproducer, the steps, and the text of the notification to upstream. NOTHING goes to upstream from this session: no issue, PR, email, advisory or comment on their repository. Andrei sends it himself.
+[$tag] Auto-started by fz-intake-dispatch: the triage bot gave a verdict on a THIRD-PARTY finding (library $tpmod) and nobody had acted on it. $mitnote Turn it into a disclosure package Andrei can send in one step: verified facts, a minimal reproducer, the steps, and the text of the notification to upstream. NOTHING goes to upstream from this session: no issue, PR, email, advisory or comment on their repository. Andrei sends it himself.
 
 Recommended model: Sonnet — the verdict is researched; the work is verifying it, reading the library source for the root cause, writing a small reproducer and the report text, and a registry record.
 

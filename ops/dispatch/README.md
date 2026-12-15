@@ -6,7 +6,7 @@ modules (keyorix, dashdiag). Consumer of `ops/triage/triage-intake.sh`; before i
 - Runs on the Mac (launchd `com.keyorix.fz-intake-dispatch`, every 15 min), not on fz-orch: it starts sessions in the harness.
 - Verdicts dispatched: live-bug, duplicate, false-positive-oracle, needs-human (the session settles the open question itself and
   stops with NEEDS DECISION only for a security or design judgement). Everything else is logged and left alone.
-- Third-party libraries (module outside keyorixhq, verdict live-bug or needs-human): a disclosure-package session `FZT-<n>`, not a fix.
+- Third-party libraries (module outside keyorixhq, verdict live-bug or needs-human): a disclosure-package session `FZT-<n>`, not a fix. Also when the target is in our repo but a live-bug or needs-human verdict says "third-party module, github.com/x/y": the brief then also asks for a separate mitigation PR in our repo.
   It verifies, finds the root cause in the library source, writes a minimal reproducer, `REPORT-TO-UPSTREAM.md` and `STEPS.md` in the
   crasher directory, and opens a registry PR. It never contacts upstream. Andrei sends the report himself, then runs
   `python3 registry/fz.py reported KFZ-... --channel ... --url ...`: that sets `dates.reported`, starts the 90-day clock (for a

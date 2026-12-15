@@ -37,4 +37,12 @@ rm -rf $T/h/watchdog/fz-intake-dispatch.state
 out=$(FAKE_BODY='no module named here' run "1" "live-bug: x"); echo "$out" | grep -q "cannot tell which module"; ok $? "unknown module is left to a human"
 rm -rf $T/h/watchdog/fz-intake-dispatch.state
 out=$(FAKE_BODY='see github.com/keyorixhq/fuzz-corpus' run "1" "live-bug: x"); echo "$out" | grep -q "cannot tell which module"; ok $? "our own org is never third-party"
+# the fuzz target is in our repo but the verdict says the defect is in a library: FZT with a mitigation note; own-module defects stay FZI
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(run "1" "live-bug (third-party module, github.com/spf13/viper v1.21.0, viper.go:558)"); echo "$out" | grep -q "DRY would start FZT-1"; ok $? "first-party target with a third-party-module verdict is FZT"
+grep -q "separate mitigation PR in keyorixhq/keyorix" $T/brief; ok $? "that brief asks for our own mitigation PR"
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(run "1" "live-bug (third-party module, github.com/keyorixhq/other)"); echo "$out" | grep -q "DRY would start FZI-1"; ok $? "a verdict naming our own org stays FZI"
+rm -rf $T/h/watchdog/fz-intake-dispatch.state
+out=$(run "1" "false-positive-oracle (third-party module, github.com/spf13/viper)"); echo "$out" | grep -q "DRY would start FZI-1"; ok $? "only live-bug and needs-human switch to FZT"
 [ $fail = 0 ] && echo "dispatch tests OK" || exit 1
