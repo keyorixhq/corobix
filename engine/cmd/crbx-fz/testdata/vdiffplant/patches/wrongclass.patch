@@ -1,0 +1,11 @@
+--- a/vd.go	2026-12-16 10:33:38.117246687 +0100
++++ b/vd.go	2026-12-16 10:33:38.117787299 +0100
+@@ -14,7 +14,7 @@
+ 	case 'H':
+ 		return true, nil
+ 	case 'W':
+-		return true, nil
++		return false, nil
+ 	case 'U':
+ 		return true, nil
+ 	}

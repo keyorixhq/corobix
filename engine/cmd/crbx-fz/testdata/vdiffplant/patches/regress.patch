@@ -1,0 +1,10 @@
+--- a/vd.go	2026-12-16 10:33:38.106142572 +0100
++++ b/vd.go	2026-12-16 10:33:38.106787307 +0100
+@@ -10,6 +10,7 @@
+ 		var a []int
+ 		_ = a[len(b)] // pinned panics here
+ 	case 'G':
++		panic("regressed")
+ 		return true, nil
+ 	case 'H':
+ 		return true, nil

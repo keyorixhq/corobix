@@ -20,6 +20,10 @@
 //	    replay kept inputs on the pinned tree and on another version of the module
 //	    and report the inputs on which the two behave differently (leads, not
 //	    findings); offline unless --latest; exit 1 when an input differs
+//	crbx-fz vdiff plant --target ID --input FILE|DIR --against DIR --entries FILE [--allow FILE] [--json] --isolated [DIR]
+//	    recall of vdiff on planted differences: patch a copy of the other tree per
+//	    entry, replay, report detected / missed / wrong-class / missed-by-design
+//	    and a recall with its entry count; exit 1 on a miss not on the allowlist
 //	crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
 //	    one row per kept crashing input (sha256, length, class, oracle, target,
 //	    found_at, defect_id), never the bytes; exit 1 if the guard refuses
@@ -84,6 +88,8 @@ usage:
                     [--asan] builds targets of cgo packages with AddressSanitizer (Linux only)
   crbx-fz confirm --target ID --input FILE|DIR [--class C] [--against DIR] [--newer [--latest]] [--known] [--json] [DIR]
                     measure kept inputs again without fuzzing (same checks as quick)
+  crbx-fz vdiff plant --target ID --input FILE|DIR --against DIR --entries FILE [--allow FILE] [--json] --isolated [DIR]
+                    recall of vdiff on planted differences (see docs/runbooks/vdiff-recall-run.md)
   crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest [--proxy URL]] | --against DIR) [--json] [DIR]
                     replay kept inputs on the pinned tree and on another version of the module (--newer: newest in
                     the local module cache, no network; --latest: ask the module proxy, USES THE NETWORK) and list

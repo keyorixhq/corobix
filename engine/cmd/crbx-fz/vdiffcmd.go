@@ -150,6 +150,9 @@ func writableTree(root string, stderr io.Writer) (tree string, clean func(), err
 // version of the module and reports the inputs on which the two behave
 // differently. Offline unless --latest is given.
 func cmdVdiff(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "plant" {
+		return cmdVdiffPlant(args[1:], stdout, stderr)
+	}
 	fs := flag.NewFlagSet("vdiff", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	id := fs.String("target", "", "id of the target (as shown by discover), required")

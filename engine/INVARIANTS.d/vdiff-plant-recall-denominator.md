@@ -1,0 +1,6 @@
+# vdiff plant never prints a recall without its denominator and never credits an unproved detection
+
+`crbx-fz vdiff plant` patches only a copy of the `--against` tree (never the tree itself, never the pinned tree) and needs `--isolated`. A recall is printed only as `recall D/N` with N the counted entries (detected, missed, wrong-class); `missed-by-design` entries and harness errors are counted apart and are not in N. An entry is credited `detected` only when the unpatched control does not already list the same input and vdiff lists the entry's input with the expected class. An allowlist row needs a reason, and one that names no entry is exit 2. Input bytes never appear in output; inputs are named by digest. A difference is a lead for a person to read, not a finding.
+
+Guarded by `cmd/crbx-fz.TestVdiffPlantRecall` (watched red by making `Classify` return no class for fixed-in-latest: the entry turned `missed` and the run failed), `TestVdiffPlantAllowlist`, `TestVdiffPlantByDesign`, `TestVdiffPlantBrokenEntries`, `vdiff.TestJudgePlant`, `TestRecallLineAlwaysHasDenominator`.
+Limits: plants are invented; the number says nothing about real upstream changes. The patch and the harness are run by `go test`: isolated zones only.

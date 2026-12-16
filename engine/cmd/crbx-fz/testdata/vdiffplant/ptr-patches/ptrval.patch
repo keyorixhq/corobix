@@ -1,0 +1,9 @@
+--- a/vd.go	2026-12-16 10:33:46.627166807 +0100
++++ b/vd.go	2026-12-16 10:33:46.627781229 +0100
+@@ -4,5 +4,5 @@
+ 
+ // Parse returns a pointer: vdiff compares the result word only.
+ func Parse(b []byte) (*Node, error) {
+-	return &Node{Val: "old"}, nil
++	return &Node{Val: "new"}, nil
+ }

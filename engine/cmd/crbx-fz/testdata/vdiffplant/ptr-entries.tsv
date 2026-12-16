@@ -1,0 +1,1 @@
+ptrval	ptr-patches/ptrval.patch	missed-by-design	12297393dacd	the result is a pointer: compared on the result word alone

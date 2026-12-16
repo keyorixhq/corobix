@@ -451,21 +451,31 @@ func (r *runner) applyPatch(wd, name, id string) bool {
 
 // applyPatchFile applies one patch file to the working copy with patch -p1.
 func (r *runner) applyPatchFile(wd, name, path string) bool {
-	in, err := os.Open(path)
-	if err != nil {
-		_ = os.WriteFile(r.log(name+".patch"), []byte(err.Error()+"\n"), 0o600)
-		return false
-	}
-	defer in.Close()
 	log, err := os.OpenFile(r.log(name+".patch"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return false
 	}
 	defer log.Close()
+	if err := ApplyPatch(wd, path, log); err != nil {
+		_, _ = log.WriteString(err.Error() + "\n")
+		return false
+	}
+	return true
+}
+
+// ApplyPatch applies one patch file to the tree at wd with patch -p1. It is the
+// one place the patch command is run for planted defects (plant and vdiff plant).
+// Output of patch goes to log (may be nil).
+func ApplyPatch(wd, path string, log io.Writer) error {
+	in, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
 	// --forward: an already applied patch fails instead of asking a question.
 	cmd := exec.Command("patch", "-p1", "--silent", "--forward")
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = wd, in, log, log
-	return cmd.Run() == nil
+	return cmd.Run()
 }
 
 // goRun runs the go tool in wd with all output going to the log file, and

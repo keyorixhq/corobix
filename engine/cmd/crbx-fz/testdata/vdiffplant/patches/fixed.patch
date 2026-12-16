@@ -1,0 +1,11 @@
+--- a/vd.go	2026-12-16 10:33:38.100609160 +0100
++++ b/vd.go	2026-12-16 10:33:38.100787311 +0100
+@@ -8,7 +8,7 @@
+ 	switch b[0] {
+ 	case 'F':
+ 		var a []int
+-		_ = a[len(b)] // pinned panics here
++		_ = a; return false, nil // the other version no longer panics
+ 	case 'G':
+ 		return true, nil
+ 	case 'H':

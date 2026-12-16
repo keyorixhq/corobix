@@ -1,0 +1,6 @@
+# id	patch	expect	input digest	note
+fixed	patches/fixed.patch	fixed-in-latest	8d04ca1f506d
+regress	patches/regress.patch	regression-in-latest	debe4c6f348b
+change	patches/change.patch	behaviour-change	87dc493abed0
+wrongclass	patches/wrongclass.patch	regression-in-latest	2c92741bbec3
+unreached	patches/unreached.patch	behaviour-change	195a1072addf
