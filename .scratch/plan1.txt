@@ -1,0 +1,1 @@
+ok  	github.com/keyorixhq/corobix/engine/vdiffplan	0.005s

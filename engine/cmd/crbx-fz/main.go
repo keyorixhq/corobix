@@ -60,6 +60,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/oracle"
 	"github.com/keyorixhq/corobix/engine/selftest"
 	"github.com/keyorixhq/corobix/engine/target"
+	"github.com/keyorixhq/corobix/engine/vdiffplan"
 )
 
 const version = "0.1.0-dev"
@@ -87,6 +88,12 @@ usage:
                     replay kept inputs on the pinned tree and on another version of the module (--newer: newest in
                     the local module cache, no network; --latest: ask the module proxy, USES THE NETWORK) and list
                     the inputs on which the two behave differently; leads for a person, not findings; exit 1 if any
+                    --focus: also list the functions that differ, which of them the inputs reach, and the differences
+                    on inputs that reach changed functions first (additive; same differences, same exit code)
+  crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --live) [--module DIR] [--budget FILE] [--libs FILE] [--inputs DIR] [--json]
+                    list the targets whose library is pinned behind a newer version (target, library, pinned, newer,
+                    kept inputs yes/no/unknown) as TSV or JSON; reads files only, --live asks go list -m -u all
+                    (USES THE NETWORK); selects replays worth a look, nothing is replayed
   crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
                     one row per kept crashing input under PATH (sha256, length, class, oracle, target, found_at,
                     defect_id), never the bytes; nothing is run; exit 1 if the guard refuses the output
@@ -160,6 +167,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdConfirm(args[1:], stdout, stderr)
 	case "vdiff":
 		return cmdVdiff(args[1:], stdout, stderr)
+	case "vdiff-plan":
+		return vdiffplan.Main(args[1:], stdout, stderr)
 	case "export-features":
 		return cmdExportFeatures(args[1:], stdout, stderr)
 	case "targets":

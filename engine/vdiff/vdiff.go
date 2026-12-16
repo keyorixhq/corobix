@@ -70,6 +70,9 @@ type Difference struct {
 	Pinned        string `json:"pinned"` // result word
 	Other         string `json:"other"`
 	OutputDiffers bool   `json:"output_differs,omitempty"` // same word, different normalised results
+	// Reaches lists the changed functions (file and name) the input reaches in the
+	// pinned build. Set only when focus was asked for (ApplyFocus).
+	Reaches []string `json:"reaches_changed,omitempty"`
 }
 
 // Report is the comparison of two builds on the same inputs.
@@ -81,6 +84,9 @@ type Report struct {
 	Normalised bool   `json:"normalised"`
 	WordOnly   int    `json:"word_only_inputs"`
 	Note       string `json:"note,omitempty"`
+	// Focus is set only when focus was asked for (ApplyFocus); without it the
+	// report and its JSON are what they were.
+	Focus *Focus `json:"focus,omitempty"`
 }
 
 func bad(w string) bool { return w == WordPanic || w == WordTimeout }
@@ -353,7 +359,16 @@ func WriteText(w io.Writer, targetID, pinnedLabel, otherLabel string, r Report) 
 		if d.OutputDiffers {
 			extra = ", results differ"
 		}
+		if r.Focus != nil {
+			extra += fmt.Sprintf(", reaches %d changed function(s)", len(d.Reaches))
+		}
 		fmt.Fprintf(w, "  %-20s %s (sha256 %s): pinned %s, other %s%s\n", d.Class, d.Input, d.InputDigest, d.Pinned, d.Other, extra)
+	}
+	if f := r.Focus; f != nil {
+		fmt.Fprintf(w, "focus: %d changed or removed function(s), %d reached by at least one input; differences on inputs that reach changed functions are listed first\n", f.Changed, f.Reached)
+		if f.Note != "" {
+			fmt.Fprintln(w, f.Note)
+		}
 	}
 	if len(r.Differences) > 0 {
 		fmt.Fprintln(w, Lead)

@@ -1,0 +1,5 @@
+--- FAIL: TestChangedFuncs (0.00s)
+    focus_test.go:22: functions = map[(*T).Method:changed CommentOnly:changed Edited:changed Fresh:added Gone:removed], want map[(*T).Method:changed Edited:changed Fresh:added Gone:removed] (Same and CommentOnly must not be listed)
+FAIL
+FAIL	github.com/keyorixhq/corobix/engine/vdiff	0.408s
+FAIL

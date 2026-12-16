@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 
 	"github.com/keyorixhq/corobix/engine/discover"
+	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/vdiff"
 )
 
@@ -158,12 +159,13 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 	latest := fs.Bool("latest", false, "with --newer: ask the Go module proxy for the latest release and compare with that when the cache is behind; USES THE NETWORK and sends the module path and version only")
 	proxy := fs.String("proxy", defaultProxy, "Go module proxy used by --latest")
 	asJSON := fs.Bool("json", false, "machine-readable output")
+	focus := fs.Bool("focus", false, "list the functions that differ between the two trees, report which of them the inputs reach in the pinned build, and list the differences on inputs that reach changed functions first (additive: the set of differences and the exit code do not change)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	usage := func(msg string) int {
 		fmt.Fprintln(stderr, "crbx-fz vdiff:", msg)
-		fmt.Fprintln(stderr, "usage: crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest [--proxy URL]] | --against DIR) [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest [--proxy URL]] | --against DIR) [--focus] [--json] [DIR]")
 		return 2
 	}
 	switch {
@@ -249,6 +251,22 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 	}
 	out.Compared = true
 	out.Report = vdiff.Compare(pd, od, digests)
+	if *focus {
+		// Focus only adds fields and reorders the differences. When it cannot be
+		// measured the plain report stands and stderr says why.
+		funcs, ferr := vdiff.ChangedFuncs(proot, other.Tree)
+		if ferr != nil {
+			fmt.Fprintln(stderr, "crbx-fz vdiff: focus: changed functions:", ferr)
+		} else {
+			fmt.Fprintf(stderr, "crbx-fz vdiff: focus: measuring which of %d changed function(s) each input reaches (builds the pinned harness with coverage)\n", len(funcs))
+			reach, unmeasured, rerr := vdiff.RunCover(proot, t.HarnessDir, harness.VdiffName(t), res.Module, staged, names, env, funcs)
+			if rerr != nil {
+				fmt.Fprintln(stderr, "crbx-fz vdiff: focus:", rerr)
+			} else {
+				vdiff.ApplyFocus(&out.Report, funcs, reach, unmeasured)
+			}
+		}
+	}
 	return finishVdiff(stdout, stderr, out, *asJSON)
 }
 

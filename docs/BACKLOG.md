@@ -266,7 +266,7 @@ DCO `-s`, no attribution, reproducer bytes private, a real find goes through the
 
 ## 4. Follow-ups from findings and triage
 
-- Carried over from the 2026-12-11 working session (taken from my own session notes, **not re-verified**): fuzz-corpus #362 (KFZ-2026-235), #359, #361, #358, #355; #348 id collision; keyorix #5408; VDIFF-SWEEP-1 brief (not started); AI-triage improvement items that need the owner's decision; reminders: jsonschema #302 on 2026-12-17, jsonparser on 2026-12-23. Check each against GitHub before acting and replace this line with one row per item.
+- Carried over from the 2026-12-11 working session (taken from my own session notes, **not re-verified**): fuzz-corpus #362 (KFZ-2026-235), #359, #361, #358, #355; #348 id collision; keyorix #5408; VDIFF-SWEEP-1 brief (first half written, not yet merged: `crbx-fz vdiff-plan` and `vdiff --focus`, runbook docs/runbooks/vdiff-sweep.md; the sweep itself is not run and needs the owner's yes and GATE=ALLOW); AI-triage improvement items that need the owner's decision; reminders: jsonschema #302 on 2026-12-17, jsonparser on 2026-12-23. Check each against GitHub before acting and replace this line with one row per item.
 - Registry: add records (or append to KFZ-2026-153) for cb1 F2 (colliding `map[any]any` keys) and the js1
   `Validate` stack-overflow finding. A follow-up to the cbor maintainer about F2 only on Andrei's word, same private
   channel, not a public issue.

@@ -1,0 +1,7 @@
+--- FAIL: TestPlanSelectsOnlyTargetsPinnedBehind (0.00s)
+    vdiffplan_test.go:113: rows are not sorted by target id: [example.com-lib-epsilon__FuzzEps example.com-lib-alpha-parse__FuzzParse example.com-lib-alpha-sub-deep__FuzzDeep]
+--- FAIL: TestPlanTSVIsDeterministicAndHasTheColumns (0.00s)
+    vdiffplan_test.go:162: first row = "example.com-lib-epsilon__FuzzEps\texample.com/lib/epsilon\tv1.0.0-rc.1\tv1.0.0\tno\t0", want "example.com-lib-alpha-parse__FuzzParse\texample.com/lib/alpha\tv1.2.0\tv1.3.0\tyes\t2"
+FAIL
+FAIL	github.com/keyorixhq/corobix/engine/vdiffplan	0.005s
+FAIL

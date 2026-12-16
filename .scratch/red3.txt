@@ -1,0 +1,5 @@
+--- FAIL: TestApplyFocusOrdersAndAddsOnly (0.00s)
+    focus_test.go:108: order = [a b c d], want [d c a b] (most changed functions reached first, then by name)
+FAIL
+FAIL	github.com/keyorixhq/corobix/engine/vdiff	0.338s
+FAIL
