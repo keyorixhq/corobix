@@ -1114,8 +1114,17 @@ REVERIFY_CLASS=none REVERIFY_MSG=""
 # _run_re_escape <name> -> <name> with regexp metacharacters escaped, for a -run element.
 _run_re_escape() { printf '%s' "$1" | sed -E 's#[][\\.*^$+?(){}|/]#\\&#g'; }
 
+# _single_replay_passed_once <fn> <go-test -v output file> -> 0 only if the single-input
+# replay really ran one test and it passed: exactly one "--- PASS: <fn>/..." line and no
+# FAIL. `go test -run` that matches nothing (a corpus file name with a space, say) exits 0
+# with no PASS line, so the exit status alone cannot tell "passed" from "ran nothing".
+_single_replay_passed_once() {
+  [ "$(grep -cE "^[[:space:]]*--- PASS: ${1}/" "$2")" -eq 1 ] && ! grep -qE '^[[:space:]]*--- FAIL' "$2"
+}
+
 # classify_cold_replay <fn> <pkg> <name> -> sets REVERIFY_CLASS and REVERIFY_MSG. Two cold
 # single-input replays: 2 of 2 fail = deterministic, 1 of 2 = flaky, 0 of 2 = transient.
+# A replay that exits 0 but did not run exactly one passing test counts as a failure.
 # Returns 0 when any replay failed, 1 when both passed.
 classify_cold_replay() {
   local fn="$1" pkg="$2" name="$3" i fails=0 tags re log
@@ -1127,10 +1136,12 @@ classify_cold_replay() {
   for i in 1 2; do
     target_env "$fn"
     log="$LOG_DIR/${fn}.reverify.log"
-    if ! (
+    if ! {
+      (
         [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
-        go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run="^${fn}\$/^${re}\$" -count=1 -timeout="${REVERIFY_TIMEOUT:-2m}"
-      ) >"$log.cold$i" 2>&1; then
+        go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run="^${fn}\$/^${re}\$" -count=1 -v -timeout="${REVERIFY_TIMEOUT:-2m}"
+      ) >"$log.cold$i" 2>&1 && _single_replay_passed_once "$fn" "$log.cold$i"
+    }; then
       fails=$((fails + 1))
       [ -n "$REVERIFY_MSG" ] || REVERIFY_MSG="$(grep -m1 -E '^[[:space:]]+[A-Za-z0-9_./-]+\.go:[0-9]+:' "$log.cold$i" 2>/dev/null | sed -E 's/^[[:space:]]+//' | cut -c1-200)"
     fi
@@ -1170,7 +1181,7 @@ _saved_inputs_replay_clean() {
       cat "$out" >>"$LOG_DIR/${fn}.reverify.log" 2>/dev/null; rm -f "$out"; return 1
     fi
     cat "$out" >>"$LOG_DIR/${fn}.reverify.log" 2>/dev/null
-    if [ "$(grep -cE "^[[:space:]]*--- PASS: ${fn}/" "$out")" -ne 1 ] || grep -qE '^[[:space:]]*--- FAIL' "$out"; then
+    if ! _single_replay_passed_once "$fn" "$out"; then
       rm -f "$out"; return 1
     fi
     n=$((n+1))

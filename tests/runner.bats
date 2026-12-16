@@ -348,6 +348,8 @@ echo "$*" >> "$FAKE_GO_CALLS"
 n=$(wc -l < "$FAKE_GO_CALLS" | tr -d ' ')
 rc=$(sed -n "${n}p" "$FAKE_GO_PLAN")
 if [ "$rc" = 1 ]; then printf '    budget.go:42: RESGUARD alloc_bytes 1500000 > 1400000\n--- FAIL: FuzzX/abc123\n'; fi
+if [ "$rc" = 0 ]; then printf '=== RUN   FuzzX/abc123\n    --- PASS: FuzzX/abc123 (0.00s)\n'; fi
+if [ "$rc" = z ]; then rc=0; echo "testing: warning: no tests to run"; fi
 exit "${rc:-0}"
 EOF
   chmod +x "$BATS_TEST_TMPDIR/bin/go"
@@ -396,6 +398,47 @@ EOF
   [ "$REVERIFY_CLASS" = none ]
   [ "$(wc -l <"$FAKE_GO_CALLS")" -eq 1 ]
   ! grep -q -- '-count=1' "$FAKE_GO_CALLS"
+}
+
+@test "cold replay: a replay that matched zero tests (exit 0, no PASS line) is NOT a pass" {
+  _fake_go 'z\nz\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -eq 0 ]
+  [ "$REVERIFY_CLASS" = deterministic ]
+  [ "$(wc -l <"$FAKE_GO_CALLS")" -eq 2 ]
+  _fake_go 'z\n0\n0\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$REVERIFY_CLASS" = flaky ]
+}
+
+@test "cold replay: exactly one PASS line is still a pass, and the cold replays run with -v" {
+  _fake_go '0\n0\n0\n'
+  rc=0; reproducer_reverifies FuzzX ./pkg || rc=$?
+  [ "$rc" -ne 0 ]
+  [ "$REVERIFY_CLASS" = transient ]
+  [ "$(grep -c -- '-count=1 -v' "$FAKE_GO_CALLS")" -eq 2 ]
+}
+
+@test "cold replay: a real failure is unchanged (class, message, exit)" {
+  _fake_go '1\n0\n0\n'
+  rc=0; classify_cold_replay FuzzX ./pkg abc123 || rc=$?
+  [ "$rc" -eq 0 ]
+  [ "$REVERIFY_CLASS" = flaky ]
+  [ "$REVERIFY_MSG" = "budget.go:42: RESGUARD alloc_bytes 1500000 > 1400000" ]
+}
+
+@test "cold replay: tags and ENV_<fn> are applied to the cold replays as before" {
+  _fake_go '0\n0\n'
+  cat >"$BATS_TEST_TMPDIR/bin/go" <<'EOF'
+#!/bin/sh
+echo "$* | KX_T=${KX_T:-}" >> "$FAKE_GO_CALLS"
+printf '    --- PASS: FuzzX/abc123 (0.00s)\n'
+EOF
+  target_tags() { echo "faultops"; }
+  target_env() { TARGET_ENV=(KX_T=on); }
+  classify_cold_replay FuzzX ./pkg abc123 || true
+  [ "$(grep -c -- '-tags' "$FAKE_GO_CALLS")" -eq 2 ]
+  [ "$(grep -c -- 'KX_T=on' "$FAKE_GO_CALLS")" -eq 2 ]
 }
 
 # --- whole-function replay timeout vs saved inputs replayed alone (CRBX-REVERIFY-2) ----
