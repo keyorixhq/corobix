@@ -8,6 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/keyorixhq/corobix/engine/finding"
+	runpkg "github.com/keyorixhq/corobix/engine/run"
+	"github.com/keyorixhq/corobix/engine/target"
+	"github.com/keyorixhq/corobix/engine/triage"
 )
 
 // snapshot is every file under dirs: path, mode, size and content.
@@ -146,5 +152,93 @@ func TestSastRunIsOptIn(t *testing.T) {
 	}
 	if code != 2 { // the fake scanner's "{}" is not SARIF: refused, not guessed
 		t.Fatalf("exit %d", code)
+	}
+}
+
+func runImport(args ...string) (int, string, string) {
+	var o, e bytes.Buffer
+	code := run(append([]string{"sast-import"}, args...), &o, &e)
+	return code, o.String(), e.String()
+}
+
+func TestSastImportPrintsCandidatesAndWritesNothing(t *testing.T) {
+	work, mod, _, sarif := sastFixture(t)
+	os.WriteFile(filepath.Join(mod, "lib", "tiny.go"), []byte("package lib\n\nfunc F() {\n}\n"), 0o644)
+	// the same result twice, and a fuzz finding at the same place
+	two := `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gosec"}},"results":[` + strings.Repeat(
+		`{"ruleId":"G104","level":"warning","message":{"text":"SECRET-MESSAGE"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/tiny.go"},"region":{"startLine":3}}}]},`, 1) +
+		`{"ruleId":"G104","level":"warning","message":{"text":"SECRET-MESSAGE"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/tiny.go"},"region":{"startLine":3}}}]}]}]}`
+	os.WriteFile(sarif, []byte(two), 0o644)
+	fdir := filepath.Join(work, "findings")
+	os.MkdirAll(fdir, 0o755)
+	before := snapshot(t, work)
+	code, out, errs := runImport("--module", mod, sarif)
+	if code != 0 {
+		t.Fatalf("%d %s", code, errs)
+	}
+	for _, w := range []string{"1 candidates (1 repeated results dropped, 0 at", "sast:gosec:G104 warning lib/tiny.go:3-3 func=F"} {
+		if !strings.Contains(out, w) {
+			t.Errorf("missing %q in %q", w, out)
+		}
+	}
+	if strings.Contains(out, "SECRET-MESSAGE") || strings.Contains(out, mod) {
+		t.Errorf("message or path leaked: %q", out)
+	}
+	if code, out, _ := runImport("--json", "--module", mod, sarif); code != 0 || !json.Valid([]byte(out)) || strings.Contains(out, "SECRET-MESSAGE") {
+		t.Errorf("json: %d %q", code, out)
+	}
+	if snapshot(t, work) != before {
+		t.Error("sast-import wrote something")
+	}
+}
+
+func TestSastImportRefusals(t *testing.T) {
+	work, mod, _, sarif := sastFixture(t)
+	if c, _, _ := runImport(); c != 2 {
+		t.Errorf("no file: %d", c)
+	}
+	if c, _, _ := runImport("--json", "--tsv", sarif); c != 2 {
+		t.Errorf("json+tsv: %d", c)
+	}
+	bad := filepath.Join(work, "bad.sarif")
+	os.WriteFile(bad, []byte(`{"version":"1.0"}`), 0o644)
+	if c, _, e := runImport("--module", mod, bad); c != 2 || !strings.Contains(e, "2.1.0") {
+		t.Errorf("bad: %d %q", c, e)
+	}
+	// a broken finding record is an error, not a silent skip
+	fdir := filepath.Join(work, "findings")
+	os.MkdirAll(fdir, 0o755)
+	os.WriteFile(filepath.Join(fdir, "x.json"), []byte(`{}`), 0o644)
+	if c, _, _ := runImport("--module", mod, "--findings", fdir, sarif); c != 2 {
+		t.Errorf("broken record: %d", c)
+	}
+}
+
+// A candidate at the place of a stored fuzz finding is flagged, not dropped.
+func TestSastImportFlagsFuzzDuplicate(t *testing.T) {
+	work, mod, _, sarif := sastFixture(t)
+	os.WriteFile(filepath.Join(mod, "lib", "tiny.go"), []byte("package lib\n\nfunc F() {\n}\n\nfunc G() {\n}\n"), 0o644)
+	os.WriteFile(sarif, []byte(`{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gosec"}},"results":[
+{"ruleId":"G1","level":"warning","message":{"text":"m"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/tiny.go"},"region":{"startLine":3}}}]},
+{"ruleId":"G2","level":"warning","message":{"text":"m"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"lib/tiny.go"},"region":{"startLine":6}}}]}]}]}`), 0o644)
+	rec := finding.New(runpkg.Finding{
+		Target: target.Target{ID: "lib.F", PkgName: "lib", Name: "F", File: filepath.Join(mod, "lib/tiny.go"), Line: 3},
+		Class:  triage.ClassPanicOther, Signature: "sig-x",
+		Rating: triage.Rating{Label: "DEFECT", Rule: "r", Confidence: "high"},
+		Own:    []triage.Frame{{File: filepath.Join(mod, "lib/tiny.go"), Line: 4}},
+	}, finding.Options{Module: "example.com/m", Version: "v0", Root: mod, Now: time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)})
+	fdir := filepath.Join(work, "findings")
+	os.MkdirAll(fdir, 0o755)
+	if err := finding.WriteFile(filepath.Join(fdir, "a.json"), rec); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errs := runImport("--module", mod, "--findings", fdir, sarif)
+	if code != 0 {
+		t.Fatalf("%d %s", code, errs)
+	}
+	if !strings.Contains(out, "2 candidates (0 repeated results dropped, 1 at") ||
+		!strings.Contains(out, "sast:gosec:G1 warning lib/tiny.go:3-3 func=F duplicate_of_fuzz") ||
+		strings.Contains(out, "func=G duplicate_of_fuzz") {
+		t.Errorf("%s", out)
 	}
 }

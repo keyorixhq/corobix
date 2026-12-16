@@ -19,3 +19,13 @@ against a mutated implementation.
 Limits: the scanner itself (a real gosec or Semgrep) is third-party code and is not sandboxed by `Run`; run it
 in an isolated zone. The message text is the tool's own and may quote code the tool chose to put in it.
 Seen/not-seen is line overlap, not proof that the finding is about the planted defect.
+
+## Addendum 2026-12-16: `sast-import`, marks, function names, export
+
+`crbx-fz sast-import` is read only (`TestSastImportPrintsCandidatesAndWritesNothing` snapshots the tree) and
+prints no message text and no path outside the module. Parsing refuses more than 200000 results
+(`TestHugeDocuments`). Function names are identifiers only, from SARIF `logicalLocations` or from `go/parser`
+on the module's own files, never text (`TestLogicalLocationFunction`, `TestResolveFuncs`). Export rows carry
+no message, source or absolute path (`TestFeaturesCarryNoSourceOrMessage`). Duplicates of fuzz findings are
+flagged, not dropped (`TestDedupeAgainstFuzz`). Each was seen red against a mutated implementation. Not
+verified: real scanner SARIF beyond the invented documents.

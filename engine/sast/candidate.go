@@ -12,6 +12,7 @@ import (
 // the rubric's NEEDS HUMAN, and Source says where it came from.
 type Candidate struct {
 	Source    string         `json:"source"` // always "sast"
+	Mark      string         `json:"mark"`   // sast:<tool>:<rule>, see Mark
 	Tool      string         `json:"tool"`
 	Rule      string         `json:"rule"`
 	Level     string         `json:"level"`
@@ -29,7 +30,7 @@ func Candidates(fs []Finding, root string) []Candidate {
 	for _, f := range fs {
 		fr := []triage.Frame{{Func: f.Tool + ":" + f.Rule, File: f.File, Line: f.Start}}
 		out = append(out, Candidate{
-			Source: "sast", Tool: f.Tool, Rule: f.Rule, Level: f.Level,
+			Source: "sast", Mark: Mark(f.Tool, f.Rule), Tool: f.Tool, Rule: f.Rule, Level: f.Level,
 			Class:     triage.ClassUnknown,
 			Signature: triage.Signature(triage.ClassUnknown, f.File, fr) + "@" + f.File,
 			Message:   triage.Scrub(f.Message, root),

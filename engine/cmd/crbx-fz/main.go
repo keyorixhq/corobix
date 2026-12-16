@@ -123,6 +123,7 @@ usage:
                     (no secrets, no network); logs may contain crash inputs
   crbx-fz sast ingest --sarif FILE --module DIR [--candidates FILE] [--json] [--run --tool gosec|semgrep]
   crbx-fz sast compare --sarif FILE --defects DIR [--module DIR] [--window N] [--json]
+  crbx-fz sast-import [--module DIR] [--findings DIR] [--json|--tsv] FILE.sarif
                     SAST findings (SARIF from gosec, Semgrep, CodeQL) as triage candidates, and which planted
                     defects they see (SEEN / NOT-SEEN, "seen N of M"); the files are only read; a scanner runs
                     only with --run (never by default)
@@ -173,6 +174,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdRecord(args[1:], stdout, stderr)
 	case "sast":
 		return cmdSast(args[1:], stdout, stderr)
+	case "sast-import":
+		return cmdSastImport(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "crbx-fz", version)
 		return 0

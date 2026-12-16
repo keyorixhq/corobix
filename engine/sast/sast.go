@@ -25,6 +25,7 @@ import (
 const (
 	maxSarifBytes = 64 << 20
 	maxMessage    = 400
+	maxResults    = 200000 // results over all runs; a larger file is refused, not truncated
 )
 
 // Finding is one SARIF result.
@@ -36,6 +37,9 @@ type Finding struct {
 	Start   int    `json:"start_line"`
 	End     int    `json:"end_line"`
 	Message string `json:"message"`
+	// Func is the enclosing function when the tool names one (SARIF
+	// logicalLocations); ResolveFuncs fills it for the rest. Name only.
+	Func string `json:"func,omitempty"`
 }
 
 // flexInt reads a line number written as a number or, as some gosec versions
@@ -82,6 +86,10 @@ type rawLog struct {
 			Level     string `json:"level"`
 			Message   text   `json:"message"`
 			Locations []struct {
+				Logical []struct {
+					Name string `json:"name"`
+					Kind string `json:"kind"`
+				} `json:"logicalLocations"`
 				Physical struct {
 					Artifact struct {
 						URI string `json:"uri"`
@@ -133,6 +141,13 @@ func Parse(r io.Reader, root string) ([]Finding, error) {
 		return nil, fmt.Errorf("no runs")
 	}
 	roots := rootForms(root)
+	total := 0
+	for _, run := range l.Runs {
+		total += len(run.Results)
+	}
+	if total > maxResults {
+		return nil, fmt.Errorf("%d results, more than the %d that are read", total, maxResults)
+	}
 	var out []Finding
 	for ri, run := range l.Runs {
 		tool := run.Tool.Driver.Name
@@ -181,7 +196,14 @@ func Parse(r io.Reader, root string) ([]Finding, error) {
 			if start < 1 || end < start {
 				return nil, fmt.Errorf("%s, file %s: bad line range %d-%d", who, file, start, end)
 			}
-			out = append(out, Finding{Tool: tool, Rule: id, Level: level, File: file, Start: start, End: end, Message: oneLine(r.Message.Text)})
+			fn := ""
+			for _, lg := range r.Locations[0].Logical {
+				if lg.Kind == "function" || lg.Kind == "method" {
+					fn = shortName(lg.Name)
+					break
+				}
+			}
+			out = append(out, Finding{Tool: tool, Rule: id, Level: level, File: file, Start: start, End: end, Message: oneLine(r.Message.Text), Func: fn})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -271,4 +293,21 @@ func clip(s string, n int) string {
 
 func oneLine(s string) string {
 	return clip(strings.Join(strings.Fields(s), " "), maxMessage)
+}
+
+// shortName keeps a plain Go identifier of at most 80 bytes (the last dotted
+// part, without a receiver); anything else is dropped rather than kept.
+func shortName(n string) string {
+	if i := strings.LastIndexByte(n, '.'); i >= 0 {
+		n = n[i+1:]
+	}
+	if n == "" || len(n) > 80 {
+		return ""
+	}
+	for i, r := range n {
+		if !(r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || i > 0 && r >= '0' && r <= '9') {
+			return ""
+		}
+	}
+	return n
 }
