@@ -8,7 +8,7 @@ go 1.27
 require (
 	fuzzcorpus/fuzzguard v0.0.0
 	github.com/xdg-go/stringprep v1.0.5
-	go.mongodb.org/mongo-driver/v2 v2.10.1
+	go.mongodb.org/mongo-driver/v2 v2.11.0
 )
 
 require (
