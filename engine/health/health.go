@@ -33,6 +33,10 @@ type Outcome struct {
 	Verdict string `json:"verdict"`
 	Class   string `json:"class,omitempty"` // how the harness reported it, when killed
 	Reach   string `json:"reach,omitempty"` // survivors only: reached, not-reached or unknown
+	// Survivor is the class of a survivor (see class.go): equivalent, reachable-unobserved,
+	// not-reached or unclassified. EquivalentBy says which proof made it equivalent.
+	Survivor     string `json:"survivor_class,omitempty"`
+	EquivalentBy string `json:"equivalent_by,omitempty"`
 	Metrics
 }
 
@@ -54,6 +58,11 @@ type Report struct {
 	SurvivedReached      int `json:"survived_reached"`
 	SurvivedNotReached   int `json:"survived_not_reached"`
 	SurvivedReachUnknown int `json:"survived_reach_unknown"`
+	// The survivors by class; they sum to Survived.
+	SurvivedEquivalent          int `json:"survived_equivalent"`
+	SurvivedReachableUnobserved int `json:"survived_reachable_unobserved"`
+	SurvivedClassNotReached     int `json:"survived_class_not_reached"`
+	SurvivedUnclassified        int `json:"survived_unclassified"`
 	// ReachError says why coverage could not be measured at all.
 	ReachError string `json:"reach_error,omitempty"`
 	// Totals sums up the run; nil when no changed copy was run.
@@ -316,6 +325,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
 	labelReach(&rep, cov, file)
+	labelClasses(&rep, file)
 	if len(rep.Results) > 0 {
 		rep.Totals = totalsOf(rep.Results, time.Since(start))
 	}

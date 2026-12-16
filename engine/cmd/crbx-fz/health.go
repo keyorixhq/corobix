@@ -154,7 +154,14 @@ func printHealth(w io.Writer, r health.Report) {
 	for _, o := range r.Results {
 		switch o.Verdict {
 		case health.Survived:
-			fmt.Fprintf(w, "  SURVIVED     %s [%s]\n", o.Name(), o.Reach)
+			fmt.Fprintf(w, "  SURVIVED     %s [%s]", o.Name(), o.Reach)
+			if o.Survivor != "" {
+				fmt.Fprintf(w, " {%s}", o.Survivor)
+				if o.EquivalentBy != "" {
+					fmt.Fprintf(w, " (%s)", o.EquivalentBy)
+				}
+			}
+			fmt.Fprintln(w)
 		case health.Inconclusive:
 			fmt.Fprintf(w, "  INCONCLUSIVE %s\n", o.Name())
 		}
@@ -171,6 +178,10 @@ func printHealth(w io.Writer, r health.Report) {
 			why = "no coverage block holds the changed place"
 		}
 		fmt.Fprintf(w, "survivors unknown: %d (%s)\n", r.SurvivedReachUnknown, why)
+	}
+	if r.Survived > 0 && r.SurvivedEquivalent+r.SurvivedReachableUnobserved+r.SurvivedClassNotReached+r.SurvivedUnclassified > 0 {
+		fmt.Fprintf(w, "survivor classes: equivalent %d, reachable-unobserved %d, not-reached %d, unclassified %d\n",
+			r.SurvivedEquivalent, r.SurvivedReachableUnobserved, r.SurvivedClassNotReached, r.SurvivedUnclassified)
 	}
 	fmt.Fprintln(w, r.Note)
 }
