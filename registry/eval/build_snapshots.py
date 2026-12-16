@@ -288,7 +288,7 @@ def classify_run(rc, output, timed_out):
     if timed_out:
         return "timeout"
     if re.search(r"\[build failed\]|\[setup failed\]|cannot find (package|module)|no Go files|"
-                 r"go: (downloading|updates to go\.mod|errors parsing)|undefined: |missing go\.sum|"
+                 r"go: (updates to go\.mod|errors parsing)|undefined: |missing go\.sum|"
                  r"no required module", output):
         return "build-fail"
     if rc == 0 or re.search(r"no tests to run", output):
@@ -382,6 +382,8 @@ def replay_one(rec, args, functions, issues, repos):
         rc, out, timed_out = run_go_test(wt, pkg, meta["function"], hashname, gocache, args.timeout)
         status = classify_run(rc, out, timed_out)
         meta["status"] = status
+        if status in ("build-fail", "timeout"):
+            meta["detail"] += "; tail: " + scrub_log(out)[-300:].replace("\n", " | ")
         meta["log_scrubbed"] = scrub_log(out) if status == "ok" else ""
         if status == "ok" and not meta["log_scrubbed"].strip():
             meta["log_scrubbed"] = ""
