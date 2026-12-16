@@ -97,6 +97,10 @@ usage:
                     count and list keyorix oracle-health entries (entries.d: ID.conf and patches) by kind, needs,
                     heavy and known-blind; the files are only read, nothing in them is run; exit 2 with every
                     broken entry, and then nothing is listed
+  crbx-fz parity --bash-results DIR --entries FILE [--allow FILE]
+                    compare the bash oracle-health result (DIR/results.tsv) with the engine's plant results for the
+                    same entries in the unified vocabulary; table of the differences; reads two files, runs nothing;
+                    exit 1 on any difference not in the allowlist (id<TAB>reason), 2 on a bad input
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE
@@ -162,6 +166,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdTargets(args[1:], stdout, stderr)
 	case "entries":
 		return cmdEntries(args[1:], stdout, stderr)
+	case "parity":
+		return cmdParity(args[1:], stdout, stderr)
 	case "finding":
 		return cmdFinding(args[1:], stdout, stderr)
 	case "check":
