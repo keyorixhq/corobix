@@ -7,14 +7,13 @@ import (
 	"strings"
 )
 
-// KNOWN-FINDING SKIP: jsonschema-go-1 (google/jsonschema-go v0.4.3, still
-// present on default branch 794ce5e4). Validation recurses without bound on
-// a schema whose $ref chain returns to the same subschema without moving to
-// a child instance location, and the Go runtime aborts the process. That is
-// a known, separately recorded finding; this pre-check exists only so the
-// google targets stop rediscovering it and keep exploring everything else.
-// Remove it when a fixed jsonschema-go is pinned: TestKnownFinding
-// JSONSchemaGo1Canary turns red at that point and says so.
+// KNOWN-DIFFERENCE SKIP (FuzzJSONSchemaDifferential only): a schema whose
+// $ref chain returns to the same subschema without moving to a child instance
+// location. google/jsonschema-go v0.4.3 recursed on it until the Go runtime
+// aborted the process (jsonschema-go-1, KFZ-2026-021); v0.4.4 (#94) returns an
+// error instead, while santhosh/jsonschema v6 reports such a schema valid. The
+// two libraries now disagree by design on these loops, so the differential
+// target skips them. The google-only targets run them (no crash any more).
 //
 // Narrowness: nonConsumingRefLoop reports loop=true ONLY for a cycle made
 // entirely of same-instance edges ($ref, allOf/anyOf/oneOf members, not,

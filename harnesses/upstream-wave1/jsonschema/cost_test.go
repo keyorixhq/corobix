@@ -95,9 +95,6 @@ func FuzzJSONSchemaNoNetwork(f *testing.F) {
 		if len(schema) == 0 || len(schema) > costCap {
 			return
 		}
-		if !waiversOff() && !googleAllowed(schema) { // known finding jsonschema-go-1 (KFZ-2026-021): the stack overflow kills the worker
-			return
-		}
 		rec := cost.NewNetRecorder()
 		old := http.DefaultTransport
 		http.DefaultTransport = rec

@@ -2,11 +2,12 @@ package jsonschemawave1
 
 import "os"
 
-// Skip accounting for the jsonschema-go-1 pre-check, off by default. With
+// Skip accounting for the non-consuming $ref loop pre-check (differential
+// target only), off by default. With
 // WAVE1_REACH=<file>, each execution of a google/jsonschema-go target appends
 // one byte, so every run can report how much input the filter swallowed:
 //
-//	L  skipped: non-consuming $ref loop (known finding jsonschema-go-1)
+//	L  skipped: non-consuming $ref loop (known difference: google errors, santhosh accepts)
 //	U  not analysable by the pre-check (anchors, nested $id, dynamic or
 //	   non-local refs): NOT skipped, ran through jsonschema-go
 //	G  analysable, no loop: ran through jsonschema-go
@@ -28,7 +29,8 @@ func reach(stage byte) {
 	}
 }
 
-// googleAllowed applies the jsonschema-go-1 pre-check and records the outcome.
+// googleAllowed applies the non-consuming $ref loop pre-check and records the
+// outcome. Only the differential target calls it.
 func googleAllowed(schema []byte) bool {
 	loop, analyzable := nonConsumingRefLoop(schema)
 	switch {

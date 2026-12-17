@@ -21,11 +21,13 @@
 //	                                  both implement with the same 2020-12 meaning,
 //	                                  plus a generated instance; both must agree
 //
-// Known-finding skip: the google targets skip schemas with a non-consuming
-// $ref loop, a known, separately recorded finding (jsonschema-go-1,
-// google/jsonschema-go v0.4.3). See loopcheck_test.go for the narrow
-// pre-check, canary_test.go for the canary that proves the finding is still
-// live, and reach_test.go for per-run skip accounting.
+// Known-difference skip: only FuzzJSONSchemaDifferential skips schemas with a
+// non-consuming $ref loop (google/jsonschema-go v0.4.4 returns an error for
+// them, santhosh/jsonschema v6 reports them valid). The crash those loops
+// caused on v0.4.3 (jsonschema-go-1, KFZ-2026-021) is fixed upstream
+// (google/jsonschema-go#94, v0.4.4), so the google-only targets no longer skip
+// them. See loopcheck_test.go for the narrow pre-check and reach_test.go for
+// per-run skip accounting.
 //
 // Oracles: FuzzGuard (hang; $ref cycles and deep nesting are the point) and
 // bounded allocation on all three; determinism (same verdict twice) on the
@@ -137,9 +139,6 @@ func FuzzGoogleJSONSchemaResolveValidate(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, schema, instance []byte) {
 		if len(schema)+len(instance) > maxInput {
-			return
-		}
-		if !waiversOff() && !googleAllowed(schema) { // known finding jsonschema-go-1, see loopcheck_test.go
 			return
 		}
 		var c1, v1, c2, v2, ok1, ok2 bool

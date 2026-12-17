@@ -8,7 +8,7 @@ go 1.27
 // PINS; ../check-pins.sh enforces them.
 require (
 	fuzzcorpus/fuzzguard v0.0.0
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 )
 

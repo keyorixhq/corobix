@@ -36,8 +36,9 @@ Opt-in: separate `Fuzz...Cost` targets, not part of `run-wave.sh` TARGETS.
   invisible; the fuzzguard wall-clock guard still covers a hang.
 - Schemas containing references ($ref, $id, anchors) are skipped by the
   jsonschema and kin sweeps: wrapping a schema changes what "#" means.
-- The jsonschema targets honour the existing `googleAllowed` pre-check (known
-  finding jsonschema-go-1); without it the stack overflow ends the worker.
+- `FuzzJSONSchemaNoNetwork` no longer skips non-consuming `$ref` loops:
+  jsonschema-go-1 (stack overflow) is fixed in google/jsonschema-go v0.4.4.
+  Only `FuzzJSONSchemaDifferential` still skips them (known difference).
 - The first (warm-up) run is not measured.
 - Findings stay private (`WAVE1_PRIVATE`). No input bytes in the repo or in
   logs; verdicts print oracle name, label, ratios and counts only.

@@ -212,7 +212,7 @@ func FuzzJSONSchemaDifferential(f *testing.F) {
 			return
 		}
 		schema, instance, kws := genCase(data)
-		if !waiversOff() && !googleAllowed(schema) { // known finding jsonschema-go-1, see loopcheck_test.go
+		if !waiversOff() && !googleAllowed(schema) { // known difference: non-consuming $ref loop, google errors and santhosh accepts, see loopcheck_test.go
 			return
 		}
 		var sc, sv, sok, gc, gv, gok bool

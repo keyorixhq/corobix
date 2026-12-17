@@ -4,7 +4,7 @@
 - `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3 (Keyorix pin). **Not in a
   shipped binary:** Keyorix links it only from `internal/cryptoinventory` tests.
   Upstream findings still count.
-- `github.com/google/jsonschema-go` v0.4.3 (DashDiag pin), reached from `dsd mcp`
+- `github.com/google/jsonschema-go` v0.4.4 (DashDiag pin), reached from `dsd mcp`
   through `modelcontextprotocol/go-sdk`.
 
 `PINS` lists both references; `../check-pins.sh` enforces them.
@@ -20,12 +20,14 @@ The differential excludes, on purpose: `format`, `content*`, `unevaluated*`,
 (see observation O5), and duplicate `type` entries (santhosh meta-validates
 schemas, google does not: a design difference).
 
-## Known-finding skip: jsonschema-go-1
+## Known-difference skip: non-consuming `$ref` loops (differential only)
 
-The google targets skip schemas with a `$ref` loop that does not consume
-instance data. That loop makes google/jsonschema-go v0.4.3 recurse until the
-process aborts. **It is a known, separately recorded finding (jsonschema-go-1)**,
-and the skip exists only so these targets stop rediscovering it.
+`FuzzJSONSchemaDifferential` skips schemas with a `$ref` loop that does not
+consume instance data. On google/jsonschema-go v0.4.3 that loop recursed until
+the process aborted (jsonschema-go-1, KFZ-2026-021). It is fixed in v0.4.4
+(google/jsonschema-go#94): google now returns an error, while santhosh/v6
+reports the schema valid. The libraries disagree by design on these loops, so
+the differential target skips them. The google-only targets no longer skip.
 
 - **`loopcheck_test.go`:** an independent, narrow pre-check. It flags only a
   cycle made entirely of same-instance edges (`$ref`, `allOf`/`anyOf`/`oneOf`,
@@ -34,21 +36,20 @@ and the skip exists only so these targets stop rediscovering it.
   refs, and those schemas are **not** skipped.
 - **`TestLoopCheckNarrow`** (always runs) shows that recursion through consuming
   keywords, plain ref chains, unreachable cycles and booleans all still reach
-  jsonschema-go, and that unanalysable schemas run unskipped.
-- **`TestLoopCheckFlagsKnownLoops`** and **`TestKnownFindingJSONSchemaGo1Canary`**
-  read the recorded loop schemas from the **private** crashers path
+  the libraries, and that unanalysable schemas run unskipped.
+- **`TestLoopCheckFlagsKnownLoops`** reads the recorded loop schemas from the
+  **private** crashers path
   (`crashers/upstream-wave1/google-jsonschema-go-v0.4.3/loop-schemas.json`, or
-  `WAVE1_KNOWN_FINDINGS_DIR`). They are crash inputs, so they are not in this
-  harness. Without that file, both tests skip and say why.
-  - The canary validates one loop against the **pinned** version in a child
-    process and requires the crash. Green means the skip still hides a real,
-    current finding.
-  - When a fixed version is pinned the canary turns red. Then delete the skip,
-    the canary and `googleAllowed`. (The red direction cannot be exercised until
-    a fix exists.)
+  `WAVE1_KNOWN_FINDINGS_DIR`). They are former crash inputs, so they are not in
+  this harness. Without that file, the test skips and says why.
+- **History:** the pre-fix canaries (`TestKnownFindingJSONSchemaGo1Canary` and
+  the `//` variant) went red when v0.4.4 was pinned and were deleted with the
+  skip on the google-only targets. A replay of the three recorded crashing
+  inputs and a 4-minute run without the skip on v0.4.4 found no crash.
 - **Skip accounting:** with `WAVE1_REACH=<file>`, each google execution appends
-  `L` (skipped), `U` (not analysable, ran) or `G` (ran). Mac 45 s runs:
-  - raw google target: L = 11 of 1.05M (≈0.001%), U = 0.52%;
+  `L` (skipped), `U` (not analysable, ran) or `G` (ran). Mac 45 s runs on v0.4.3
+  (before the skip was narrowed to the differential target):
+  - raw google target: L = 11 of 1.05M (about 0.001%), U = 0.52%;
   - differential: L = 4.4%, from its own generator's `$defs` self-references.
 
 ## Calibration and diagnostics
