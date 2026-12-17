@@ -9,7 +9,7 @@
 # v0.43.0 — and stringprep's NFKC comes from x/text). A harness that silently
 # tests a different x/text is testing a different SASLprep.
 #
-# Usage: check-pins.sh [--fix] [harness-dir...]   (default: every dir with a go.mod)
+# Usage: check-pins.sh [--fix] [--no-vet] [harness-dir...]   (default: every dir with a go.mod)
 #   --fix: `go get module@reference-version` for each mismatch, then re-check
 #          (the re-check is what decides the exit status).
 # Each harness declares its reference in a first-line-of-go.mod-free way: a
@@ -20,13 +20,26 @@
 # fuzzcorpus/fuzzguard) are ignored; modules only in the reference are
 # irrelevant to this harness. Exit 1 on any mismatch.
 #
+# Build check: after the versions match, `go vet ./...` must pass in the
+# harness (it compiles the package and its tests). `--fix` runs `go get`, which
+# does not add go.sum entries for a module newly pulled into the graph, so a pin
+# that matches can still leave a harness that does not build (seen with
+# kin-openapi v0.154.0 -> go.yaml.in/yaml/v4). Skip with --no-vet.
+#
 # What it does not check: build tags, and replace directives inside the
 # reference repo (pins/*.tsv records them as `=>` columns; none apply to the
 # wave-1 libraries).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 fix=0
-if [ "${1:-}" = "--fix" ]; then fix=1; shift; fi
+vet=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --fix) fix=1; shift ;;
+    --no-vet) vet=0; shift ;;
+    *) break ;;
+  esac
+done
 dirs=("$@")
 if [ ${#dirs[@]} -eq 0 ]; then
   for d in "$here"/*/; do [ -f "$d/go.mod" ] && dirs+=("${d%/}"); done
@@ -69,6 +82,11 @@ for d in "${dirs[@]}"; do
     echo "MISMATCH $(basename "$d") vs ${names}:"; echo "$mism"; fail=1
   else
     echo "ok       $(basename "$d") vs ${names}"
+    if [ $vet -eq 1 ]; then
+      if ! vetout="$(GOWORK=off go -C "$d" vet ./... 2>&1)"; then
+        echo "VET FAIL $(basename "$d"):"; printf '%s\n' "$vetout" | head -15 | sed 's/^/  /'; fail=1
+      fi
+    fi
   fi
 done
 exit $fail

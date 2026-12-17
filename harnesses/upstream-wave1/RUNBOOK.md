@@ -173,6 +173,9 @@ pin, the registry records for the module, and a status. It only reads (go proxy,
   3. In every harness whose `PINS` names that tsv, point `PINS` at the new file and run
      `./check-pins.sh --fix` (the re-check decides). A harness listing both consumers
      needs both tsvs current, or `check-pins.sh` fails.
+     `check-pins.sh` also runs `go vet ./...` in each harness (`--no-vet` to skip): `go get` does
+     not add `go.sum` entries for a newly pulled module, so a matching pin can still not build;
+     if it reports `VET FAIL`, run `go get <module>/<pkg>@<version>` for the named package (not `go mod tidy`).
   4. Run the harness' `known_test.go` canaries: a canary that goes red means the bug
      is fixed in the new version. Remove that waiver and update the registry record
      (`dates.fixed`, disposition) in the same PR.
