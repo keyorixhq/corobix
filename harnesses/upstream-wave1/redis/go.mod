@@ -6,7 +6,7 @@ go 1.27
 // Indirect versions enforced by ../check-pins.sh.
 require (
 	fuzzcorpus/fuzzguard v0.0.0
-	github.com/redis/go-redis/v9 v9.24.0
+	github.com/redis/go-redis/v9 v9.24.1
 )
 
 require (

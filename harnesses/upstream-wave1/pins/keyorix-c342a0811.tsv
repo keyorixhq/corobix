@@ -83,7 +83,7 @@ github.com/cncf/xds/go	v0.0.0-20260202195803-dba9d589def2
 github.com/cpuguy83/go-md2man/v2	v2.0.6
 github.com/crewjam/saml	v0.6.3
 github.com/davecgh/go-spew	v1.1.2-0.20180830191138-d8f796af33cc
-github.com/digitorus/pkcs7	v0.0.0-20261104125046-a476de3098e4
+github.com/digitorus/pkcs7	v0.0.0-20261207145846-7cfcfa4eef35
 github.com/digitorus/timestamp	v0.0.0-20260914073129-b4b58b92aa51
 github.com/dlclark/regexp2	v1.11.0
 github.com/dustin/go-humanize	v1.1.0
@@ -94,7 +94,7 @@ github.com/envoyproxy/go-control-plane/ratelimit	v0.1.0
 github.com/envoyproxy/protoc-gen-validate	v1.3.3
 github.com/felixge/httpsnoop	v1.1.0
 github.com/fxamacker/cbor/v2	v2.10.0
-github.com/getkin/kin-openapi	v0.153.0
+github.com/getkin/kin-openapi	v0.154.0
 github.com/go-chi/chi/v5	v5.5.0
 github.com/go-chi/cors	v1.2.2
 github.com/go-jose/go-jose/v4	v4.1.4
@@ -147,7 +147,6 @@ github.com/keyorixhq/keyorix-sdks/go	v0.3.0
 github.com/klauspost/compress	v1.20.5
 github.com/klauspost/cpuid/v2	v2.4.0
 github.com/kr/pretty	v0.3.1
-github.com/kr/text	v0.2.0
 github.com/kylelemons/godebug	v1.1.0
 github.com/lufia/plan9stats	v0.0.0-20211012122336-39d0f177ccd0
 github.com/mattermost/xml-roundtrip-validator	v0.1.0
@@ -173,7 +172,7 @@ github.com/prometheus/client_golang	v1.25.0
 github.com/prometheus/client_model	v0.6.3
 github.com/prometheus/common	v0.74.0
 github.com/prometheus/procfs	v0.23.0
-github.com/redis/go-redis/v9	v9.24.0
+github.com/redis/go-redis/v9	v9.24.1
 github.com/remyoudompheng/bigfft	v0.0.0-20230129092748-24d4a6f8daec
 github.com/rogpeppe/go-internal	v1.16.0
 github.com/russellhaering/goxmldsig	v1.6.1

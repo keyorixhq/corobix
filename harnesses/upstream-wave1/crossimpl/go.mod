@@ -9,7 +9,7 @@ go 1.27
 require (
 	fuzzcorpus/fuzzguard v0.0.0
 	github.com/beevik/etree v1.8.1
-	github.com/digitorus/pkcs7 v0.0.0-20261104125046-a476de3098e4
+	github.com/digitorus/pkcs7 v0.0.0-20261207145846-7cfcfa4eef35
 	github.com/russellhaering/goxmldsig v1.6.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 )
