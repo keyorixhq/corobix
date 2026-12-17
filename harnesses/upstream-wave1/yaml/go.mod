@@ -2,14 +2,17 @@ module upstreamwave1/yaml
 
 go 1.27
 
-// gopkg.in/yaml.v3 v3.0.1, go.yaml.in/yaml/v3 v3.0.5, oasdiff/yaml v0.1.1,
-// oasdiff/yaml3 v0.0.14: Keyorix origin/main 87586ad0e pins (oasdiff ones are
-// test-only there). PINS lists Keyorix then DashDiag; ../check-pins.sh
-// enforces them.
+// gopkg.in/yaml.v3 and go.yaml.in/yaml/v3: the Keyorix and DashDiag pins
+// (PINS lists Keyorix then DashDiag; ../check-pins.sh enforces them).
+// oasdiff/yaml v0.1.3 and oasdiff/yaml3 v0.0.16: NOT pinned by any consumer.
+// They were test-only in Keyorix 87586ad0e (via kin-openapi) and left Keyorix's
+// module graph when kin-openapi moved to v0.153.0, so check-pins.sh has no
+// reference for them. They are kept at their latest release by hand as two of
+// the decoders in the differential and cost targets.
 require (
 	fuzzcorpus/fuzzguard v0.0.0
-	github.com/oasdiff/yaml v0.1.1
-	github.com/oasdiff/yaml3 v0.0.14
+	github.com/oasdiff/yaml v0.1.3
+	github.com/oasdiff/yaml3 v0.0.16
 	go.yaml.in/yaml/v3 v3.0.6
 	gopkg.in/yaml.v3 v3.0.1
 )

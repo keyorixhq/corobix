@@ -1,9 +1,9 @@
 // Package yamlwave1 is a differential across the yaml.v3 family:
 //
 //	gopkg.in/yaml.v3            v3.0.1   (Keyorix + DashDiag; upstream archived)
-//	go.yaml.in/yaml/v3          v3.0.5   (Keyorix; DashDiag pins v3.0.4) — the maintained fork
-//	github.com/oasdiff/yaml3    v0.0.14  (Keyorix, via kin-openapi) — NOT IN SHIPPED BINARY
-//	github.com/oasdiff/yaml     v0.1.1   (Keyorix, via kin-openapi) — NOT IN SHIPPED BINARY;
+//	go.yaml.in/yaml/v3          v3.0.6   (Keyorix + DashDiag pins, see go.mod) — the maintained fork
+//	github.com/oasdiff/yaml3    v0.0.16  (no consumer pins it any more, see go.mod) — NOT IN SHIPPED BINARY
+//	github.com/oasdiff/yaml     v0.1.3   (no consumer pins it any more, see go.mod) — NOT IN SHIPPED BINARY;
 //	                                      JSON-normalising wrapper over yaml3, called with
 //	                                      kin-openapi's own DecodeOpts{DisableTimestamps: true}
 //
