@@ -1,6 +1,7 @@
 package health
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -17,9 +18,11 @@ type slot struct {
 	t     target.Target
 	seeds *corpus
 	own   string // the private directory to remove at the end, "" for the shared one
+	env   []string
+	priv  string // private TMPDIR (and GOCACHE) parent, removed at the end
 }
 
-func newSlot(root string, t target.Target, shared *corpus, private bool, n int) (*slot, error) {
+func newSlot(root string, t target.Target, shared *corpus, private bool, n int, cache bool) (*slot, error) {
 	if !private {
 		return &slot{t: t, seeds: shared}, nil
 	}
@@ -31,6 +34,10 @@ func newSlot(root string, t target.Target, shared *corpus, private bool, n int) 
 		return nil, fmt.Errorf("%s exists: remove it, --jobs needs it for a private copy of the harness", dst)
 	}
 	s := &slot{t: st, own: dst}
+	var err error
+	if s.priv, s.env, err = privateEnv(cache); err != nil {
+		return nil, errJoin(err, s.close())
+	}
 	if err := copyDir(src, dst); err != nil {
 		return nil, errJoin(err, s.close())
 	}
@@ -43,10 +50,38 @@ func newSlot(root string, t target.Target, shared *corpus, private bool, n int) 
 }
 
 func (s *slot) close() error {
-	if s.own == "" {
-		return nil
+	var err error
+	if s.priv != "" {
+		err = os.RemoveAll(s.priv)
 	}
-	return os.RemoveAll(s.own)
+	if s.own == "" {
+		return err
+	}
+	return errors.Join(err, os.RemoveAll(s.own))
+}
+
+// PrivateEnv makes a directory holding a TMPDIR (and a GOCACHE when cache is set) for one
+// concurrent unit; the first value is the directory to remove, the second the environment.
+func PrivateEnv(cache bool) (string, []string, error) { return privateEnv(cache) }
+
+func privateEnv(cache bool) (string, []string, error) {
+	d, err := os.MkdirTemp("", "crbxfz-unit-")
+	if err != nil {
+		return "", nil, err
+	}
+	env := []string{"TMPDIR=" + filepath.Join(d, "tmp")}
+	dirs := []string{filepath.Join(d, "tmp")}
+	if cache {
+		env = append(env, "GOCACHE="+filepath.Join(d, "gocache"))
+		dirs = append(dirs, filepath.Join(d, "gocache"))
+	}
+	for _, x := range dirs {
+		if err := os.MkdirAll(x, 0o700); err != nil {
+			os.RemoveAll(d)
+			return "", nil, err
+		}
+	}
+	return d, env, nil
 }
 
 func errJoin(a, b error) error {

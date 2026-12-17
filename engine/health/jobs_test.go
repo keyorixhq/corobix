@@ -1,6 +1,7 @@
 package health
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -16,6 +17,7 @@ import (
 
 	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/target"
+	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 // manyCopies is the pickModule module with one more condition per number: n changed copies.
@@ -46,14 +48,21 @@ type fakeRunner struct {
 	finished int32
 	dirs     map[int]string
 	parallel map[int]int
+	envs     map[int][]string
 	hook     func(no int)
+}
+
+func (f *fakeRunner) envOf(no int) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.envs[no]
 }
 
 func (f *fakeRunner) install(t *testing.T, root string, delay func(no int) time.Duration) {
 	t.Helper()
 	old := fuzzOne
 	t.Cleanup(func() { fuzzOne = old })
-	f.dirs, f.parallel = map[int]string{}, map[int]int{}
+	f.dirs, f.parallel, f.envs = map[int]string{}, map[int]int{}, map[int][]string{}
 	fuzzOne = func(r string, tg target.Target, _ time.Duration, o fzrun.Options) fzrun.Outcome {
 		if o.Overlay == "" {
 			return fzrun.Outcome{}
@@ -67,6 +76,7 @@ func (f *fakeRunner) install(t *testing.T, root string, delay func(no int) time.
 		f.started = append(f.started, no)
 		f.dirs[no] = tg.HarnessDir
 		f.parallel[no] = o.Parallel
+		f.envs[no] = o.Env
 		f.mu.Unlock()
 		defer func() {
 			f.mu.Lock()
@@ -209,5 +219,84 @@ func TestJobsRefusesExistingPrivateDir(t *testing.T) {
 	}
 	if b, e := os.ReadFile(filepath.Join(root, "h-j0", "keep.txt")); e != nil || string(b) != "mine" {
 		t.Errorf("the existing directory was touched: %v", e)
+	}
+}
+
+// The report as bytes (JSON, what the text is rendered from) is the same for 1 and 4 jobs and
+// for two different finish orders; the timing totals are the only part that is wall time.
+// Every concurrent copy has its own TMPDIR (GOCACHE with PrivateCache) that is gone at the end,
+// and each copy has one start and one end in the telemetry.
+func TestJobsReportBytesIdenticalShuffledPrivateEnvTelemetry(t *testing.T) {
+	root, tg := manyCopies(t, 8)
+	bytesOf := func(r Report) string {
+		r.Totals = nil
+		b, err := json.MarshalIndent(r, "", " ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	var want string
+	{
+		f := &fakeRunner{}
+		f.install(t, root, func(int) time.Duration { return time.Millisecond })
+		r, err := RunWith(root, tg, time.Second, 0, quiet, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want = bytesOf(r)
+		for no := range f.dirs {
+			if f.envOf(no) != nil {
+				t.Errorf("--jobs 1 gave copy %d a private environment %v", no, f.envOf(no))
+			}
+		}
+	}
+	for _, order := range [][]int{{3, 1, 4, 7, 0, 6, 2, 5}, {7, 6, 5, 4, 3, 2, 1, 0}} {
+		f := &fakeRunner{}
+		f.install(t, root, func(no int) time.Duration { return time.Duration(order[no%8]) * 12 * time.Millisecond })
+		w, err := telemetry.Open(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := RunWith(root, tg, time.Second, 0, quiet, Options{Jobs: 4, Parallel: 2, PrivateCache: true, Telemetry: w})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := bytesOf(r); got != want {
+			t.Errorf("order %v: report bytes differ between 1 and 4 jobs:\n%s\n---\n%s", order, want, got)
+		}
+		tmps := map[string]bool{}
+		for no := 0; no < 8; no++ {
+			var tmp, cache string
+			for _, kv := range f.envOf(no) {
+				if strings.HasPrefix(kv, "TMPDIR=") {
+					tmp = strings.TrimPrefix(kv, "TMPDIR=")
+				}
+				if strings.HasPrefix(kv, "GOCACHE=") {
+					cache = strings.TrimPrefix(kv, "GOCACHE=")
+				}
+			}
+			if tmp == "" || cache == "" {
+				t.Errorf("copy %d has no private TMPDIR/GOCACHE: %v", no, f.envOf(no))
+			}
+			tmps[tmp] = true
+		}
+		if len(tmps) > 4 {
+			t.Errorf("%d private TMPDIRs for 4 slots", len(tmps))
+		}
+		for d := range tmps {
+			if _, err := os.Stat(d); err == nil {
+				t.Errorf("private directory %s left behind", d)
+			}
+		}
+		ev, _ := os.ReadFile(filepath.Join(w.Dir(), telemetry.EventsFile))
+		for no := 1; no <= 8; no++ { // the id is the number of the copy, from 1
+			id := fmt.Sprintf(`"health-mutant","event":"%%s","id":"lib.Pick#%d"`, no)
+			for _, e := range []string{"start", "end"} {
+				if c := strings.Count(string(ev), fmt.Sprintf(id, e)); c != 1 {
+					t.Errorf("copy %d: %d %s events, want 1\n%s", no, c, e, ev)
+				}
+			}
+		}
 	}
 }

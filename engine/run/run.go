@@ -97,6 +97,10 @@ type Options struct {
 	Sample bool
 	// Parallel is the -parallel of the fuzz process (0 = 2, what it always was).
 	Parallel int
+	// Env is added last to the environment of the go processes of the run (a later entry wins).
+	// Concurrent units (--jobs) use it to give each one its own TMPDIR and, with
+	// --private-cache, its own GOCACHE (which holds the fuzz cache).
+	Env []string
 }
 
 func (o Options) parallel() int {
@@ -169,7 +173,7 @@ func goEnv(t target.Target, o Options) []string {
 			env = append(env, "ASAN_OPTIONS=detect_leaks=0")
 		}
 	}
-	return env
+	return append(env, o.Env...)
 }
 
 // FuzzOneWith is FuzzOne with options.

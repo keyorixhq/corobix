@@ -40,7 +40,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -106,7 +106,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz health: --telemetry:", err)
 		return 2
 	}
-	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel})
+	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel, PrivateCache: *jf.privateCache})
 	warnTelemetry(stderr, "health", tel)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)

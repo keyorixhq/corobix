@@ -9,7 +9,7 @@
 //	crbx-fz selftest [--time-per-target 15s] [--json]
 //	    run the checks on an embedded module with planted bugs and correct controls;
 //	    exit 1 if a planted bug is missed or a control is flagged
-//	crbx-fz quick [--time 20s] [--total 10m] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--json] [DIR]
+//	crbx-fz quick [--time 20s] [--total 10m] [--max N] [--target ID] [--since REF] [--conf fuzz.conf] [--sarif FILE] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]
 //	    discover, harness, fuzz each target briefly and report what failed, one
 //	    entry per root cause; --sarif writes SARIF 2.1.0 for GitHub code scanning;
 //	    exit 1 when something was found. A superlinear-cost finding is measured
@@ -138,7 +138,7 @@ usage:
                     its package (proof the oracle catches a planted or known bug); exit 1 if one is missing;
                     --seeds also runs each target's starting inputs once and reports those that already fail,
                     saying whether the harness or the code under test is at fault
-  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--json] [DIR]
+  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]
                     does the harness of one target notice a bug in it? changes the function a little (a comparison
                     shifted, a condition negated), copy by copy, and counts the copies the harness catches;
                     survivors are listed for a person to read; --harness measures a hand-written harness

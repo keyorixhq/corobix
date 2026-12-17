@@ -12,12 +12,14 @@ import (
 // jobsFlags are --jobs and --parallel, shared by health and quick.
 type jobsFlags struct {
 	jobs, parallel *int
+	privateCache   *bool
 }
 
 func addJobsFlags(fs *flag.FlagSet) jobsFlags {
 	return jobsFlags{
-		jobs:     fs.Int("jobs", 1, "run up to this many units (changed copies of health, targets of quick) at the same time, 1..16; -parallel of each is derived so that jobs x parallel does not exceed the CPUs"),
-		parallel: fs.Int("parallel", 0, "-parallel of every fuzz process (default 2 with --jobs 1, else CPUs / jobs); a value given here wins, with a warning when jobs x parallel exceeds the CPUs"),
+		jobs:         fs.Int("jobs", 1, "run up to this many units (changed copies of health, targets of quick) at the same time, 1..16; -parallel of each is derived so that jobs x parallel does not exceed the CPUs"),
+		privateCache: fs.Bool("private-cache", false, "with --jobs > 1: give every running unit its own GOCACHE (own build and fuzz cache; cold, so slower); every unit has its own TMPDIR either way"),
+		parallel:     fs.Int("parallel", 0, "-parallel of every fuzz process (default 2 with --jobs 1, else CPUs / jobs); a value given here wins, with a warning when jobs x parallel exceeds the CPUs"),
 	}
 }
 

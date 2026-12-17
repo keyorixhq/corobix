@@ -21,11 +21,13 @@ import (
 	"github.com/keyorixhq/corobix/engine/finding"
 	"github.com/keyorixhq/corobix/engine/fuzzconf"
 	"github.com/keyorixhq/corobix/engine/harness"
+	"github.com/keyorixhq/corobix/engine/health"
 	"github.com/keyorixhq/corobix/engine/jobs"
 	"github.com/keyorixhq/corobix/engine/known"
 	fzrun "github.com/keyorixhq/corobix/engine/run"
 	"github.com/keyorixhq/corobix/engine/sarif"
 	"github.com/keyorixhq/corobix/engine/target"
+	"github.com/keyorixhq/corobix/engine/telemetry"
 )
 
 const defaultQuickTime = 20 * time.Second
@@ -137,6 +139,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	knownFlag := fs.Bool("known", false, "look each finding up in the OSV advisory database; USES THE NETWORK and sends the module path only")
 	osvURL := fs.String("osv-url", known.DefaultURL, "OSV query endpoint used by --known")
 	jf := addJobsFlags(fs)
+	telemetryDir := fs.String("telemetry", "", telemetryHelp)
 	reproduce := fs.Bool("reproduce", false, "replay each finding's kept input in the default matrix of the reproduction contract (cold-input x3, warm-function x1) and report runs and fails per mode with the derived verdict")
 	asan := fs.Bool("asan", false, "build targets of packages that use cgo with AddressSanitizer (go test -asan) so memory errors in C code are found; Linux amd64/arm64/loong64 with gcc or clang, otherwise it refuses to run")
 	if err := fs.Parse(args); err != nil {
@@ -279,7 +282,13 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	}
 	// Each target has its own harness directory, so concurrent targets share no testdata and
 	// no fuzz cache. The results are gathered per target and merged in target order.
-	results := fuzzTargets(ctx, root, targets, nJobs, *total, started, budget, left, logf, fzrun.FuzzOneWith, res.Module, fzOpts)
+	tel, terr := openTelemetry(*telemetryDir)
+	if terr != nil {
+		fmt.Fprintln(stderr, "crbx-fz quick: --telemetry:", terr)
+		return 2
+	}
+	results := fuzzTargets(ctx, root, targets, nJobs, *total, started, budget, left, logf, fzrun.FuzzOneWith, res.Module, fzOpts, tel, *jf.privateCache)
+	warnTelemetry(stderr, "quick", tel)
 	for i, t := range targets {
 		r := results[i]
 		if !r.done {
@@ -518,7 +527,7 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 // target order. When ctx is done no further target is started and the running ones are
 // finished; the targets never started have done == false.
 func fuzzTargets(ctx context.Context, root string, targets []target.Target, nJobs int, total time.Duration, started time.Time, budget time.Duration, left int,
-	logf func(string, ...interface{}), fuzz func(string, target.Target, time.Duration, fzrun.Options) fzrun.Outcome, module string, fzOpts fzrun.Options) []quickRes {
+	logf func(string, ...interface{}), fuzz func(string, target.Target, time.Duration, fzrun.Options) fzrun.Outcome, module string, fzOpts fzrun.Options, tel *telemetry.Writer, privateCache bool) []quickRes {
 	var mu sync.Mutex
 	results := make([]quickRes, len(targets))
 	jobs.Pool(ctx, nJobs, len(targets), func(i, _ int) {
@@ -544,7 +553,31 @@ func fuzzTargets(ctx context.Context, root string, targets []target.Target, nJob
 		}
 		logf("fuzzing %s for %s", t.DisplayName(), d)
 		r.fuzzed = true
-		o := fuzz(root, t, d, fzOpts)
+		// Concurrent targets each get their own TMPDIR (and GOCACHE with --private-cache).
+		opts := fzOpts
+		if nJobs > 1 {
+			dir, env, err := health.PrivateEnv(privateCache)
+			if err != nil {
+				r.notRun = append(r.notRun, t.DisplayName()+": not fuzzed: "+err.Error())
+				r.done = true
+				return
+			}
+			defer os.RemoveAll(dir)
+			opts.Env = append(append([]string(nil), opts.Env...), env...)
+		}
+		id := telemetry.CleanID(t.ID)
+		tel.Event("quick-target", telemetry.Start, id, nil)
+		began := time.Now()
+		o := fuzz(root, t, d, opts)
+		outcome := "clean"
+		switch {
+		case o.Class != "":
+			outcome = "found"
+		case o.Note != "":
+			outcome = "not-reproduced"
+		}
+		tel.Event("quick-target", telemetry.End, id, map[string]string{"outcome": outcome})
+		tel.Result(telemetry.Result{Kind: "quick-target", ID: id, Outcome: outcome, WallS: time.Since(began).Seconds()})
 		if o.Class != "" {
 			f := fzrun.Analyze(t, o, module)
 			r.found = &f

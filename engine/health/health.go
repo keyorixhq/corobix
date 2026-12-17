@@ -100,6 +100,10 @@ type Options struct {
 	Jobs int
 	// Parallel is the -parallel of every fuzz process (0 = the default of the run package).
 	Parallel int
+	// PrivateCache gives every running copy its own GOCACHE (so its own build and fuzz cache;
+	// cold at the start, so slower) when Jobs > 1. Every concurrent copy has its own TMPDIR
+	// either way.
+	PrivateCache bool
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -247,7 +251,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		s := slots[si]
 		if s == nil {
 			var err error
-			if s, err = newSlot(root, t, seeds, n > 1, si); err != nil {
+			if s, err = newSlot(root, t, seeds, n > 1, si, opt.PrivateCache); err != nil {
 				fail(err)
 				return
 			}
@@ -275,7 +279,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		logf("changed copy %d of %d: %s", i+1, len(ms), m.Name())
 		// The id is the number of the copy: its description quotes the source.
 		done := record(opt.Telemetry, "health-mutant", fmt.Sprintf("%s#%d", t.ID, i+1))
-		o := fuzzOne(root, s.t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources, Parallel: opt.Parallel})
+		o := fuzzOne(root, s.t, per, fzrun.Options{Overlay: ov, NoMinimize: true, Sample: opt.Resources, Parallel: opt.Parallel, Env: s.env})
 		// The copy is finished, its replay included, so what it saved can go. A file that
 		// cannot be removed would be a seed of the next copy: stop instead.
 		if err := s.seeds.restore(); err != nil {
