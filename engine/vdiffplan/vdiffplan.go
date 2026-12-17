@@ -45,6 +45,9 @@ type Row struct {
 	Newer      string `json:"newer"`
 	KeptInputs string `json:"kept_inputs"` // yes, no or unknown
 	InputFiles int    `json:"input_files"` // regular files in the target's input directory
+	// RunID is the id `crbx-fz discover` shows for the function under test in the
+	// pinned tree (what `vdiff --target` takes). Set only by a resolved plan.
+	RunID string `json:"run_id,omitempty"`
 }
 
 // Skip is a target that is not in the plan, and why.
@@ -58,7 +61,10 @@ type Plan struct {
 	Module  string `json:"module"`
 	Rows    []Row  `json:"rows"`
 	Skipped []Skip `json:"skipped"`
-	Lead    string `json:"lead"`
+	// Resolved is true when every row names a runnable target (RunID): the plan
+	// was made with --trees.
+	Resolved bool   `json:"resolved,omitempty"`
+	Lead     string `json:"lead"`
 }
 
 // GoMod is what the plan needs of a go.mod.
@@ -280,7 +286,7 @@ func Select(ts []fuzzconf.Target, gm GoMod, newer, libs map[string]string, input
 			p.Skipped = append(p.Skipped, Skip{t.ID, "not behind"})
 		default:
 			k, n := KeptInputs(inputsDir, t.ID)
-			p.Rows = append(p.Rows, Row{t.ID, lib, pinned, newer[lib], k, n})
+			p.Rows = append(p.Rows, Row{Target: t.ID, Library: lib, Pinned: pinned, Newer: newer[lib], KeptInputs: k, InputFiles: n})
 		}
 	}
 	sort.Slice(p.Rows, func(i, j int) bool { return p.Rows[i].Target < p.Rows[j].Target })
@@ -295,9 +301,17 @@ func tsvField(s string) string {
 
 // WriteTSV writes a header and one row per target.
 func WriteTSV(w io.Writer, p Plan) {
-	fmt.Fprintln(w, "target\tlibrary\tpinned\tnewer\tkept_inputs\tinput_files")
+	head := "target\tlibrary\tpinned\tnewer\tkept_inputs\tinput_files"
+	if p.Resolved {
+		head += "\trun_id"
+	}
+	fmt.Fprintln(w, head)
 	for _, r := range p.Rows {
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%d\n", tsvField(r.Target), tsvField(r.Library), tsvField(r.Pinned), tsvField(r.Newer), r.KeptInputs, r.InputFiles)
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%d", tsvField(r.Target), tsvField(r.Library), tsvField(r.Pinned), tsvField(r.Newer), r.KeptInputs, r.InputFiles)
+		if p.Resolved {
+			fmt.Fprintf(w, "\t%s", tsvField(r.RunID))
+		}
+		fmt.Fprintln(w)
 	}
 }
 
@@ -320,7 +334,7 @@ func LiveNewer(dir string) (string, error) {
 	return string(b), err
 }
 
-const usage = "usage: crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --live) [--module DIR] [--budget FILE] [--libs FILE] [--inputs DIR] [--json]"
+const usage = "usage: crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --newer | --live) [--module DIR] [--budget FILE] [--libs FILE] [--inputs DIR] [--trees DIR [--ids FILE]] [--json]"
 
 // Main is `crbx-fz vdiff-plan`. Exit 0 with a plan (possibly empty), 2 on a usage
 // or input error.
@@ -331,6 +345,9 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	budget := fs.String("budget", "", "optional targets.d/BUDGET.tsv")
 	module := fs.String("module", ".", "checkout of the module under test (its go.mod pins the libraries)")
 	newerList := fs.String("newer-list", "", "newer versions, in the format of `go list -m -u all` (or `path pinned newer` lines)")
+	newerCache := fs.Bool("newer", false, "the newest release of each library in the local module cache (--trees, else GOMODCACHE) is the newer version; reads directory names only, no network")
+	trees := fs.String("trees", "", "module cache layout directory (path@version): resolves every row to a runnable discover id in its pinned tree, skips rows that cannot run; with --newer it is also the cache that is searched")
+	idsFile := fs.String("ids", "", "with --trees: target id<TAB>discover id rows for fuzz functions whose name does not give the function under test")
 	live := fs.Bool("live", false, "ask `go list -m -u all` in --module for the newer versions; USES THE NETWORK (module proxy)")
 	libs := fs.String("libs", "", "optional target id<TAB>library module path rows, for targets whose package is not under the library's path")
 	inputs := fs.String("inputs", "", "optional directory with one subdirectory of kept inputs per target id (only counted, never read)")
@@ -342,7 +359,13 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz vdiff-plan:", msg)
 		return 2
 	}
-	if *conf == "" || fs.NArg() > 0 || (*newerList == "") == !*live {
+	sources := 0
+	for _, on := range []bool{*newerList != "", *live, *newerCache} {
+		if on {
+			sources++
+		}
+	}
+	if *conf == "" || fs.NArg() > 0 || sources != 1 || (*idsFile != "" && *trees == "") {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
@@ -363,14 +386,31 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return fail(err.Error())
 	}
 	var nr io.Reader
-	if *live {
+	switch {
+	case *newerCache:
+		cache := *trees
+		if cache == "" {
+			out, err := exec.Command("go", "env", "GOMODCACHE").Output()
+			if err != nil {
+				return fail("go env GOMODCACHE failed: " + err.Error())
+			}
+			cache = strings.TrimSpace(string(out))
+		}
+		var sb strings.Builder
+		for m, pinned := range gm.Require {
+			if v := CacheNewest(cache, m); v != "" && Newer(v, pinned) {
+				fmt.Fprintf(&sb, "%s\t%s\t%s\n", m, pinned, v)
+			}
+		}
+		nr = strings.NewReader(sb.String())
+	case *live:
 		fmt.Fprintln(stderr, "crbx-fz vdiff-plan: asking the go command for newer versions (network, module proxy)")
 		txt, err := LiveNewer(*module)
 		if err != nil {
 			return fail("go list -m -u all failed: " + err.Error())
 		}
 		nr = strings.NewReader(txt)
-	} else {
+	default:
 		nf, err := os.Open(*newerList)
 		if err != nil {
 			return fail(err.Error())
@@ -395,6 +435,21 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	p := Select(ts, gm, newer, lm, *inputs)
+	if *trees != "" {
+		ids := map[string]string{}
+		if *idsFile != "" {
+			f, err := os.Open(*idsFile)
+			if err != nil {
+				return fail(err.Error())
+			}
+			ids, err = ParseIDs(f)
+			f.Close()
+			if err != nil {
+				return fail(*idsFile + ": " + err.Error())
+			}
+		}
+		Resolve(&p, ts, *trees, ids, ScanTree)
+	}
 	if *asJSON {
 		if err := WriteJSON(stdout, p); err != nil {
 			return fail(err.Error())

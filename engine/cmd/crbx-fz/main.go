@@ -20,6 +20,11 @@
 //	    replay kept inputs on the pinned tree and on another version of the module
 //	    and report the inputs on which the two behave differently (leads, not
 //	    findings); offline unless --latest; exit 1 when an input differs
+//	crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --newer | --live) [--trees DIR [--ids FILE]] [--json]
+//	    list the targets pinned behind a newer version, each with the id vdiff runs
+//	crbx-fz vdiff-sweep --plan FILE --trees DIR --inputs DIR --out DIR [--row-budget 15m] [--dry-run]
+//	    run vdiff per plan row with a time budget, one result record per row
+//	    (features only); resumable; a real run needs GATE=ALLOW
 //	crbx-fz vdiff plant --target ID --input FILE|DIR --against DIR --entries FILE [--allow FILE] [--json] --isolated [DIR]
 //	    recall of vdiff on planted differences: patch a copy of the other tree per
 //	    entry, replay, report detected / missed / wrong-class / missed-by-design
@@ -65,6 +70,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/selftest"
 	"github.com/keyorixhq/corobix/engine/target"
 	"github.com/keyorixhq/corobix/engine/vdiffplan"
+	"github.com/keyorixhq/corobix/engine/vdiffsweep"
 )
 
 const version = "0.1.0-dev"
@@ -96,10 +102,14 @@ usage:
                     the inputs on which the two behave differently; leads for a person, not findings; exit 1 if any
                     --focus: also list the functions that differ, which of them the inputs reach, and the differences
                     on inputs that reach changed functions first (additive; same differences, same exit code)
-  crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --live) [--module DIR] [--budget FILE] [--libs FILE] [--inputs DIR] [--json]
+  crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --newer | --live) [--module DIR] [--budget FILE] [--libs FILE] [--inputs DIR] [--trees DIR [--ids FILE]] [--json]
                     list the targets whose library is pinned behind a newer version (target, library, pinned, newer,
                     kept inputs yes/no/unknown) as TSV or JSON; reads files only, --live asks go list -m -u all
                     (USES THE NETWORK); selects replays worth a look, nothing is replayed
+  crbx-fz vdiff-sweep --plan FILE --trees DIR --inputs DIR --out DIR [--row-budget 15m] [--newer] [--focus=false] [--focus-max N] [--dry-run]
+                    run vdiff per row of a resolved plan, one at a time, each with a time budget; one result record
+                    per row (counts, classes, input digests; never inputs or crash text); a row with a record is
+                    skipped; a real run needs GATE=ALLOW, --dry-run prints what would run and runs nothing
   crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
                     one row per kept crashing input under PATH (sha256, length, class, oracle, target, found_at,
                     defect_id), never the bytes; nothing is run; exit 1 if the guard refuses the output
@@ -175,6 +185,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdVdiff(args[1:], stdout, stderr)
 	case "vdiff-plan":
 		return vdiffplan.Main(args[1:], stdout, stderr)
+	case "vdiff-sweep":
+		return vdiffsweep.Main(args[1:], stdout, stderr, vdiffsweep.ExecRunner)
 	case "export-features":
 		return cmdExportFeatures(args[1:], stdout, stderr)
 	case "targets":

@@ -163,12 +163,13 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 	proxy := fs.String("proxy", defaultProxy, "Go module proxy used by --latest")
 	asJSON := fs.Bool("json", false, "machine-readable output")
 	focus := fs.Bool("focus", false, "list the functions that differ between the two trees, report which of them the inputs reach in the pinned build, and list the differences on inputs that reach changed functions first (additive: the set of differences and the exit code do not change)")
+	focusMax := fs.Int("focus-max", vdiff.DefaultFocusMax, "with --focus: run at most this many inputs for coverage (the differing inputs first, then the others by name); 0 = no cap; a cut is reported in the focus part")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	usage := func(msg string) int {
 		fmt.Fprintln(stderr, "crbx-fz vdiff:", msg)
-		fmt.Fprintln(stderr, "usage: crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest [--proxy URL]] | --against DIR) [--focus] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz vdiff --target ID --input FILE|DIR (--newer [--latest [--proxy URL]] | --against DIR) [--focus [--focus-max N]] [--json] [DIR]")
 		return 2
 	}
 	switch {
@@ -176,6 +177,8 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 		return usage("--target and --input are required, and at most one DIR")
 	case *newer == (*against != ""):
 		return usage("give exactly one of --newer and --against DIR: there must be a second version to compare with")
+	case *focusMax < 0:
+		return usage("--focus-max must be 0 (no cap) or more")
 	case *latest && !*newer:
 		return usage("--latest is an addition to --newer")
 	}
@@ -262,11 +265,16 @@ func cmdVdiff(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "crbx-fz vdiff: focus: changed functions:", ferr)
 		} else {
 			fmt.Fprintf(stderr, "crbx-fz vdiff: focus: measuring which of %d changed function(s) each input reaches (builds the pinned harness with coverage)\n", len(funcs))
-			reach, unmeasured, rerr := vdiff.RunCover(proot, t.HarnessDir, harness.VdiffName(t), res.Module, staged, names, env, funcs)
+			sample, cut := vdiff.PickSamples(names, out.Differences, *focusMax)
+			if cut > 0 {
+				fmt.Fprintf(stderr, "crbx-fz vdiff: focus: cap: running %d of %d input(s) for coverage (--focus-max)\n", len(sample), len(names))
+			}
+			reach, unmeasured, rerr := vdiff.RunCover(proot, t.HarnessDir, harness.VdiffName(t), res.Module, staged, sample, env, funcs)
 			if rerr != nil {
 				fmt.Fprintln(stderr, "crbx-fz vdiff: focus:", rerr)
 			} else {
 				vdiff.ApplyFocus(&out.Report, funcs, reach, unmeasured)
+				vdiff.NoteCap(&out.Report, len(sample), cut)
 			}
 		}
 	}

@@ -228,3 +228,36 @@ func TestRunCoverMapsInputsToChangedFunctions(t *testing.T) {
 		t.Errorf("unmeasured = %v, want [x-in]: a process that panics leaves no profile", unmeasured)
 	}
 }
+
+// The sample for the coverage runs: the inputs that differ come first (they are
+// the ones whose reach orders the report), then the rest by name, cut at max.
+func TestPickSamples(t *testing.T) {
+	names := []string{"a", "b", "c", "d", "e"}
+	diffs := []Difference{{Input: "d"}, {Input: "b"}}
+	got, cut := PickSamples(names, diffs, 3)
+	if strings.Join(got, ",") != "b,d,a" || cut != 2 {
+		t.Errorf("max 3: got %v, cut %d; want b,d,a and 2 cut", got, cut)
+	}
+	got, cut = PickSamples(names, diffs, 1)
+	if strings.Join(got, ",") != "b" || cut != 4 {
+		t.Errorf("max 1: got %v, cut %d", got, cut)
+	}
+	for _, max := range []int{0, 5, 99} {
+		got, cut = PickSamples(names, diffs, max)
+		if len(got) != 5 || cut != 0 {
+			t.Errorf("max %d must not cut: got %v, cut %d", max, got, cut)
+		}
+	}
+}
+
+func TestNoteCapAddsOnlyTheCutFields(t *testing.T) {
+	rep := Report{Focus: &Focus{Funcs: []FocusFunc{}}}
+	NoteCap(&rep, 3, 0)
+	if rep.Focus.Sampled != 3 || rep.Focus.Capped != 0 || rep.Focus.Note != "" {
+		t.Errorf("no cut: %+v", rep.Focus)
+	}
+	NoteCap(&rep, 3, 2)
+	if rep.Focus.Capped != 2 || !strings.Contains(rep.Focus.Note, "cap") {
+		t.Errorf("cut must be reported with a note: %+v", rep.Focus)
+	}
+}

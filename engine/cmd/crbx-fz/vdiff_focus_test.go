@@ -80,3 +80,30 @@ func TestVdiffFocusOrdersDifferencesByReach(t *testing.T) {
 		t.Errorf("lead = %q", out.Lead)
 	}
 }
+
+// --focus-max cuts the coverage runs and says so; the set of differences does
+// not change.
+func TestVdiffFocusMaxCutsAndReports(t *testing.T) {
+	pinned, _ := fixture(t, focusV1, focusV2)
+	in := writeInputs(t, focusInputs)
+	id := targetID(t, pinned, "Check")
+
+	code, out, stdout, stderr := runVdiff(t, "--target", id, "--input", in, "--newer", "--focus", "--focus-max", "1", "--json", pinned)
+	if code != 1 {
+		t.Fatalf("exit %d\n%s\n%s", code, stdout, stderr)
+	}
+	if len(out.Differences) != 2 {
+		t.Fatalf("the cap must not change the set of differences: %+v", out.Differences)
+	}
+	f := out.Focus
+	if f == nil || f.Sampled != 1 || f.Capped != 2 || !strings.Contains(f.Note, "cap") {
+		t.Fatalf("focus = %+v, want 1 sampled, 2 capped, a note", f)
+	}
+	_, def, _, _ := runVdiff(t, "--target", id, "--input", in, "--newer", "--focus", "--json", pinned)
+	if def.Focus == nil || def.Focus.Capped != 0 || def.Focus.Sampled != 3 {
+		t.Errorf("default cap must not cut three inputs: %+v", def.Focus)
+	}
+	if code, _, _, _ := runVdiff(t, "--target", id, "--input", in, "--newer", "--focus-max", "-1", pinned); code != 2 {
+		t.Errorf("a negative cap is a usage error, exit %d", code)
+	}
+}

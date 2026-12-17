@@ -1,4 +1,4 @@
-# Runbook: vdiff over the dependencies of a module (first half: selection and focus)
+# Runbook: vdiff over the dependencies of a module (selection, focus, sweep driver)
 
 A difference found by vdiff is a lead for a person to read, not a finding: it is not counted by the recall
 benchmark and is not added to the registry. The real sweep is a measurement: it needs the owner's yes and
@@ -25,18 +25,58 @@ crbx-fz vdiff-plan --conf scripts/fuzzing/targets.conf --module /path/to/module-
   which targets had no library.
 - Rows are sorted by target id; the same files give the same bytes.
 
-## 2. Replay one row (a measurement: owner's yes and `GATE=ALLOW` first)
+### Make the plan runnable (`--trees`, `--ids`, `--newer`)
 
-For a row `target / library / pinned / newer` with kept inputs, check out the library at the pinned version
-(`pinned tree`) and at `newer` (`newer tree`) and run, from the engine build:
+`TREES` is a directory in module cache layout (`example.com/lib@v1.2.0/...`; `$(go env GOMODCACHE)` works, or a
+directory you filled with `go mod download` beforehand: that download is the only network use and is yours to do).
 
 ```sh
-crbx-fz vdiff --target ID --input /path/to/kept-inputs/<target id> --against /path/to/newer-tree \
-    --focus --json /path/to/pinned-tree > vdiff-<target id>.json
+crbx-fz vdiff-plan --conf scripts/fuzzing/targets.conf --module /path/to/module-checkout --newer \
+    --trees TREES --inputs /path/to/kept-inputs [--ids ids.tsv] --json > plan.json
 ```
 
-`ID` is the id `crbx-fz discover` shows for the function under test (not the targets.conf id). Exit 0: no
-difference, 1: differences (leads), 2: usage or build error. The replay runs with `GOPROXY=off`.
+- `--newer` takes, for each library, the newest RELEASE (no pre-release, no pseudo-version) found as a directory in
+  `TREES` (or in `go env GOMODCACHE` when `--trees` is absent) instead of `--newer-list`/`--live`; it reads directory
+  names only and never uses the network. Exactly one of `--newer-list`, `--newer`, `--live`.
+- `--trees` resolves every row: the fuzz function `FuzzXxx` of `targets.conf` is mapped to the function or method `Xxx`
+  of the same package, found by `discover` in the PINNED tree, and the row carries `run_id` (the id `vdiff --target`
+  takes; TSV gets a `run_id` column). A row that cannot run (no pinned tree, no match, ambiguous match) moves to
+  `skipped` with the reason. If `FuzzXxx` exercises another function, give `--ids FILE` (`target id<TAB>discover id`).
+  The match is by name; that the fuzz function really calls that function is not checked.
+
+## 2. Replay one row by hand (a measurement: owner's yes and `GATE=ALLOW` first)
+
+For a row `target / library / pinned / newer / run_id` with kept inputs:
+
+```sh
+crbx-fz vdiff --target RUN_ID --input /path/to/kept-inputs/<target id> --against TREES/<library>@<newer> \
+    --focus [--focus-max 200] --json TREES/<library>@<pinned> > vdiff-<target id>.json
+```
+
+Exit 0: no difference, 1: differences (leads), 2: usage or build error. The replay runs with `GOPROXY=off`.
+`--focus-max N` (default 200, 0 = no cap) bounds the coverage runs of `--focus` (one test process per input): the
+differing inputs are measured first, then the rest by name; a cut is reported (`focus.capped_inputs`, a note, stderr).
+
+## 2b. The sweep: one command for the whole plan
+
+```sh
+# 1. look first: prints what would run, runs and writes nothing, needs no GATE
+crbx-fz vdiff-sweep --plan plan.json --trees TREES --inputs /path/to/kept-inputs --out sweep-out --dry-run
+# 2. the real run (OWNER'S YES + GATE=ALLOW, on the rig, isolated zone)
+GATE=ALLOW crbx-fz vdiff-sweep --plan plan.json --trees TREES --inputs /path/to/kept-inputs --out sweep-out \
+    --row-budget 15m [--focus-max 200] [--newer]
+```
+
+- One row at a time, in plan order, each as a child process (own process group) killed when `--row-budget` runs out;
+  the row is then recorded as `timeout` and the sweep goes on. The child runs with `GOPROXY=off`; the sweep never
+  passes `--latest`. `--newer` compares with the newest version in the module cache instead of the plan's newer tree.
+- Without `GATE=ALLOW` a real run is refused (exit 2) before anything runs; `--dry-run` is not refused.
+- `sweep-out/<target id>.json` is the result record of a row: outcome (`no-difference`, `differences`,
+  `nothing-to-compare`, `error`, `timeout`, `no-inputs`, `no-tree`), counts, counts per class, the 12-digit digests of
+  the differing inputs, reach and focus counts, a hash of the report. It holds NO input, input name, crash or panic text,
+  and the child's stderr is dropped. A row with a record is skipped on the next run (delete the record to redo a row).
+- Exit 0 all rows recorded, 1 a row ended in `error` or `timeout`, 2 usage, unresolved plan, unsafe target id, refused run.
+- A record that says `differences` is a lead for a person: read the replay by hand (section 2) to see which input.
 
 ## 3. Read the output
 
@@ -47,4 +87,5 @@ difference, 1: differences (leads), 2: usage or build error. The replay runs wit
 - `focus.unmeasured_inputs` counts inputs whose process ended before a coverage profile was written.
 - Reach is a hint for the reading order. A difference on an input that reaches no changed function is still a
   lead (a changed variable or type is not listed as a function).
+- `focus.sampled_inputs` / `capped_inputs` say how many inputs the coverage runs covered and how many the cap left out.
 - Inputs appear by file name and a 12-digit SHA-256 prefix, never by content.

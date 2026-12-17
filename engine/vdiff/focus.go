@@ -234,7 +234,12 @@ type Focus struct {
 	Changed    int         `json:"changed"` // changed and removed functions (those with an old range)
 	Reached    int         `json:"reached"` // of those, reached by at least one input
 	Unmeasured int         `json:"unmeasured_inputs,omitempty"`
-	Note       string      `json:"note,omitempty"`
+	// Sampled is how many inputs the coverage runs covered; Capped how many were
+	// left out by the cap (--focus-max). A capped input counts as reaching nothing
+	// and is NOT in Unmeasured: reached_by counts the sample only.
+	Sampled int    `json:"sampled_inputs,omitempty"`
+	Capped  int    `json:"capped_inputs,omitempty"`
+	Note    string `json:"note,omitempty"`
 }
 
 // ApplyFocus adds the focus part to the report and puts the differences on
@@ -332,4 +337,51 @@ func RunCover(root, pkgRel, testName, modPath, dir string, names []string, env [
 	}
 	sort.Strings(unmeasured)
 	return reach, unmeasured, nil
+}
+
+// DefaultFocusMax is the default cap on the inputs one target's coverage runs
+// cover (one test process per input).
+const DefaultFocusMax = 200
+
+// PickSamples chooses the inputs for the coverage runs: the inputs that differ
+// first (their reach orders the report), then the others, each group by name,
+// cut at max. max <= 0 or max >= len(names) cuts nothing. cut is the number of
+// inputs left out.
+func PickSamples(names []string, diffs []Difference, max int) (sample []string, cut int) {
+	if max <= 0 || max >= len(names) {
+		return append([]string(nil), names...), 0
+	}
+	differs := map[string]bool{}
+	for _, d := range diffs {
+		differs[d.Input] = true
+	}
+	var first, rest []string
+	for _, n := range names {
+		if differs[n] {
+			first = append(first, n)
+		} else {
+			rest = append(rest, n)
+		}
+	}
+	sort.Strings(first)
+	sort.Strings(rest)
+	sample = append(first, rest...)[:max]
+	return sample, len(names) - max
+}
+
+// NoteCap records the sample size and, when the cap cut, how many inputs were
+// left out. It needs rep.Focus (call it after ApplyFocus).
+func NoteCap(rep *Report, sampled, cut int) {
+	if rep.Focus == nil {
+		return
+	}
+	rep.Focus.Sampled = sampled
+	rep.Focus.Capped = cut
+	if cut > 0 {
+		note := fmt.Sprintf("cap: only %d of %d inputs were run for coverage (--focus-max); %d input(s) count as reaching nothing and reached_by counts the sample only", sampled, sampled+cut, cut)
+		if rep.Focus.Note != "" {
+			note = rep.Focus.Note + "; " + note
+		}
+		rep.Focus.Note = note
+	}
 }
