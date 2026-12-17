@@ -183,6 +183,9 @@ pin, the registry records for the module, and a status. It only reads (go proxy,
 - `fix pending release`: a registry record says the fix is on the default branch and
   there is no newer release. Do not bump to a commit; re-check on the date in the
   record's `next`.
+- `no consumer`: neither Keyorix nor DashDiag lists the module (it left their module graph), so
+  there is no consumer PR; bump the harness by hand and say so in the PR. `tooling`: only a
+  `NOPINS` tool module requires it; not a library under test, ignore.
 - Fuzz the pin for exposure and the latest release or default branch for new bugs; a
   crash only on the pin is "bump the pin", a crash on both is a new report.
 

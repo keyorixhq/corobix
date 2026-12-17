@@ -13,6 +13,10 @@ since the pin, open registry records for the module, and a status:
   fix pending release no newer release, the default branch is ahead, and a
                       registry record for the module says it is fixed on the
                       default branch / unreleased (e.g. KFZ-2026-041)
+  no consumer         no consumer (keyorix/dashdiag) lists the module at all, so
+                      there is no consumer bump to make; bump the harness by hand
+  tooling             required only by harness dirs marked NOPINS (tool modules,
+                      not a library under test)
   current             otherwise
 
 Read-only: `go list -m -json` (module proxy), `gh api` GET calls, local files.
@@ -143,13 +147,18 @@ def main():
         active = [r["id"] for r in mine if r.get("disposition") == "active"]
         fixed_notes = [r["id"] for r in mine if FIX_RE.search((r.get("notes") or "") + " " + (r.get("versions") or ""))]
         pending = [r["id"] for r in mine if DEFAULT_RE.search((r.get("notes") or "") + " " + (r.get("versions") or ""))]
-        if newer == "yes":
+        cons = consumers(mod, pin)
+        if all((os.path.isfile(os.path.join(HERE, h, "NOPINS")) for h in e["harnesses"])):
+            status = "tooling"
+        elif cons == ["-"]:
+            status = "no consumer"
+        elif newer == "yes":
             status = "bump candidate"
         elif ahead not in ("?", "0") and pending:
             status = "fix pending release"
         else:
             status = "current" if newer in ("no",) else "unknown"
-        rows.append((mod, pin, ",".join(consumers(mod, pin)), latest, newer, ahead,
+        rows.append((mod, pin, ",".join(cons), latest, newer, ahead,
                      ",".join(active) or "-", ",".join(fixed_notes) or "-", status))
     hdr = ["module", "pin", "consumers", "latest", "newer", "default-branch commits ahead", "active KFZ", "KFZ mentioning a fix", "status"]
     out = ["| " + " | ".join(hdr) + " |", "|" + "---|" * len(hdr)]
