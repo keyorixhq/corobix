@@ -89,3 +89,25 @@ GATE=ALLOW crbx-fz vdiff-sweep --plan plan.json --trees TREES --inputs /path/to/
   lead (a changed variable or type is not listed as a function).
 - `focus.sampled_inputs` / `capped_inputs` say how many inputs the coverage runs covered and how many the cap left out.
 - Inputs appear by file name and a 12-digit SHA-256 prefix, never by content.
+
+## 4. Shared corpus and the nightly driver (DUALV1; built, never run on real libraries)
+
+```sh
+# one target: pool the kept inputs of both versions, keep those that reach changed code
+crbx-fz vdiff-feed --target ID --corpus pinned=/corpora/T/pinned --corpus newer=/corpora/T/newer \
+    --against /trees/T/newer --out /corpora-shared/T/shared --json /trees/T/pinned > feed-T.json
+crbx-fz vdiff --target ID --input /corpora-shared/T/shared --against /trees/T/newer --focus --json /trees/T/pinned
+
+# the night: dry run first (prints the steps, runs nothing) ...
+crbx-fz vdiff-night --plan plan.json --trees /trees --corpora /corpora --out /corpora-shared [--ids ids.tsv] [--shard I/N]
+# ... then the real run (a measurement: the owner's yes, then GATE=ALLOW)
+GATE=ALLOW crbx-fz vdiff-night --plan plan.json --trees /trees --corpora /corpora --out /corpora-shared --run --json > night.json
+```
+
+- Layout: `/trees/<target id>/{pinned,newer}` are the two checkouts of the library, `/corpora/<target id>/{pinned,newer}`
+  the kept inputs of each version (what `quick --keep` or the fuzz runs leave).
+- `plan.json` is `vdiff-plan --json`. A row without kept inputs, a missing tree or an id that is not one path element
+  is `skipped` with the reason; a row where no input reaches changed code is `no-reach` and is not replayed.
+- The summary lists the statuses and the differences summed by class. A difference is a lead for a person, not a finding.
+- Not built (they touch keyorix infrastructure): the `-next` sibling modules and their weekly sync, the allowlist
+  row, the 70/30 budget split.

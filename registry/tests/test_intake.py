@@ -330,6 +330,23 @@ class FindingIntake(unittest.TestCase):
         rc, out = self.t.fz("check")
         self.assertEqual(rc, 0, out)  # a filed record passes the registry's own check
 
+    def test_library_version_is_kept_and_checked(self):
+        # DUALV1: the version of the fuzzed library travels in the record
+        self.put("a.json", _engine_rec(library_version="v1.4.2"))
+        rc, out = self.t.fz("intake", "--finding", self.d, "--scope", "upstream", "--apply")
+        self.assertEqual(rc, 0, out)
+        r = next(iter(self.t.records().values()))
+        self.assertEqual(r["crbxfz"]["library_version"], "v1.4.2")
+        self.assertEqual(r["versions"], "v1.4.2")
+        rc, out = self.t.fz("check")
+        self.assertEqual(rc, 0, out)
+        # a record without it is filed as before, and a malformed value is refused
+        self.put("a.json", _engine_rec(signature="3f04a8de6151ca8706e01448e7a4ab3a", library_version="../x y"))
+        rc, out = self.t.fz("intake", "--finding", self.d, "--scope", "upstream", "--apply")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("library_version", out)
+        self.assertEqual(len(self.t.records()), 1)
+
     def test_same_signature_is_known_not_new(self):
         self.put("a.json", _engine_rec())
         self.t.fz("intake", "--finding", self.d, "--scope", "first-party", "--apply")

@@ -22,6 +22,7 @@ RUNTIME_CLASSES = {"panic-index", "panic-nil"}
 MAX_EVIDENCE = 160
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 SIG = re.compile(r"[0-9a-f]{32}")
+LIBVER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
 
 
 def validate(r):
@@ -47,6 +48,9 @@ def validate(r):
         errs.append("class %r is not a crbx-fz class" % r.get("class"))
     if isinstance(r.get("signature"), str) and not SIG.fullmatch(r["signature"]):
         errs.append("signature is not 32 hex")
+    lv = r.get("library_version")
+    if lv is not None and (not isinstance(lv, str) or not LIBVER.fullmatch(lv)):
+        errs.append("library_version is not a module version or tag")
     if r.get("severity") != "unrated":
         errs.append("severity must be 'unrated', got %r" % r.get("severity"))
     if isinstance(rep, dict) and rep.get("input_kept") is not False:
@@ -82,6 +86,12 @@ def build(fz, recs, r, scope):
                      "commit": r.get("commit", ""),
                      "verdict": {"label": t.get("label", ""), "rule": t.get("rule", ""),
                                  "confidence": t.get("confidence", "")}}
+    if r.get("library_version"):
+        # the version of the fuzzed library (engine field library_version); `versions` is the
+        # registry's free-text field and is filled only when it is empty, never overwritten
+        rec["crbxfz"]["library_version"] = r["library_version"]
+        if not rec.get("versions"):
+            rec["versions"] = r["library_version"]
     if r.get("evidence"):
         rec["crbxfz"]["evidence"] = r["evidence"]
     rec["notes"] = "Filed from crbx-fz (%s): %s. Engine verdict: %s. Not yet reviewed by a person." % (

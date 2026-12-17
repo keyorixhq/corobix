@@ -129,6 +129,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	only := fs.String("target", "", "fuzz only the target with this id (as shown by discover)")
 	conf := fs.String("conf", "", "a corobix fuzz.conf: MODULE_DIR and DEFAULT_FUZZTIME are read from it (never executed)")
 	sarifPath := fs.String("sarif", "", "write SARIF 2.1.0 results to this file (- for stdout)")
+	libraryVersion := fs.String("library-version", "", "version of the fuzzed library recorded in each finding (library_version); default: the git tag that points at HEAD of the checkout, else none")
 	findingsDir := fs.String("findings", "", "write one registry record (finding.json, schema "+finding.Schema+") per finding into this directory")
 	asJSON := fs.Bool("json", false, "machine-readable summary on stdout")
 	keep := fs.Bool("keep", false, "keep DIR/.crbx-fz when nothing was found (it is kept when something was)")
@@ -368,6 +369,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		for _, f := range found {
 			recs = append(recs, finding.New(f, finding.Options{
 				Module: res.Module, Version: version, Root: root, Commit: headCommit(root), Now: time.Now(),
+				LibraryVersion: libVersion(*libraryVersion, root),
 			}))
 		}
 		paths, err := finding.WriteDir(*findingsDir, recs)
@@ -422,6 +424,20 @@ func emptyQuick(sarifPath string, asJSON bool, module string, stdout, stderr io.
 // checkout or git is missing: a record without a commit is still valid.
 func headCommit(root string) string {
 	out, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// libVersion is the version of the fuzzed library for a record: the flag when
+// given, else the tag that points exactly at HEAD, else "" (the field is then
+// left out; it is never guessed from a branch name or a commit).
+func libVersion(flagVal, root string) string {
+	if flagVal != "" {
+		return flagVal
+	}
+	out, err := exec.Command("git", "-C", root, "describe", "--tags", "--exact-match", "HEAD").Output()
 	if err != nil {
 		return ""
 	}

@@ -69,6 +69,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/oracle"
 	"github.com/keyorixhq/corobix/engine/selftest"
 	"github.com/keyorixhq/corobix/engine/target"
+	"github.com/keyorixhq/corobix/engine/vdiffnight"
 	"github.com/keyorixhq/corobix/engine/vdiffplan"
 	"github.com/keyorixhq/corobix/engine/vdiffsweep"
 )
@@ -102,6 +103,10 @@ usage:
                     the inputs on which the two behave differently; leads for a person, not findings; exit 1 if any
                     --focus: also list the functions that differ, which of them the inputs reach, and the differences
                     on inputs that reach changed functions first (additive; same differences, same exit code)
+  crbx-fz vdiff-feed --target ID --corpus LABEL=DIR --corpus LABEL=DIR (--newer | --against DIR) [--out DIR] [--json] [DIR]
+                    shared corpus for vdiff: inputs of both versions, kept when they reach changed code
+  crbx-fz vdiff-night --plan plan.json --trees DIR --corpora DIR [--ids FILE] [--out DIR] [--max-targets N] [--run] [--json]
+                    nightly driver over a vdiff-plan: dry run by default (prints the steps), --run needs GATE=ALLOW
   crbx-fz vdiff-plan --conf targets.conf (--newer-list FILE | --newer | --live) [--module DIR] [--budget FILE] [--libs FILE] [--inputs DIR] [--trees DIR [--ids FILE]] [--json]
                     list the targets whose library is pinned behind a newer version (target, library, pinned, newer,
                     kept inputs yes/no/unknown) as TSV or JSON; reads files only, --live asks go list -m -u all
@@ -185,6 +190,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdVdiff(args[1:], stdout, stderr)
 	case "vdiff-plan":
 		return vdiffplan.Main(args[1:], stdout, stderr)
+	case "vdiff-feed":
+		return cmdVdiffFeed(args[1:], stdout, stderr)
+	case "vdiff-night":
+		return vdiffnight.Main(args[1:], stdout, stderr)
 	case "vdiff-sweep":
 		return vdiffsweep.Main(args[1:], stdout, stderr, vdiffsweep.ExecRunner)
 	case "export-features":

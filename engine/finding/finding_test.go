@@ -103,3 +103,28 @@ func TestWriteDirNamesBySignature(t *testing.T) {
 		t.Fatal("invalid record written")
 	}
 }
+
+// DUALV1: the fuzzed library version travels in the record, is optional, and is
+// one short token (it cannot carry a path or free text into the registry).
+func TestLibraryVersionIsRecordedAndChecked(t *testing.T) {
+	o := opts()
+	o.LibraryVersion = "v1.4.2"
+	r := New(sample(triage.ClassPanicIndex, "index out of range [5] with length 3"), o)
+	if r.LibraryVersion != "v1.4.2" || Validate(r) != nil {
+		t.Fatalf("record %+v: %v", r, Validate(r))
+	}
+	b, _ := json.Marshal(r)
+	if !strings.Contains(string(b), `"library_version":"v1.4.2"`) {
+		t.Errorf("not in the JSON: %s", b)
+	}
+	none, _ := json.Marshal(New(sample(triage.ClassPanicIndex, "x"), opts()))
+	if strings.Contains(string(none), "library_version") {
+		t.Errorf("an empty version must be left out: %s", none)
+	}
+	for _, bad := range []string{"../etc", "v1 2", "v1\n", strings.Repeat("v", 65), "-v1"} {
+		r.LibraryVersion = bad
+		if Validate(r) == nil {
+			t.Errorf("library_version %q was accepted", bad)
+		}
+	}
+}

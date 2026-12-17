@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -39,9 +40,15 @@ type Record struct {
 	Triage    Triage   `json:"triage"`
 	Location  Location `json:"location"`
 	Commit    string   `json:"commit,omitempty"` // revision of the code under test
-	Evidence  string   `json:"evidence,omitempty"`
-	Repro     Repro    `json:"repro"`
-	Dates     Dates    `json:"dates"`
+	// LibraryVersion is the version of the library that was fuzzed (module
+	// version or tag), so that a finding found on the pinned version and one
+	// found on the newer version of a dual-version run (DUALV1) are told apart.
+	// Optional and additive to v1; the registry keeps it as crbxfz.library_version
+	// and, when the record has no `versions` yet, as `versions`.
+	LibraryVersion string `json:"library_version,omitempty"`
+	Evidence       string `json:"evidence,omitempty"`
+	Repro          Repro  `json:"repro"`
+	Dates          Dates  `json:"dates"`
 	// Attribution is a proposal (fault and verdict) until a person confirms it;
 	// see attribution.go. Additive to crbx-fz.finding/v1.
 	Attribution Attribution `json:"attribution"`
@@ -83,11 +90,13 @@ type Dates struct {
 
 // Options is what New needs besides the finding.
 type Options struct {
-	Module  string    // module path of the code under test
-	Version string    // crbx-fz version
-	Root    string    // module directory, locations are made relative to it
-	Commit  string    // revision under test, may be empty
-	Now     time.Time // found date
+	Module  string // module path of the code under test
+	Version string // crbx-fz version
+	Root    string // module directory, locations are made relative to it
+	Commit  string // revision under test, may be empty
+	// LibraryVersion is the version of the fuzzed library, may be empty.
+	LibraryVersion string
+	Now            time.Time // found date
 }
 
 // New builds the record of a finding.
@@ -97,20 +106,21 @@ func New(f run.Finding, o Options) Record {
 		line = 1
 	}
 	return Record{
-		Schema:      Schema,
-		Title:       f.Target.DisplayName() + " " + triage.Describe(f.Class),
-		Module:      o.Module,
-		Class:       f.Class,
-		Severity:    "unrated",
-		Signature:   sarif.Fingerprint(f.Signature),
-		Source:      Source{Tool: "crbx-fz", Version: o.Version, Target: f.Target.ID},
-		Triage:      Triage{Label: f.Rating.Label, Rule: f.Rating.Rule, Confidence: f.Rating.Confidence},
-		Location:    Location{File: filepath.ToSlash(file), Line: line},
-		Commit:      o.Commit,
-		Evidence:    f.RuntimeMessage(),
-		Repro:       Repro{Command: "crbx-fz quick --target '" + f.Target.ID + "' .", InputKept: false},
-		Dates:       Dates{Found: o.Now.UTC().Format("2006-01-02")},
-		Attribution: Propose(f),
+		Schema:         Schema,
+		Title:          f.Target.DisplayName() + " " + triage.Describe(f.Class),
+		Module:         o.Module,
+		Class:          f.Class,
+		Severity:       "unrated",
+		Signature:      sarif.Fingerprint(f.Signature),
+		Source:         Source{Tool: "crbx-fz", Version: o.Version, Target: f.Target.ID},
+		Triage:         Triage{Label: f.Rating.Label, Rule: f.Rating.Rule, Confidence: f.Rating.Confidence},
+		Location:       Location{File: filepath.ToSlash(file), Line: line},
+		Commit:         o.Commit,
+		LibraryVersion: o.LibraryVersion,
+		Evidence:       f.RuntimeMessage(),
+		Repro:          Repro{Command: "crbx-fz quick --target '" + f.Target.ID + "' .", InputKept: false},
+		Dates:          Dates{Found: o.Now.UTC().Format("2006-01-02")},
+		Attribution:    Propose(f),
 	}
 }
 
@@ -120,6 +130,10 @@ var classes = map[string]bool{
 	triage.ClassSuperlinear: true, triage.ClassMismatch: true, triage.ClassUnknown: true,
 	triage.ClassCSanitizer: true, triage.ClassCFault: true, triage.ClassSibling: true,
 }
+
+// versionRe is what a library version may look like: a module version, a pseudo
+// version or a tag. One short token, nothing that could carry a path or text.
+var versionRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
 
 // MaxEvidence is the longest evidence text a record may carry.
 const MaxEvidence = 160
@@ -143,6 +157,9 @@ func Validate(r Record) error {
 	}
 	if !classes[r.Class] {
 		bad("class %q is not a crbx-fz class", r.Class)
+	}
+	if r.LibraryVersion != "" && !versionRe.MatchString(r.LibraryVersion) {
+		bad("library_version %q is not a module version or tag (letters, digits, . _ + -; at most 64 bytes)", r.LibraryVersion)
 	}
 	if r.Severity != "unrated" {
 		bad("severity must be \"unrated\" (a person rates it at intake), got %q", r.Severity)
