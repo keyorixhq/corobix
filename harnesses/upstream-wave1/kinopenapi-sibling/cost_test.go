@@ -25,8 +25,8 @@ func FuzzKinVisitCost(f *testing.F) {
 		if len(schemaJSON) == 0 || len(instJSON) == 0 || len(schemaJSON) > 256 || len(instJSON) > 256 || !json.Valid(instJSON) {
 			return
 		}
-		for _, kw := range []string{"$ref", "$id", "$anchor"} {
-			if strings.Contains(string(schemaJSON), kw) {
+		for _, kw := range []string{"$ref", "$id", "$anchor"} { // case-insensitive: see hasWrapSensitiveKeyword in ../jsonschema/cost_test.go
+			if strings.Contains(strings.ToLower(string(schemaJSON)), kw) {
 				return
 			}
 		}

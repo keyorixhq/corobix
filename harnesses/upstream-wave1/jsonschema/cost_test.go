@@ -40,6 +40,23 @@ func scaleInstance(i []byte, k int) []byte {
 	return []byte(`[` + strings.Join(parts, ",") + `]`)
 }
 
+// hasWrapSensitiveKeyword reports a keyword whose meaning changes when the
+// schema is wrapped in allOf x k. The match is case-insensitive: encoding/json
+// folds key case when google/jsonschema-go decodes a schema, so "$reF":"#" is a
+// reference to the root (the same folding as the "$REF" spelling of
+// jsonschema-go-1). A case-sensitive filter let {"AnYOf":[{"items":{"$reF":"#"}}]}
+// through, where "#" then meant the k-fold wrapper and the cost grew as
+// k^depth: a harness artifact, not a library finding (found 2026-12-17).
+func hasWrapSensitiveKeyword(schema []byte) bool {
+	low := strings.ToLower(string(schema))
+	for _, kw := range []string{"$ref", "$dynamicref", "$recursiveref", "$anchor", "$dynamicanchor", "$id"} {
+		if strings.Contains(low, kw) {
+			return true
+		}
+	}
+	return false
+}
+
 func wrapItems(s []byte) []byte { return []byte(`{"type":"array","items":` + string(s) + `}`) }
 
 func FuzzJSONSchemaCost(f *testing.F) {
@@ -52,10 +69,8 @@ func FuzzJSONSchemaCost(f *testing.F) {
 		}
 		// Wrapping the schema changes what "#" and other references mean, so
 		// cost would grow for a reason that is ours, not the library's.
-		for _, kw := range []string{"$ref", "$dynamicRef", "$recursiveRef", "$anchor", "$dynamicAnchor", "$id"} {
-			if strings.Contains(string(schema), kw) {
-				return
-			}
+		if hasWrapSensitiveKeyword(schema) {
+			return
 		}
 		sch := map[int][]byte{1: scaleSchema(schema, 1), 2: scaleSchema(schema, 2), 4: scaleSchema(schema, 4)}
 		ins := map[int][]byte{1: scaleInstance(inst, 1), 2: scaleInstance(inst, 2), 4: scaleInstance(inst, 4)}
