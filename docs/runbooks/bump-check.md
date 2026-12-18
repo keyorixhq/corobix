@@ -51,6 +51,19 @@ Modules only in one go.mod are listed under "Added" / "Removed": nothing to comp
 `differs` with `0 of N` changed functions reached is possible (a changed constant, type or variable is not a function) and
 `no-diff` with a high `reached` is normal: the input reached changed code and behaved the same.
 
+## 2b. Lessons of the first real run (2026-12-18, digitorus/pkcs7 bump of 2026-12-16)
+
+- `--trees` must be **writable copies**: the replay writes `.crbx-fz` into both the old and the new tree. A module cache
+  (`$(go env GOMODCACHE)`) is read-only, so the run ends with state `error` ("replay outcome: error"). Fill a directory
+  with `go mod download` and `chmod -R u+w` it (or copy the two trees), then point `--trees` at it. The proposed CI step in
+  section 4 must do the same.
+- The **target id** that names the input directory under `--inputs` is not the fuzz function name but
+  `<package path with / replaced by ->__<FuzzName>`, for example `github.com-digitorus-pkcs7__FuzzPKCS7Parse`; `--libs` and
+  `--ids` use the same id. With plain names the state is `no-inputs`.
+- Result of that run: `no-diff` on 330 kept inputs (four targets), but **0 of 16** changed functions reached; after 20 minutes of
+  fuzzing the new version (73 new inputs, one target) again `no-diff`, **0 of 4** reached. A `no-diff` with a low reach is
+  weak evidence: the changed code is not exercised by the inputs. Read the last column before the state.
+
 ## 3. Limits
 
 - Only inputs we **already keep** are replayed, and only a difference on such an input is seen. A new branch, a new
