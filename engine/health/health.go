@@ -51,9 +51,13 @@ type Report struct {
 	// Control is the verdict of the harness on the unchanged code, run before any
 	// changed copy: "ok", or why it is not (a harness that fails or does not build
 	// on the original says nothing about changed copies, so none are run).
-	Control string    `json:"control"`
-	Callees bool      `json:"callees,omitempty"` // functions the target calls were changed too
-	Results []Outcome `json:"results"`
+	Control string `json:"control"`
+	Callees bool   `json:"callees,omitempty"` // functions the target calls were changed too
+	// CalleeDepth is how many call levels were followed; set only above 1.
+	CalleeDepth int `json:"callee_depth,omitempty"`
+	// NoMutantsReason says why no changed copy was made, when none was.
+	NoMutantsReason string    `json:"no_mutants_reason,omitempty"`
+	Results         []Outcome `json:"results"`
 	// The survivors split by whether the seeds of the harness execute the changed line.
 	SurvivedReached      int `json:"survived_reached"`
 	SurvivedNotReached   int `json:"survived_not_reached"`
@@ -90,6 +94,9 @@ type Options struct {
 	// directly (one level). For a thin wrapper with no condition of its own this is
 	// what gives it any changed copy at all.
 	Callees bool
+	// CalleeDepth is how many call levels Callees follows (0 or 1: the direct calls
+	// only; at most MaxCalleeDepth). A value above 1 implies Callees.
+	CalleeDepth int
 	// NoControl skips the run on the unchanged code.
 	NoControl bool
 	// Resources also measures CPU time and peak memory of every run (Linux only).
@@ -115,6 +122,12 @@ type Options struct {
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
+
+// noteCalleesDepth is the note for a run that follows calls to depth (>1) levels. Reach
+// is the coverage of the whole package, so it is labelled for a callee at any depth.
+func noteCalleesDepth(depth int) string {
+	return fmt.Sprintf("The target function and the functions of its package that it calls, followed to depth %d, are changed; calls further down and other packages are not. ", depth) + noteReach
+}
 
 const note = "Only the target function itself is changed, not the code it calls. " + noteReach
 
@@ -143,12 +156,28 @@ var fuzzOne = fzrun.FuzzOneWith
 // ErrInterrupted is returned. A second signal ends the process the usual way.
 func RunWith(root string, t target.Target, per time.Duration, max int, logf func(string, ...interface{}), opt Options) (_ Report, retErr error) {
 	start := time.Now()
+	if opt.CalleeDepth != 0 {
+		if err := CheckCalleeDepth(opt.CalleeDepth); err != nil {
+			return Report{Target: t.ID, Note: note}, err
+		}
+		if opt.CalleeDepth > 1 {
+			opt.Callees = true
+		}
+	}
+	depth := 1
+	if opt.CalleeDepth > 1 {
+		depth = opt.CalleeDepth
+	}
 	rep := Report{Target: t.ID, Note: note, Callees: opt.Callees}
 	if opt.Resources && !fzrun.ResourcesSupported {
 		rep.ResourceNote = noteNoResources
 	}
 	if opt.Callees {
 		rep.Note = noteCallees
+		if depth > 1 {
+			rep.Note = noteCalleesDepth(depth)
+			rep.CalleeDepth = depth
+		}
 	}
 	if t.Pair != nil {
 		return rep, fmt.Errorf("%s is a pair of functions; health changes one function, pick a single-function target", t.ID)
@@ -170,7 +199,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		if err != nil {
 			return rep, err
 		}
-		cal, err := CalleeMutants(file, src, t.Name, t.Recv, 0)
+		cal, err := CalleeMutantsDepth(file, src, t.Name, t.Recv, depth, 0)
 		if err != nil {
 			return rep, err
 		}
@@ -183,11 +212,18 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	}
 	nLogic := len(ms)
 	if opt.CostMutants {
-		costMs, err = CostMutants(file, src, t.Name, t.Recv, opt.Callees, max)
+		cdepth := 0
+		if opt.Callees {
+			cdepth = depth
+		}
+		costMs, err = CostMutantsDepth(file, src, t.Name, t.Recv, cdepth, max)
 		if err != nil {
 			return rep, err
 		}
 		ms = append(ms, costMs...)
+	}
+	if len(ms) == 0 {
+		rep.NoMutantsReason = noMutantsReason(opt.Callees, depth, opt.CostMutants)
 	}
 	tmp, err := os.MkdirTemp("", "crbxfz-health")
 	if err != nil {
@@ -389,4 +425,20 @@ func control(o fzrun.Outcome) string {
 // notBuilt reports a go test output of a copy that did not compile or set up.
 func notBuilt(out string) bool {
 	return strings.Contains(out, "[build failed]") || strings.Contains(out, "[setup failed]")
+}
+
+// noMutantsReason is the text for Report.NoMutantsReason.
+func noMutantsReason(callees bool, depth int, cost bool) string {
+	what := "logic operators"
+	if cost {
+		what = "logic operators or cost insertion points"
+	}
+	switch {
+	case !callees:
+		return "no " + what + " in the target (try --callees or --callee-depth N to include the functions it calls)"
+	case depth == 1:
+		return "no " + what + " in the target and in the functions it calls directly (try --callee-depth N, up to 4)"
+	default:
+		return fmt.Sprintf("no %s in the target and in callees to depth %d", what, depth)
+	}
 }

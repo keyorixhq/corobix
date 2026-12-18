@@ -36,8 +36,11 @@ type Mutant struct {
 	// file that holds it, Callee its name (Recv.Name for a method).
 	File   string `json:"file,omitempty"`
 	Callee string `json:"callee,omitempty"`
-	Source []byte `json:"-"` // the whole file with the change applied
-	col    int    // byte column of the change on Line, for the coverage lookup
+	// CalleeDepth is the call level the function was found at (--callee-depth); set
+	// only below the first level, so the JSON of a depth-1 run is unchanged.
+	CalleeDepth int    `json:"callee_depth,omitempty"`
+	Source      []byte `json:"-"` // the whole file with the change applied
+	col         int    // byte column of the change on Line, for the coverage lookup
 }
 
 // Name is a short human description: operator, line and the change.
@@ -75,6 +78,17 @@ func Mutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, e
 	return spread(mutateDecl(fset, src, decl), max), nil
 }
 
+// MaxCalleeDepth is the deepest call level --callee-depth accepts.
+const MaxCalleeDepth = 4
+
+// CheckCalleeDepth is nil for a depth in 1..MaxCalleeDepth.
+func CheckCalleeDepth(n int) error {
+	if n < 1 || n > MaxCalleeDepth {
+		return fmt.Errorf("callee depth %d is out of range, want 1..%d", n, MaxCalleeDepth)
+	}
+	return nil
+}
+
 // CalleeMutants builds the changed copies of the functions the target calls directly
 // and that are declared in the same package (same directory): a plain call f(...) and,
 // for a method target, a call r.m(...) on its own receiver. Calls further down are not
@@ -82,14 +96,21 @@ func Mutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, e
 // function it changes. It is meant for a target that is a thin wrapper with no
 // conditions of its own, which Mutants leaves with nothing to change.
 func CalleeMutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, error) {
-	cs, err := calleeDecls(filename, src, fn, recv)
+	return CalleeMutantsDepth(filename, src, fn, recv, 1, max)
+}
+
+// CalleeMutantsDepth is CalleeMutants following the calls transitively to depth levels
+// (1 = direct calls only, the same list CalleeMutants gives). A copy found below the
+// first level has CalleeDepth set.
+func CalleeMutantsDepth(filename string, src []byte, fn, recv string, depth, max int) ([]Mutant, error) {
+	cs, err := calleeDeclsDepth(filename, src, fn, recv, depth)
 	if err != nil {
 		return nil, err
 	}
 	var ms []Mutant
 	for _, c := range cs {
 		for _, m := range mutateDecl(c.fset, c.src, c.decl) {
-			m.File, m.Callee = c.path, c.name
+			m.File, m.Callee, m.CalleeDepth = c.path, c.name, c.mutantDepth()
 			ms = append(ms, m)
 		}
 	}
@@ -102,11 +123,30 @@ type calleeDecl struct {
 	fset       *token.FileSet
 	src        []byte
 	decl       *ast.FuncDecl
+	depth      int // call level it was first found at, 1 = called by the target itself
+}
+
+// mutantDepth is the value for Mutant.CalleeDepth: 0 (omitted) at the first level.
+func (c calleeDecl) mutantDepth() int {
+	if c.depth > 1 {
+		return c.depth
+	}
+	return 0
 }
 
 // calleeDecls finds the declarations of the functions the target calls directly (see
 // CalleeMutants), in the order of their first call.
 func calleeDecls(filename string, src []byte, fn, recv string) ([]calleeDecl, error) {
+	return calleeDeclsDepth(filename, src, fn, recv, 1)
+}
+
+// calleeDeclsDepth finds the declarations of the functions the target calls, following
+// calls breadth first to depth levels: all of level 1 (in the order of first call in the
+// target), then level 2 (the callees of each level-1 function in turn, in that order),
+// and so on. Every function is listed once, at the shallowest level it is reached at; the
+// target itself is never listed; a call to a function with no declaration in the package
+// is dropped. A method's own receiver variable is used for the calls it makes.
+func calleeDeclsDepth(filename string, src []byte, fn, recv string, depth int) ([]calleeDecl, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, filename, src, parser.SkipObjectResolution)
 	if err != nil {
@@ -116,33 +156,37 @@ func calleeDecls(filename string, src []byte, fn, recv string) ([]calleeDecl, er
 	if decl == nil {
 		return nil, fmt.Errorf("function %s not found in %s", display(recv, fn), filename)
 	}
-	rv := recvVar(decl)
 	type key struct{ recv, name string }
-	called := map[key]bool{}
-	var order []key
-	add := func(k key) {
-		if !called[k] && !(k.name == fn && k.recv == recv) {
-			called[k] = true
-			order = append(order, k)
-		}
-	}
-	ast.Inspect(decl.Body, func(n ast.Node) bool {
-		c, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		switch fun := c.Fun.(type) {
-		case *ast.Ident:
-			add(key{"", fun.Name})
-		case *ast.SelectorExpr:
-			if id, ok := fun.X.(*ast.Ident); ok && rv != "" && id.Name == rv {
-				add(key{recv, fun.Sel.Name})
+	// callsOf lists the calls of d that count, in the order of their first call.
+	callsOf := func(d *ast.FuncDecl) []key {
+		rv, rt := recvVar(d), recvName(d)
+		var ks []key
+		seen := map[key]bool{}
+		ast.Inspect(d.Body, func(n ast.Node) bool {
+			c, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
 			}
-		}
-		return true
-	})
-	if len(order) == 0 {
-		return nil, nil
+			var k key
+			switch fun := c.Fun.(type) {
+			case *ast.Ident:
+				k = key{"", fun.Name}
+			case *ast.SelectorExpr:
+				id, ok := fun.X.(*ast.Ident)
+				if !ok || rv == "" || id.Name != rv {
+					return true
+				}
+				k = key{rt, fun.Sel.Name}
+			default:
+				return true
+			}
+			if !seen[k] {
+				seen[k] = true
+				ks = append(ks, k)
+			}
+			return true
+		})
+		return ks
 	}
 	dir := filepath.Dir(filename)
 	ents, err := os.ReadDir(dir)
@@ -157,27 +201,54 @@ func calleeDecls(filename string, src []byte, fn, recv string) ([]calleeDecl, er
 		}
 	}
 	sort.Strings(names)
-	var out []calleeDecl
-	for _, k := range order {
-		for _, n := range names {
-			path := filepath.Join(dir, n)
-			b, pf, pfs := src, f, fset
-			if path != filename {
-				pfs = token.NewFileSet()
-				if b, err = os.ReadFile(path); err != nil {
-					continue
-				}
-				if pf, err = parser.ParseFile(pfs, path, b, parser.SkipObjectResolution); err != nil {
-					continue
-				}
-			}
-			d := findDecl(pf, k.name, k.recv)
-			if d == nil {
-				continue
-			}
-			out = append(out, calleeDecl{path: path, name: display(k.recv, k.name), fset: pfs, src: b, decl: d})
-			break
+	type parsed struct {
+		fset *token.FileSet
+		src  []byte
+		f    *ast.File
+	}
+	cache := map[string]*parsed{filename: {fset, src, f}}
+	load := func(path string) *parsed {
+		if p, ok := cache[path]; ok {
+			return p
 		}
+		var p *parsed
+		if b, err := os.ReadFile(path); err == nil {
+			pfs := token.NewFileSet()
+			if pf, err := parser.ParseFile(pfs, path, b, parser.SkipObjectResolution); err == nil {
+				p = &parsed{pfs, b, pf}
+			}
+		}
+		cache[path] = p
+		return p
+	}
+	visited := map[key]bool{{recv, fn}: true}
+	var out []calleeDecl
+	frontier := []*ast.FuncDecl{decl}
+	for level := 1; level <= depth && len(frontier) > 0; level++ {
+		var next []*ast.FuncDecl
+		for _, d := range frontier {
+			for _, k := range callsOf(d) {
+				if visited[k] {
+					continue
+				}
+				visited[k] = true
+				for _, n := range names {
+					path := filepath.Join(dir, n)
+					p := load(path)
+					if p == nil {
+						continue
+					}
+					cd := findDecl(p.f, k.name, k.recv)
+					if cd == nil {
+						continue
+					}
+					out = append(out, calleeDecl{path: path, name: display(k.recv, k.name), fset: p.fset, src: p.src, decl: cd, depth: level})
+					next = append(next, cd)
+					break
+				}
+			}
+		}
+		frontier = next
 	}
 	return out, nil
 }

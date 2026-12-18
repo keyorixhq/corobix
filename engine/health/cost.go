@@ -166,6 +166,16 @@ func applyEdits(src []byte, edits []edit) []byte {
 // are returned (0 = all), spread over the list. The order is fixed, so two runs on one
 // file give the same list.
 func CostMutants(filename string, src []byte, fn, recv string, callees bool, max int) ([]Mutant, error) {
+	depth := 0
+	if callees {
+		depth = 1
+	}
+	return CostMutantsDepth(filename, src, fn, recv, depth, max)
+}
+
+// CostMutantsDepth is CostMutants with the callees followed to depth levels (0 = the
+// target only, 1 = the set CostMutants gives with callees).
+func CostMutantsDepth(filename string, src []byte, fn, recv string, depth, max int) ([]Mutant, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, filename, src, parser.SkipObjectResolution)
 	if err != nil {
@@ -176,8 +186,8 @@ func CostMutants(filename string, src []byte, fn, recv string, callees bool, max
 		return nil, fmt.Errorf("function %s not found in %s", display(recv, fn), filename)
 	}
 	ms := costDecl(fset, src, f, decl)
-	if callees {
-		cs, err := calleeDecls(filename, src, fn, recv)
+	if depth > 0 {
+		cs, err := calleeDeclsDepth(filename, src, fn, recv, depth)
 		if err != nil {
 			return nil, err
 		}
@@ -193,7 +203,7 @@ func CostMutants(filename string, src []byte, fn, recv string, callees bool, max
 				continue
 			}
 			for _, m := range costDecl(cfs, c.src, cf, d) {
-				m.File, m.Callee = c.path, c.name
+				m.File, m.Callee, m.CalleeDepth = c.path, c.name, c.mutantDepth()
 				ms = append(ms, m)
 			}
 		}
