@@ -9,7 +9,7 @@ source "$(dirname "$0")/env.sh"
 md_record_self "$@"
 : "${CRBX_FZ:?path to crbx-fz}"
 H3="${H3:-$MD_ROOT/src/crbx/experiments/ai-harness-3/harnesses}"
-out="$MD_RES/eng1v"; work="$MD_ROOT/eng1v"; mkdir -p "$out" "$work"
+out="$MD_RES/${OUT_NAME:-eng1v}"; work="$MD_ROOT/eng1v"; mkdir -p "$out" "$work"
 cpus="$(physical_cpus 4)"
 
 # lib dir under harnesses/, go module, version the harnesses were written against (ai-harness-3/ai-harness-4 READMEs)
@@ -28,6 +28,8 @@ fetch_lib() { # lib -> $work/lib/<lib> (writable copy of the module at the pinne
 # harness dir | lib | health target id | what it wraps
 while IFS='|' read -r dir lib target; do
   [ -z "$dir" ] && continue
+  # ONLY='h02|h04' runs just the matching harness dirs (re-measure after a harness change)
+  if [ -n "${ONLY:-}" ] && ! [[ "$dir" =~ $ONLY ]]; then continue; fi
   fetch_lib "$lib" || continue
   copy="$work/run-$dir"; rm -rf "$copy"; cp -R "$work/lib/$lib" "$copy"
   mkdir -p "$copy/aiharness3/$lib"; cp -R "$H3/$lib/$dir" "$copy/aiharness3/$lib/$dir"
