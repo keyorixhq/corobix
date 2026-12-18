@@ -34,6 +34,10 @@ Every row says which repo gets the PR. Nothing public (upstream issues, comments
 | Item | Repo | Notes |
 |---|---|---|
 | PD2 resume: 14.6 more clean worker-hours of `FuzzStorageBackendDifferentialV2` (7-minute chunks, CT 270, cached 3,294-entry corpus) to reach the 20 h negative-result target | keyorix | needs pve01 gate and his "da"; low priority |
+| HANDLER-ORACLE-1 (queued in the harness 2026-12-18, independent of HARDMUT-1): recount and add generic oracles for the top 10 uncovered operations; ORIGINAL ROW: Handler fuzzing with generic oracles: attach non-5xx, OpenAPI validity, canary-secret and REST/gRPC parity oracles to the authzdiff operations that still have no oracle family (V5 rank list, 134 uncovered operations at the last count) | keyorix | agent sessions, code only; start after HARDMUT-1 so the benchmark exists; first re-count what is still uncovered |
+| Queued 2026-12-18 in the harness: ORH-COVERAGE-3 (oracle-health entries for up to 8 more targets), FUZZ-HARNESS-GAPS-1 (CANARY-TOK1 + HW-ROLLBACK1); on pve01 after ESEED2: ERCONV1 (converter from oracle-health output to the parity gate's `id<TAB>word`, ENG-RIG-3) | keyorix / corobix-private | code only; the parity run itself needs the owner's yes and the gate |
+| TIMING-MEASURE-1: dudect-style timing measurement tool for PAT/token/MAC/password compares and pre-auth lookups, with null and positive controls, plus a runbook (queued in the harness 2026-12-18); the real measurement runs later on a dedicated Elastic Metal server | keyorix | order/delete the server only on the owner's word |
+| SSO-STATE-AUDIT-1: table of SAML/OIDC/SSO flow steps x hostile-IdP behaviours, which are covered by a fuzz target (docs only, queued in the harness 2026-12-18); NOT COVERED cells become rows here | keyorix | candidate product findings go to the owner, not fixed in the session |
 | Result analysis of run 4 and E4, result docs for talks | project docs | thresholds are pre-registered |
 | ESEED2 verification and PR | corobix-private | after its run |
 | ENG-CLEAN: `health` leaves the killing input in `testdata/fuzz` and later copies see it as a seed | corobix-private | reproduced 3 of 3, no fix found on main |
@@ -70,9 +74,9 @@ None of these branches exist on GitHub any more (keyorix, fuzz-corpus, corobix-p
 | Id | What | Priority | Notes |
 |---|---|---|---|
 | ENG-5 | `crbx-fz health`: classify survivors (equivalent / reachable but unobserved / not reached, using coverage) so the 35 distinct AI-4 survivors need no manual read | done on branch eng-health/survivor-classes-1 (class on top of #81 reach) | first of the engine items; order below is the working order; brief SESSION-ENG-SURVIVORS-1 (stacked on #80) |
-| ENG-CLEAN | `health` leaves the killing input of each caught changed copy in the harness's `testdata/fuzz`, so later copies and runs see it as a seed (found by ENG-SURVIVORS-1, reproduced 3 of 3): snapshot the directory after the control and delete only new files after each copy; test that the verdict of a copy does not depend on the order | done, on main (verified 2026-12-16): `health/corpus_test.go` `TestCopyOrderDoesNotChangeVerdicts` | affects the AI-HARNESS-3/4 health numbers (kills could be helped by inputs left by earlier copies): re-measure after the fix |
+| ENG-CLEAN | `health` left the killing input in `testdata/fuzz`, so later copies saw it as a seed | DONE, on main (`health/corpus_test.go` `TestCopyOrderDoesNotChangeVerdicts`, verified 2026-12-16; wrongly listed as open on 2026-12-18 and corrected the same day) | remaining: re-measure the AI-HARNESS-3/4 health numbers after the fix (a run: needs the owner's yes and the gate) |
 | ENG-2 | Planted defects in the engine: apply patches like AI-HARNESS-5 P01-P20 and report the kill rate as one command (today `experiments/ai-harness-5/*.sh`) | done (`crbx-fz plant`, on main); leftovers (ENG-PLANT-2) also done | makes held-out runs repeatable; needed to measure ENG-10/11; brief SESSION-ENG-PLANTED-1 |
-| ENG-PLANT-2 | Leftovers of `crbx-fz plant` (PR #85): fuzz-cache carry-over between defects (order dependence, as in the script); rerun-once on harness-error is missing; `undefined:` in a test message turns a seed kill into harness-error; the harness inherits the caller env, so scrub it | done, on main (verified 2026-12-16): `cleanFuzzCache` per run (`--carry-cache` opts back in), rerun once on harness-error, `notRun` matches only the go tool's own summary line, env allow-list `goEnv`; guards `TestFuzzCacheIsCleanPerRun`, `TestRerunOnHarnessError`, `TestSeedOutcome`, `TestHarnessEnvironmentIsScrubbed` | small; was needed before plant results are cited |
+| ENG-PLANT-2 | Leftovers of `crbx-fz plant` (cache carry-over, rerun on harness-error, `undefined:` handling, env scrub) | DONE, on main (verified 2026-12-16; guards `TestFuzzCacheIsCleanPerRun`, `TestRerunOnHarnessError`, `TestSeedOutcome`, `TestHarnessEnvironmentIsScrubbed`) | none |
 | ENG-EXP | `crbx-fz export-features` (one row per kept crashing input, no bytes) | done in draft PR #84 | |
 | ENG-10 | SAST stage (gosec / Semgrep / CodeQL) as a candidate source into the triage loop | design and wiring done (`docs/design/2026-12-16-sast-candidate-source.md`, `engine/sast`, `crbx-fz sast-import`); measurement on real scanner output is the owner's run | measure on the planted defects: which SAST sees, which only fuzzing sees. Idea from the NDC Security workshop agenda (Feb 2027) |
 | ENG-11 | LLM post-processing of SAST output (drop false positives, show the data path) with more code context around the finding | tool done, on main (verified 2026-12-16): `ops/sastllm` (`run`, `eval`, `--passes N`, `--model-env`), PR #98; tested with a fake model only, no real model called | the measurement on planted defects (FP/FN) needs a real model: the owner picks model, key and spend limit |
@@ -122,7 +126,7 @@ None of these branches exist on GitHub any more (keyorix, fuzz-corpus, corobix-p
 
 ## 7. Infrastructure and operations decisions
 
-- Scaleway: voucher EUR 77.41 (2026-12-11), project `keyorix-bench`, `scw` configured on the Mac; apply to the Scaleway startup programme (owner wants a 1-year API key for that). Runs of generated code go only to the isolated server or fz-runner: no secrets on it, SSH only from the owner's IP, outbound closed, `GOPROXY=off`.
+- Scaleway: voucher EUR 77.41 (2026-12-11); balance in the console 76.70 EUR on 2026-12-18 (the billing API's discount list is empty and does not show it; account abeshkov@keyorix.com), project `keyorix-bench`, `scw` configured on the Mac; apply to the Scaleway startup programme (owner wants a 1-year API key for that). Runs of generated code go only to the isolated server or fz-runner: no secrets on it, SSH only from the owner's IP, outbound closed, `GOPROXY=off`.
 - pve01 gate: no benchmark or fuzz runs without `GATE=ALLOW` from `gate.sh` (it denies at temp_avg >= 86 or temp_max >= 90; a 2-core fuzz load trips it within 1-2 minutes). Heavy or long runs go to Scaleway.
 - Harness `watchdog/MODE` was `drain` when this was written in November; on 2026-12-18 it is `mix` with 4 slots (`watchdog/GO-SLOTS`) and sessions go through `watchdog/READY.txt`; `libsfuzz.service` on pve01 stays stopped.
 - `libsfuzz` (pve01): keep off. Decide: run only in a night window (22:00 to 03:30 Madrid, `Nice=15`,
@@ -131,14 +135,24 @@ None of these branches exist on GitHub any more (keyorix, fuzz-corpus, corobix-p
   `deploy/deploy.sh libs-extra` (and `libs`).
 - Keep pve01 to 3 or 4 parallel sessions; fuzz in foreground chunks of at most 540 s.
 
-## 8. Explicitly not building
+## 8. Not building, and what would change that
 
-Hybrid symbolic/concolic execution for Go; protocol state-machine inference where keyorix controls both sides;
-firmware/kernel fuzzing; side-channel-guided fuzzing; hardware/data-sensitive fuzzing; fully autonomous
-fuzz-triage-patch-merge agents; LLM-only severity judging; generic byte fuzzing of stdlib parsers, handler
-fuzzers without an oracle, GUI fuzzing. Reasons are in the history file (2026-11-17 part 2).
+Reviewed 2026-12-18 after the harness became much cheaper to build with. Writing code is cheaper now; validating it is not (pve01 thermal gate, one session at a time, owner review). A "no" moves to the backlog only when there is a named class of defects the current tools miss (measured on the hard-mutant benchmark from HARDMUT-1), the cost is bounded, and the protocol is fixed before measuring.
 
-Added 2026-12-18 (decided or measured since the list above was written):
+Not building (permanent):
+- Firmware/kernel fuzzing; hardware/data-sensitive fuzzing; GUI or browser-driven fuzzing of the SPA.
+- Fully autonomous fuzz-triage-patch-merge agents. A human signs off every merge and disclosure.
+- LLM as the only severity verdict. An LLM severity proposal on top of deterministic evidence, with human sign-off, is built (AI-T1).
+- Fuzzers without any oracle that only look for panics (Recovery middleware hides them, so they are noise). Handler fuzzing with generic oracles is NOT in this list, see section 3.
+- Generic byte fuzzing of stdlib parsers (Google covers them; nothing found in 2.7 h). Fuzzing Keyorix's own use of them stays (V2, V4, done).
+
+Not now, revisit on a trigger:
+- Hybrid symbolic/concolic execution for Go: no mature Go tool, a research project. Cheaper substitutes first: token seeds (ESEED2), libFuzzer engine with CMP tracing (G1), an LLM in place of a solver. Trigger: the hard-mutant benchmark shows hard mutants blocked by magic-value comparisons.
+- Protocol state-machine inference (automata learning of the other side's behaviour): pointless where Keyorix controls both sides (CLI/SDK to server; the model is known). SAML/OIDC/SSO is NOT in that class: the IdP is the other side and we do not control it, but it is covered by about 30 Keyorix targets (parsing, XSW, algorithm confusion, hostile JWKS and discovery, provenance, linking, first-federation race). What may be missing is the flow STATE across steps under a hostile IdP (replay, unsolicited response, foreign state/nonce, code reuse); SSO-STATE-AUDIT-1 (2026-12-18) builds that coverage table. Learning automata stays out until a protocol appears that we neither control nor already parse ourselves.
+- Side-channel-guided fuzzing (feedback loop driven by timing): blocked by hardware, not code (pve01 is hot and shared, timing noise). K12 stays a calibrated one-off. Plan decided 2026-12-18: first a one-off dudect-style measurement (TIMING-MEASURE-1 builds the tool, with null and positive controls) on a dedicated bare-metal server (Scaleway Elastic Metal, hourly, about 0.09 EUR/h for the smallest range); order and delete only on the owner's explicit word. The same tool can be re-run on the provider VMware VM as a coarse second opinion. A timing-feedback fuzzer is built only if the measurement finds a leak.
+- SG1, SG2/G3, keyorix #4041: see the entries below; retry on the hard-mutant benchmark.
+
+Added 2026-12-18 (decided or measured since the old list):
 
 - EGEN1 (generator-shape coverage of the benchmark): cancelled 2026-12-18. Its premise ("the engine statically reaches 7 of 20") was stale; run 3 fuzzed all 22 rows. Real levers are time and repeats (run 4), seeds (ESEED2), oracles, AI-guided harnesses.
 - SG1 field-weighted sampling of the authzdiff case space: dropped 2026-11-20, 0 of 5 plants reached the 1.5x bar (1.00-1.05x), because 97 percent of cases were already high weight. Revisit only with a different signal.
