@@ -10,6 +10,7 @@ Every row says which repo gets the PR. Nothing public (upstream issues, comments
 |---|---|---|
 | ENG-SAST-EVAL (Cisco ai-deep-sast vs our confirmed bugs) | corobix-private | API key made by him with a provider-side spend limit; never pasted into chat |
 | First AI-guided harness experiment (AIH, real model calls) | corobix-private | amount (about 50 EUR as orientation), where the isolated zone lives (proposal: new unprivileged LXC on pve01), then his "da" |
+| MEASUREMENT-DAY runbook and scripts (ENG-3, ENG-1V, timing, PD2, calibration) on one Elastic Metal EM-I120E-NVMe | corobix-private | prepared 2026-12-18 in `docs/runbooks/measurement-day.md`; waiting for the owner's order words (region, time) |
 | ENG-1V: `health --callees` end to end on h02, h04, h08, h15, h19 | corobix-private | an isolated runner; the Scaleway server is gone (no servers in any zone on 2026-12-18), so this needs the LXC above or a new Scaleway server on his "da" |
 | ENG-13 / ENG-11 / ENG-12 real runs | corobix-private | his "da" (+ GATE=ALLOW), isolated zone for generated code |
 | LICENSE-1 lawyer review of FSL-1.1-ALv2, then ENG-PUBLISH | corobix-private | not started; nothing published before |
