@@ -25,6 +25,8 @@
 //	crbx-fz vdiff-sweep --plan FILE --trees DIR --inputs DIR --out DIR [--row-budget 15m] [--dry-run]
 //	    run vdiff per plan row with a time budget, one result record per row
 //	    (features only); resumable; a real run needs GATE=ALLOW
+//	crbx-fz bump-check (--old-gomod FILE --new-gomod FILE | --git-diff REF) --conf targets.conf --inputs DIR --trees DIR [--out DIR] [--json | --md] [--fail-on-diff]
+//	    after a go.mod change: replay the kept inputs of the targets whose library changed version, old vs new tree
 //	crbx-fz vdiff plant --target ID --input FILE|DIR --against DIR --entries FILE [--allow FILE] [--json] --isolated [DIR]
 //	    recall of vdiff on planted differences: patch a copy of the other tree per
 //	    entry, replay, report detected / missed / wrong-class / missed-by-design
@@ -64,6 +66,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/keyorixhq/corobix/engine/bumpcheck"
 	"github.com/keyorixhq/corobix/engine/discover"
 	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/oracle"
@@ -115,6 +118,11 @@ usage:
                     run vdiff per row of a resolved plan, one at a time, each with a time budget; one result record
                     per row (counts, classes, input digests; never inputs or crash text); a row with a record is
                     skipped; a real run needs GATE=ALLOW, --dry-run prints what would run and runs nothing
+  crbx-fz bump-check (--old-gomod FILE --new-gomod FILE | --git-diff REF) --conf targets.conf --inputs DIR --trees DIR [--out DIR] [--json | --md] [--fail-on-diff]
+                    for a change of go.mod: replay the kept inputs of every target whose library changed version on
+                    the old and the new tree (vdiff --focus); a table per library (no-diff, differs, tree-missing,
+                    no-inputs, error); nothing is fetched; leads for a person, not findings; exit 0 unless the tool
+                    fails (--fail-on-diff: 1 on a difference); a replay needs GATE=ALLOW
   crbx-fz export-features [--format tsv|json] [--defect-id ID] [--manifest FILE] PATH...
                     one row per kept crashing input under PATH (sha256, length, class, oracle, target, found_at,
                     defect_id), never the bytes; nothing is run; exit 1 if the guard refuses the output
@@ -196,6 +204,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return vdiffnight.Main(args[1:], stdout, stderr)
 	case "vdiff-sweep":
 		return vdiffsweep.Main(args[1:], stdout, stderr, vdiffsweep.ExecRunner)
+	case "bump-check":
+		return bumpcheck.Main(args[1:], stdout, stderr, vdiffsweep.ExecRunner)
 	case "export-features":
 		return cmdExportFeatures(args[1:], stdout, stderr)
 	case "targets":
