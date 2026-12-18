@@ -1,0 +1,12 @@
+target	mutant-rows	killed-before	killed-after	survivors-after
+FuzzPKCS7Decrypt	20	0	20	
+FuzzPKCS7DecryptUsingPSK	1	0	1	
+FuzzPKCS7DegenerateCertificate	3	0	3	
+FuzzPKCS7Encrypt	20	4	20	
+FuzzPKCS7EncryptUsingPSK	14	4	12	encrypt-98-cond-negate encrypt-156-cond-negate
+FuzzPKCS7Sign	15	7	12	sign-169-cond-negate sign-237-cmp-boundary sign-237-cond-negate
+FuzzPKCS7SignWithChain	20	9	19	sign-237-cmp-boundary
+FuzzPKCS7SignWithoutAttr	9	1	9	
+FuzzPKCS7VerifyWithChain	5	1	4	verify-97-cond-negate
+FuzzPKCS7VerifyWithChainAtTime	5	1	5	
+FuzzPKCS7VerifyWithOpts	20	4	20	

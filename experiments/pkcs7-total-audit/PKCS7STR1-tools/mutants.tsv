@@ -1,0 +1,96 @@
+decrypt-28-cond-negate	decrypt.go	28	cond-negate	!ok	FuzzPKCS7Decrypt	survived
+decrypt-34-cond-negate	decrypt.go	34	cond-negate	err != nil	FuzzPKCS7Decrypt	survived
+decrypt-46-cond-negate	decrypt.go	46	cond-negate	ok	FuzzPKCS7Decrypt	survived
+decrypt-47-cond-negate	decrypt.go	47	cond-negate	data.Version != 3	FuzzPKCS7Decrypt	survived
+decrypt-56-cond-negate	decrypt.go	56	cond-negate	err != nil	FuzzPKCS7Decrypt	survived
+decrypt-70-cond-negate	decrypt.go	70	cond-negate	!ok	FuzzPKCS7DecryptUsingPSK	survived
+decrypt-201-cmp-flip	decrypt.go	201	cmp-flip	!=	FuzzPKCS7Decrypt	survived
+decrypt-201-cond-negate	decrypt.go	201	cond-negate	raw.Class != 0 || raw.Tag != asn1.TagSequence	FuzzPKCS7Decrypt	survived
+decrypt-206-cond-negate	decrypt.go	206	cond-negate	err != nil	FuzzPKCS7Decrypt	killed
+decrypt-212-cond-negate	decrypt.go	212	cond-negate	isCertMatchForIssuerAndSerial(cert, recp.Issu...	FuzzPKCS7Decrypt	survived
+encrypt-93-cond-negate	encrypt.go	93	cond-negate	key == nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-98-cond-negate	encrypt.go	98	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-107-cond-negate	encrypt.go	107	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-113-cond-negate	encrypt.go	113	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-118-cond-negate	encrypt.go	118	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-131-cond-negate	encrypt.go	131	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-151-cond-negate	encrypt.go	151	cond-negate	key == nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	survived
+encrypt-156-cond-negate	encrypt.go	156	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	inconclusive
+encrypt-164-cond-negate	encrypt.go	164	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	inconclusive
+encrypt-170-cond-negate	encrypt.go	170	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	inconclusive
+encrypt-175-cond-negate	encrypt.go	175	cond-negate	err != nil	FuzzPKCS7Encrypt,FuzzPKCS7EncryptUsingPSK	inconclusive
+encrypt-208-cond-negate	encrypt.go	208	cond-negate	key == nil	FuzzPKCS7Encrypt	survived
+encrypt-221-cond-negate	encrypt.go	221	cond-negate	err != nil	FuzzPKCS7Encrypt	survived
+encrypt-227-cond-negate	encrypt.go	227	cond-negate	err != nil	FuzzPKCS7Encrypt	survived
+encrypt-232-cond-negate	encrypt.go	232	cond-negate	err != nil	FuzzPKCS7Encrypt	survived
+encrypt-286-cond-negate	encrypt.go	286	cond-negate	err != nil	FuzzPKCS7Encrypt	survived
+encrypt-299-cond-negate	encrypt.go	299	cond-negate	err != nil	FuzzPKCS7Encrypt	survived
+encrypt-302-cond-negate	encrypt.go	302	cond-negate	usesOtherRecipientInfo	FuzzPKCS7Encrypt	survived
+encrypt-315-cond-negate	encrypt.go	315	cond-negate	err != nil	FuzzPKCS7Encrypt	survived
+encrypt-334-cond-negate	encrypt.go	334	cond-negate	key == nil	FuzzPKCS7EncryptUsingPSK	survived
+encrypt-352-cond-negate	encrypt.go	352	cond-negate	err != nil	FuzzPKCS7EncryptUsingPSK	inconclusive
+encrypt-362-cond-negate	encrypt.go	362	cond-negate	err != nil	FuzzPKCS7EncryptUsingPSK	survived
+encrypt-381-cond-negate	encrypt.go	381	cond-negate	ok	FuzzPKCS7Encrypt	survived
+kem-227-cond-negate	kem.go	227	cond-negate	!ok	FuzzPKCS7Decrypt	survived
+kem-232-cmp-flip	kem.go	232	cmp-flip	!=	FuzzPKCS7Decrypt	survived
+kem-236-cond-negate	kem.go	236	cond-negate	err != nil	FuzzPKCS7Decrypt	survived
+kem-239-cond-negate	kem.go	239	cond-negate	!other.Type.Equal(OIDOtherRecipientInfoKEM)	FuzzPKCS7Decrypt	survived
+kem-248-cond-negate	kem.go	248	cond-negate	len(rest) != 0	FuzzPKCS7Decrypt	survived
+kem-255-cond-negate	kem.go	255	cond-negate	!matches	FuzzPKCS7Decrypt	survived
+kem-258-cond-negate	kem.go	258	cond-negate	info.Version != 0	FuzzPKCS7Decrypt	survived
+kem-264-cond-negate	kem.go	264	cond-negate	algorithmIdentifierHasParameters(info.KEM)	FuzzPKCS7Decrypt	survived
+kem-270-cmp-flip	kem.go	270	cmp-flip	!=	FuzzPKCS7Decrypt	survived
+kem-270-cond-negate	kem.go	270	cond-negate	!info.Wrap.Algorithm.Equal(OIDKeyWrapAES256) ...	FuzzPKCS7Decrypt	survived
+kem-280-cond-negate	kem.go	280	cond-negate	err != nil	FuzzPKCS7Decrypt	survived
+sign-103-cond-negate	sign.go	103	cond-negate	err != nil	FuzzPKCS7SignWithChain	killed
+sign-155-cond-negate	sign.go	155	cond-negate	err != nil	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	killed
+sign-164-cond-negate	sign.go	164	cond-negate	len(parents) == 0	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	survived
+sign-169-cond-negate	sign.go	169	cond-negate	err != nil	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	survived
+sign-179-cond-negate	sign.go	179	cond-negate	err != nil	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	killed
+sign-192-cond-negate	sign.go	192	cond-negate	!config.SkipSigningTime && !hasExplicitSignin...	FuzzPKCS7Sign	survived
+sign-197-cond-negate	sign.go	197	cond-negate	attr.Type.Equal(OIDAttributeSigningTime)	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	survived
+sign-198-cond-negate	sign.go	198	cond-negate	config.SkipSigningTime || addedExplicitSignin...	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	survived
+sign-206-cond-negate	sign.go	206	cond-negate	err != nil	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	killed
+sign-214-cond-negate	sign.go	214	cond-negate	err != nil	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	killed
+sign-219-cond-negate	sign.go	219	cond-negate	err != nil	FuzzPKCS7Sign	killed
+sign-223-cond-negate	sign.go	223	cond-negate	err != nil	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	killed
+sign-235-cond-negate	sign.go	235	cond-negate	!config.SkipCertificates	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	killed
+sign-237-cmp-boundary	sign.go	237	cmp-boundary	>	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	survived
+sign-237-cond-negate	sign.go	237	cond-negate	len(parents) > 0	FuzzPKCS7Sign,FuzzPKCS7SignWithChain	survived
+sign-254-cond-negate	sign.go	254	cond-negate	err != nil	FuzzPKCS7SignWithoutAttr	survived
+sign-259-cond-negate	sign.go	259	cond-negate	err != nil	FuzzPKCS7SignWithoutAttr	survived
+sign-267-cond-negate	sign.go	267	cond-negate	err != nil	FuzzPKCS7SignWithoutAttr	survived
+sign-329-cond-negate	sign.go	329	cond-negate	err != nil	FuzzPKCS7Sign	survived
+sign-359-cond-negate	sign.go	359	cond-negate	len(parents) == 0	FuzzPKCS7SignWithChain	survived
+sign-363-cond-negate	sign.go	363	cond-negate	err != nil	FuzzPKCS7SignWithChain	survived
+sign-366-cond-negate	sign.go	366	cond-negate	len(parents) == 1	FuzzPKCS7SignWithChain	survived
+sign-384-cond-negate	sign.go	384	cond-negate	ok	FuzzPKCS7SignWithoutAttr	inconclusive
+sign-390-cond-negate	sign.go	390	cond-negate	!ok	FuzzPKCS7SignWithChain,FuzzPKCS7SignWithoutAttr	survived
+sign-393-cond-negate	sign.go	393	cond-negate	ok	FuzzPKCS7SignWithChain,FuzzPKCS7SignWithoutAttr	survived
+sign-398-cond-negate	sign.go	398	cond-negate	signatureOID == nil	FuzzPKCS7SignWithChain,FuzzPKCS7SignWithoutAttr	survived
+sign-401-cond-negate	sign.go	401	cond-negate	err != nil	FuzzPKCS7SignWithChain,FuzzPKCS7SignWithoutAttr	survived
+sign-406-cond-negate	sign.go	406	cond-negate	ok	FuzzPKCS7SignWithoutAttr	survived
+sign-457-cond-negate	sign.go	457	cond-negate	err != nil	FuzzPKCS7DegenerateCertificate	survived
+sign-467-cond-negate	sign.go	467	cond-negate	err != nil	FuzzPKCS7DegenerateCertificate	survived
+sign-478-cond-negate	sign.go	478	cond-negate	err != nil	FuzzPKCS7DegenerateCertificate	survived
+verify-76-cond-negate	verify.go	76	cond-negate	opts.KeyUsages == nil	FuzzPKCS7VerifyWithChain,FuzzPKCS7VerifyWithChainAtTime,FuzzPKCS7VerifyWithOpts	survived
+verify-80-cond-negate	verify.go	80	cond-negate	len(p7.Signers) == 0	FuzzPKCS7VerifyWithChain,FuzzPKCS7VerifyWithChainAtTime,FuzzPKCS7VerifyWithOpts	killed
+verify-86-cond-negate	verify.go	86	cond-negate	opts.CurrentTime.IsZero()	FuzzPKCS7VerifyWithChain,FuzzPKCS7VerifyWithChainAtTime,FuzzPKCS7VerifyWithOpts	survived
+verify-88-cond-negate	verify.go	88	cond-negate	err != nil	FuzzPKCS7VerifyWithChain,FuzzPKCS7VerifyWithChainAtTime	killed
+verify-97-cond-negate	verify.go	97	cond-negate	err != nil	FuzzPKCS7VerifyWithChain,FuzzPKCS7VerifyWithChainAtTime,FuzzPKCS7VerifyWithOpts	survived
+verify-107-cond-negate	verify.go	107	cond-negate	ee == nil	FuzzPKCS7VerifyWithOpts	killed
+verify-110-cond-negate	verify.go	110	cond-negate	len(signer.AuthenticatedAttributes) > 0	FuzzPKCS7VerifyWithOpts	killed
+verify-117-cond-negate	verify.go	117	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	killed
+verify-121-cond-negate	verify.go	121	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	killed
+verify-134-cond-negate	verify.go	134	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	killed
+verify-138-cond-negate	verify.go	138	cond-negate	err == nil	FuzzPKCS7VerifyWithOpts	survived
+verify-148-cond-negate	verify.go	148	cond-negate	opts.Roots != nil	FuzzPKCS7VerifyWithOpts	killed
+verify-150-cond-negate	verify.go	150	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	killed
+verify-164-cond-negate	verify.go	164	cond-negate	ee == nil	FuzzPKCS7VerifyWithOpts	survived
+verify-168-cmp-boundary	verify.go	168	cmp-boundary	>	FuzzPKCS7VerifyWithOpts	survived
+verify-172-cond-negate	verify.go	172	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	survived
+verify-182-cond-negate	verify.go	182	cond-negate	subtle.ConstantTimeCompare(digest, computed) ...	FuzzPKCS7VerifyWithOpts	survived
+verify-189-cond-negate	verify.go	189	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	survived
+verify-195-cond-negate	verify.go	195	cond-negate	signingTime.After(ee.NotAfter) || signingTime...	FuzzPKCS7VerifyWithOpts	survived
+verify-203-cond-negate	verify.go	203	cond-negate	opts.Roots != nil	FuzzPKCS7VerifyWithOpts	survived
+verify-206-cond-negate	verify.go	206	cond-negate	err != nil	FuzzPKCS7VerifyWithOpts	survived
