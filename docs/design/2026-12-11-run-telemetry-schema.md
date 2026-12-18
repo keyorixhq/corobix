@@ -38,6 +38,28 @@ sample, so not in the first one), `load1`, `load5`, `load15`, `mem_available_byt
 `cpu_temp_c` (highest sensor of `coretemp`, `k10temp`, `zenpower` or `cpu_thermal`).
 One sample at the start, one per interval, one at the end.
 
+## Host sources
+
+The one table of what is read from the host. `engine/telemetry/host_linux.go` (the sampler) and
+`ops/pve01/gate-v2.sh` (the pve01 launch gate) read these and nothing else for the quantities they
+share; both are tested against the directory `engine/telemetry/testdata/host/basic` (a fake root with
+`proc/`, `sys/`, and for the gate `gate/`) whose expected numbers are in its `expect.env`
+(`engine/telemetry/host_fixture_test.go`, `ops/pve01/test-gate-v2.sh`). Change a source here, in both
+readers and in the fixture, or the tests fail.
+
+| quantity | source | rule | unit | sampler | gate |
+|---|---|---|---|---|---|
+| load | `/proc/loadavg` | first three fields | load | `load1/5/15` | printed; `load5>=6` denies (integer part of field 2 is 6 or more) |
+| memory available | `/proc/meminfo` `MemAvailable:` (kB) | the line must end in `kB` | kiB, bytes in the sampler | `mem_available_bytes` | rounded down to GiB (as `free -g`); under 12 denies |
+| CPU temperature | `/sys/class/hwmon/hwmon*/name` is `coretemp`, `k10temp`, `zenpower` or `cpu_thermal`; its `temp*_input` | highest value; an unreadable input is skipped | millidegrees, degrees in the sampler | `cpu_temp_c` | per reading: highest of these and of `hwmon2/temp1_input` (the file gate v1 read); average of 3 readings 8 s apart 86 or more, or highest reading 90 or more, denies; no reading at all denies |
+| CPU pressure | `/proc/pressure/cpu`, the `some` line | the sampler takes `avg10=`, the gate prints `avg60=` | percent | `psi_cpu_some_avg10` | printed only, never decides |
+| shm free | `df -P -k /dev/shm` (fixture: `gate/shm_avail_kib`) | rounded down to GiB; under 4 denies | kiB | not sampled | gate only |
+| claude sessions | `/proc/[0-9]*/cmdline`, NULs as spaces, starts with `claude -p You are an unattended` | count; 3 or more denies | count | not sampled | gate only |
+
+The gate takes the temperature the same way as the sampler (by sensor name) and keeps the old fixed
+file as a floor, so on this host the gate can only read as hot or hotter than gate v1 did. The two
+PSI windows differ on purpose (the gate line has always shown `avg60`); the gate does not decide on it.
+
 ## events.jsonl
 
 `ts`, `phase`, `event` (`start`, `end`, `note`), `id`, and optional `fields` (an
