@@ -85,7 +85,7 @@ func labelReach(rep *Report, c coverage, file string) {
 	}
 	for i := range rep.Results {
 		o := &rep.Results[i]
-		if o.Verdict != Survived {
+		if o.Verdict != Survived || o.Family == FamilyCost {
 			continue
 		}
 		f := file

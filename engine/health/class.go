@@ -47,7 +47,7 @@ func labelClasses(rep *Report, file string) {
 	cl := newClassifier()
 	for i := range rep.Results {
 		o := &rep.Results[i]
-		if o.Verdict != Survived {
+		if o.Verdict != Survived || o.Family == FamilyCost {
 			continue
 		}
 		f := file

@@ -25,9 +25,13 @@ import (
 // Mutant is one changed copy of the target function, or of a function it calls.
 type Mutant struct {
 	Operator string `json:"operator"` // cmp-boundary, cmp-flip, cond-negate
-	Line     int    `json:"line"`
-	Was      string `json:"was"`
-	Now      string `json:"now"`
+	// Family is "cost" for a cost mutant (cost.go) and empty for a logic one, so the
+	// JSON of a run without --cost-mutants is unchanged. (Outcome.Class, the way a
+	// harness reported a kill, keeps its meaning.)
+	Family string `json:"family,omitempty"`
+	Line   int    `json:"line"`
+	Was    string `json:"was"`
+	Now    string `json:"now"`
 	// File and Callee are set only for a change in a called function: File is the
 	// file that holds it, Callee its name (Recv.Name for a method).
 	File   string `json:"file,omitempty"`
@@ -78,6 +82,31 @@ func Mutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, e
 // function it changes. It is meant for a target that is a thin wrapper with no
 // conditions of its own, which Mutants leaves with nothing to change.
 func CalleeMutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, error) {
+	cs, err := calleeDecls(filename, src, fn, recv)
+	if err != nil {
+		return nil, err
+	}
+	var ms []Mutant
+	for _, c := range cs {
+		for _, m := range mutateDecl(c.fset, c.src, c.decl) {
+			m.File, m.Callee = c.path, c.name
+			ms = append(ms, m)
+		}
+	}
+	return spread(ms, max), nil
+}
+
+// calleeDecl is the declaration of a function the target calls, with the file it is in.
+type calleeDecl struct {
+	path, name string
+	fset       *token.FileSet
+	src        []byte
+	decl       *ast.FuncDecl
+}
+
+// calleeDecls finds the declarations of the functions the target calls directly (see
+// CalleeMutants), in the order of their first call.
+func calleeDecls(filename string, src []byte, fn, recv string) ([]calleeDecl, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, filename, src, parser.SkipObjectResolution)
 	if err != nil {
@@ -128,7 +157,7 @@ func CalleeMutants(filename string, src []byte, fn, recv string, max int) ([]Mut
 		}
 	}
 	sort.Strings(names)
-	var ms []Mutant
+	var out []calleeDecl
 	for _, k := range order {
 		for _, n := range names {
 			path := filepath.Join(dir, n)
@@ -146,14 +175,11 @@ func CalleeMutants(filename string, src []byte, fn, recv string, max int) ([]Mut
 			if d == nil {
 				continue
 			}
-			for _, m := range mutateDecl(pfs, b, d) {
-				m.File, m.Callee = path, display(k.recv, k.name)
-				ms = append(ms, m)
-			}
+			out = append(out, calleeDecl{path: path, name: display(k.recv, k.name), fset: pfs, src: b, decl: d})
 			break
 		}
 	}
-	return spread(ms, max), nil
+	return out, nil
 }
 
 func findDecl(f *ast.File, fn, recv string) *ast.FuncDecl {

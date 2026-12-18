@@ -151,7 +151,7 @@ usage:
                     its package (proof the oracle catches a planted or known bug); exit 1 if one is missing;
                     --seeds also runs each target's starting inputs once and reports those that already fail,
                     saying whether the harness or the code under test is at fault
-  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]
+  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--cost-mutants] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]
                     does the harness of one target notice a bug in it? changes the function a little (a comparison
                     shifted, a condition negated), copy by copy, and counts the copies the harness catches;
                     survivors are listed for a person to read; --harness measures a hand-written harness

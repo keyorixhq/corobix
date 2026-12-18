@@ -69,6 +69,9 @@ type Report struct {
 	Totals *Totals `json:"totals,omitempty"`
 	// ResourceNote says why CPU time and memory are missing although they were asked for.
 	ResourceNote string `json:"resource_note,omitempty"`
+	// Cost is the cost class (--cost-mutants): its own counts, never added to the logic
+	// ones above. Nil when the option is off or no cost copy was run.
+	Cost *CostReport `json:"cost,omitempty"`
 	// Note says what the numbers do not cover. It is always set.
 	Note string `json:"note"`
 }
@@ -104,6 +107,11 @@ type Options struct {
 	// cold at the start, so slower) when Jobs > 1. Every concurrent copy has its own TMPDIR
 	// either way.
 	PrivateCache bool
+	// CostMutants also plants the cost operators of cost.go (extra work that does not
+	// change the result). Off by default; off, the set of copies and the report are
+	// exactly what they were before the option existed. A run with it writes temp files,
+	// dials localhost and leaks goroutines: only in an isolated zone.
+	CostMutants bool
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -156,7 +164,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	if err != nil {
 		return rep, err
 	}
-	var ms []Mutant
+	var ms, costMs []Mutant
 	if opt.Callees {
 		own, err := Mutants(file, src, t.Name, t.Recv, 0)
 		if err != nil {
@@ -172,6 +180,14 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		if err != nil {
 			return rep, err
 		}
+	}
+	nLogic := len(ms)
+	if opt.CostMutants {
+		costMs, err = CostMutants(file, src, t.Name, t.Recv, opt.Callees, max)
+		if err != nil {
+			return rep, err
+		}
+		ms = append(ms, costMs...)
 	}
 	tmp, err := os.MkdirTemp("", "crbxfz-health")
 	if err != nil {
@@ -210,7 +226,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		}
 	}()
 	var cov coverage
-	if len(ms) > 0 {
+	if nLogic > 0 {
 		logf("coverage: what the seeds of the harness execute")
 		cov = measureReach(root, t, file, tmp)
 		if cov.err != nil {
@@ -315,6 +331,10 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		if !have[i] {
 			continue
 		}
+		if outs[i].Family == FamilyCost {
+			rep.Results = append(rep.Results, outs[i]) // counted in rep.Cost, not here
+			continue
+		}
 		switch outs[i].Verdict {
 		case NotBuilt:
 			rep.NotBuilt++
@@ -328,6 +348,7 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		rep.Results = append(rep.Results, outs[i])
 	}
 	rep.Mutants = rep.Killed + rep.Survived + rep.Unsure
+	rep.Cost = costReportOf(rep.Results)
 	labelReach(&rep, cov, file)
 	labelClasses(&rep, file)
 	if len(rep.Results) > 0 {

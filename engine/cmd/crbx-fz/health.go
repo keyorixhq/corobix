@@ -28,6 +28,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 	hdir := fs.String("harness", "", "use the hand-written harness in this package directory (under DIR) instead of a generated one")
 	hfunc := fs.String("fuzz-func", "", "with --harness: the FuzzXxx function to run (default: the only one in the package)")
 	callees := fs.Bool("callees", false, "also change the functions of the same package that the target calls directly (for thin wrappers with no condition of their own)")
+	costMutants := fs.Bool("cost-mutants", false, "also plant COST mutants (extra work that does not change the result: time, memory, goroutines, disk, network) and report them as a separate class; they write temp files and dial 127.0.0.1:9, so run only in an isolated zone")
 	noControl := fs.Bool("no-control", false, "do not run the harness on the unchanged code first")
 	metrics := fs.Bool("metrics", false, "print executions, speed and time to kill per changed copy, and measure CPU time and peak memory (Linux)")
 	telemetryDir := fs.String("telemetry", "", telemetryHelp)
@@ -40,7 +41,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--cost-mutants] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -106,7 +107,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz health: --telemetry:", err)
 		return 2
 	}
-	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel, PrivateCache: *jf.privateCache})
+	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel, PrivateCache: *jf.privateCache, CostMutants: *costMutants})
 	warnTelemetry(stderr, "health", tel)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)
@@ -138,9 +139,14 @@ func printHealth(w io.Writer, r health.Report) {
 		fmt.Fprintf(w, "%s: CONTROL FAILED, %s; no changed copy was run, the numbers below do not exist\n", r.Target, r.Control)
 		return
 	}
-	if r.Mutants == 0 && r.NotBuilt == 0 {
+	if r.Mutants == 0 && r.NotBuilt == 0 && r.Cost == nil {
 		fmt.Fprintf(w, "%s: no change to make in the function itself (no comparison or condition in it)\n", r.Target)
 		fmt.Fprintln(w, r.Note)
+		return
+	}
+	if r.Mutants == 0 && r.NotBuilt == 0 {
+		fmt.Fprintf(w, "%s: no logic change to make in the function itself (no comparison or condition in it)\n", r.Target)
+		printCost(w, r)
 		return
 	}
 	fmt.Fprintf(w, "%s: the harness caught %d of %d changed copies", r.Target, r.Killed, r.Mutants)
@@ -184,4 +190,33 @@ func printHealth(w io.Writer, r health.Report) {
 			r.SurvivedEquivalent, r.SurvivedReachableUnobserved, r.SurvivedClassNotReached, r.SurvivedUnclassified)
 	}
 	fmt.Fprintln(w, r.Note)
+	printCost(w, r)
+}
+
+// printCost is the cost class of a run with --cost-mutants. Its counts are never part
+// of the logic kill rate printed above.
+func printCost(w io.Writer, r health.Report) {
+	c := r.Cost
+	if c == nil {
+		return
+	}
+	fmt.Fprintf(w, "COST class (separate from the logic kill rate): killed %d, survived %d of %d cost copies", c.Killed, c.Survived, c.Mutants)
+	if c.NotBuilt > 0 {
+		fmt.Fprintf(w, " (%d did not compile and are not counted)", c.NotBuilt)
+	}
+	if c.Unsure > 0 {
+		fmt.Fprintf(w, " (%d inconclusive)", c.Unsure)
+	}
+	fmt.Fprintln(w)
+	for _, op := range health.CostOperators {
+		if oc, ok := c.ByOperator[op]; ok {
+			fmt.Fprintf(w, "  %-16s killed %d, survived %d\n", op, oc.Killed, oc.Survived)
+		}
+	}
+	for _, o := range r.Results {
+		if o.Family == health.FamilyCost && o.Verdict == health.Survived {
+			fmt.Fprintf(w, "  SURVIVED     %s\n", o.Name())
+		}
+	}
+	fmt.Fprintln(w, c.Note)
 }
