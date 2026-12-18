@@ -2,7 +2,7 @@
 # Step 2: quiet, fixed-speed machine; record how it is set. Root.
 source "$(dirname "$0")/env.sh"
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 2; }
-cpupower frequency-set -g performance >/dev/null 2>&1 || log "WARN: could not set governor"
+for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo performance > "$g" 2>/dev/null || true; done
 # boost off: fixed frequency makes timing results comparable (AMD and Intel paths)
 [ -w /sys/devices/system/cpu/cpufreq/boost ] && echo 0 > /sys/devices/system/cpu/cpufreq/boost
 [ -w /sys/devices/system/cpu/intel_pstate/no_turbo ] && echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo

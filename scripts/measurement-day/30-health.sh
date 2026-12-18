@@ -5,6 +5,7 @@
 # LIST.tsv lines: TARGET_ID<TAB>SRC_DIR<TAB>HARNESS_PACKAGE_DIR(or -)<TAB>FUZZ_FUNC(or -)   ('#' lines ignored)
 # Generated harnesses are untrusted code: this server is the isolated runner (no secrets, no keys, no agent forwarding).
 source "$(dirname "$0")/env.sh"
+md_record_self "$@"
 : "${CRBX_FZ:?path to crbx-fz}"
 label="${1:?label}"; list="${2:?list}"; shift 2
 out="$MD_RES/health-$label"; mkdir -p "$out"

@@ -58,3 +58,8 @@ The first campaign ran one lane of 2 workers on pve01 (4.40 clean worker-hours i
 - The `jq` filter in `10-eng3-scaling.sh` (uses `.results[]` fields `verdict`, `class`, `reach`, `survivor_class` and the counts from `health/health.go`); check on the first run and fix there if the report shape changed.
 - `40-timing.sh` is a wrapper; its command comes from the TIMING-MEASURE-1 runbook once that session is merged.
 - Nothing here was run: no server, no pve01 run, no script on a real machine. Only `bash -n` and shellcheck were run.
+
+## Host telemetry and chunk length (added after the first day)
+
+- Every step script calls `md_record_self` right after sourcing `env.sh`: the step re-executes under `crbx-fz record`, which samples the host every 5 s (CPU busy, load, pressure, memory, disk, temperature) into `$MD_RES/telemetry/<step>-<time>/` (`manifest.json`, `host.jsonl`). Off with `MD_RECORD=0`; set `MD_PRICE_PER_HOUR` (EUR) to get the cost in the report. The first day did NOT record host data for ENG-3, ENG-1V and the calibration (only `time -v` and the health metrics); PD2 got a separate recorder started by hand.
+- PD2 chunks: every `go test -fuzz` run replays the cached corpus first. With 4773 entries that took about 6.5 minutes, so 7-minute chunks fuzzed for about 35 seconds each. The script now defaults to one chunk that fills the run. Count only the time after the baseline as fuzzing time in any report.

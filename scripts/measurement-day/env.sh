@@ -7,14 +7,32 @@ export MD_RUN="${MD_RUN:-$(date -u +%Y%m%dT%H%M%SZ)}" # one id per day of measur
 export MD_RES="${MD_RES:-$MD_ROOT/results/$MD_RUN}"
 export GO_VERSION="${GO_VERSION:-1.27.3}"             # same as the pd2 campaign
 export PATH="/usr/local/go/bin:$PATH"
-mkdir -p "$MD_ROOT" "$MD_RES"
+export GOCACHE="${GOCACHE:-$MD_ROOT/cache/default}" GOPATH="$MD_ROOT/gopath" TMPDIR="$MD_ROOT/tmp"   # module cache and temp files in RAM too
+mkdir -p "$MD_ROOT" "$MD_RES" "$TMPDIR"
 
 log() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$MD_RES/day.log"; }
 
 # physical_cpus N [START]: comma list of N CPUs, one hardware thread per physical core,
-# starting at the START-th core (default 0). SMT siblings are never used, so "N cores" means N real cores.
+# starting at the START-th core (default 0), socket 0 first (so up to 8 cores stay on one NUMA node on a 2-socket box). SMT siblings are never used, so "N cores" means N real cores.
 physical_cpus() {
   local n="$1" start="${2:-0}"
-  lscpu -p=CPU,CORE,SOCKET | grep -v '^#' | awk -F, '!seen[$2","$3]++ {print $1}' \
+  lscpu -p=CPU,CORE,SOCKET | grep -v '^#' | awk -F, '!seen[$2","$3]++' \
+    | sort -t, -k3,3n -k2,2n | cut -d, -f1 \
     | sed -n "$((start+1)),$((start+n))p" | paste -sd, -
+}
+
+# md_record_self "$@": call right after sourcing this file. Re-executes the calling step under `crbx-fz record`, which samples the host
+# (CPU busy, load, pressure, memory, disk, temperature) every MD_REC_INTERVAL (default 5s) into $MD_RES/telemetry/<step>-<time>/.
+# Off with MD_RECORD=0; skipped when crbx-fz is missing (it says so in day.log); never nests (MD_IN_RECORD).
+# MD_PRICE_PER_HOUR (EUR) lets the report show the cost of the step.
+md_record_self() {
+  [ "${MD_RECORD:-1}" = 0 ] && return 0
+  [ -n "${MD_IN_RECORD:-}" ] && return 0
+  local fz="${CRBX_FZ:-$MD_ROOT/crbx-fz}" step
+  if [ ! -x "$fz" ]; then log "record: $fz not found, this step runs without host telemetry"; return 0; fi
+  step="$(basename "$0" .sh)"
+  mkdir -p "$MD_RES/telemetry"
+  export MD_IN_RECORD=1
+  exec "$fz" record -out "$MD_RES/telemetry/$step-$(date -u +%H%M%S)" -interval "${MD_REC_INTERVAL:-5s}" \
+    -price-per-hour "${MD_PRICE_PER_HOUR:-0}" -- bash "$0" "$@"
 }

@@ -4,6 +4,7 @@
 # workers if it says so in docs/fuzzing/timing-measurement.md; the command below is the placeholder to replace with that doc's command).
 # Usage: TIMING_CMD='<command from docs/fuzzing/timing-measurement.md>' 40-timing.sh
 source "$(dirname "$0")/env.sh"
+md_record_self "$@"
 : "${TIMING_CMD:?set TIMING_CMD to the measurement command from docs/fuzzing/timing-measurement.md (TIMING-MEASURE-1)}"
 out="$MD_RES/timing"; mkdir -p "$out"
 if pgrep -u mdrun -f 'go test|crbx-fz' >/dev/null; then echo "other measurement running; timing needs a quiet machine"; exit 2; fi

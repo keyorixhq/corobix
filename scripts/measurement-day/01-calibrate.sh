@@ -4,6 +4,7 @@
 # Usage: 01-calibrate.sh LABEL        (LABEL = ref-start | ref-end | pve01)
 # Optional: CAL_TARGETS=file with lines "GO_PACKAGE_DIR<TAB>FuzzName" (fixed targets, e.g. B07) -> 60 s each, 1 worker.
 source "$(dirname "$0")/env.sh"
+md_record_self "$@"
 label="${1:?label}"; out="$MD_RES/calibration-$label"; mkdir -p "$out"
 cpu1="$(physical_cpus 1)"
 log "calibrate[$label]: cpu $cpu1"

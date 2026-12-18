@@ -3,9 +3,13 @@
 # Needs: CRBX_FZ (built engine binary), SRC (keyorix checkout at a pinned commit), TARGET (target id from `crbx-fz discover`).
 # Optional: TIME (default 5s per changed copy), MAXCOPIES (default 20), REPS (default 3), COPIES_LIST (default "2 4 8").
 source "$(dirname "$0")/env.sh"
+md_record_self "$@"
 : "${CRBX_FZ:?path to crbx-fz}" "${SRC:?keyorix checkout}" "${TARGET:?target id}"
 out="$MD_RES/eng3"; mkdir -p "$out"
-for n in ${COPIES_LIST:-2 4 8}; do
+# warm-up (not measured): fills the Go build cache so the first timed run is not a cold build
+log "eng3: warm-up"
+taskset -c "$(physical_cpus 4)" "$CRBX_FZ" health --target "$TARGET" --jobs 4 --max "${MAXCOPIES:-20}" --time "${TIME:-5s}" "$SRC" > "$out/warmup.json" 2> "$out/warmup.err" || true
+for n in ${COPIES_LIST:-2 4 8 16}; do
   cpus="$(physical_cpus "$n")"
   for rep in $(seq 1 "${REPS:-3}"); do
     tag="jobs${n}-rep${rep}"

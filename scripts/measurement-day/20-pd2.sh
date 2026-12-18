@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Step 6: PD2 resume. LANES independent lanes (default 3), each on 2 real cores, own Go cache copy, own Postgres database,
-# chunks of 7 minutes, until HOURS of wall time have passed. Run as mdrun.
+# one long chunk per lane (see CHUNK below), until HOURS of wall time have passed. Run as mdrun.
 # Worker-hours = lanes x workers(2) x wall hours. Needs: SRC (keyorix checkout at the pd2 commit), PKG (package dir with the target),
 # FUZZ_CACHE_SEED (directory with the cached fuzz corpus copied from pve01 CT 270; copied once per lane).
 # Divergence = the test prints BACKEND DIVERGENCE or fails; the first one stops that lane and is kept (no crash bytes in notes).
 source "$(dirname "$0")/env.sh"
+md_record_self "$@"
 : "${SRC:?keyorix checkout}" "${PKG:?package dir}" "${FUZZ_CACHE_SEED:?corpus cache dir}"
-lanes="${LANES:-3}"; hours="${HOURS:-2.5}"; chunk="${CHUNK:-7m}"
+lanes="${LANES:-6}"; hours="${HOURS:-1.5}"
+# Every `go test -fuzz` run first replays the whole cached corpus (the "baseline phase", about 6.5 min for 4773 entries on the
+# 2026-12-18 server) and only then fuzzes. Short chunks therefore spend most of their time on the baseline: with 7-minute chunks
+# about 35 s of 420 s were fuzzing. Default: one chunk that fills the whole run (minus 2 min); set CHUNK only to stop earlier.
+chunk="${CHUNK:-$(python3 -c "print(max(10, int($hours*60)-2))")m}"
 name="FuzzStorageBackendDifferentialV2"
 out="$MD_RES/pd2"; mkdir -p "$out"
 end=$(( $(date +%s) + $(python3 -c "print(int($hours*3600))") ))
@@ -28,7 +33,7 @@ lane() {
   done
   echo "lane$i clean chunks=$n" | tee -a "$out/lanes.status"
 }
-log "pd2: $lanes lanes, $hours h wall, chunk $chunk (7 min chunks: 60 s chunks never leave the baseline phase)"
+log "pd2: $lanes lanes, $hours h wall, chunk $chunk (each chunk starts with a baseline replay of the corpus; short chunks mostly measure the baseline)"
 for i in $(seq 1 "$lanes"); do lane "$i" & done
 wait
 python3 - "$out" "$lanes" <<'EOF'
