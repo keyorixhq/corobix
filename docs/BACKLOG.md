@@ -32,6 +32,7 @@ Every row says which repo gets the PR. Nothing public (upstream issues, comments
 
 | Item | Repo | Notes |
 |---|---|---|
+| PD2 resume: 14.6 more clean worker-hours of `FuzzStorageBackendDifferentialV2` (7-minute chunks, CT 270, cached 3,294-entry corpus) to reach the 20 h negative-result target | keyorix | needs pve01 gate and his "da"; low priority |
 | Result analysis of run 4 and E4, result docs for talks | project docs | thresholds are pre-registered |
 | ESEED2 verification and PR | corobix-private | after its run |
 | ENG-CLEAN: `health` leaves the killing input in `testdata/fuzz` and later copies see it as a seed | corobix-private | reproduced 3 of 3, no fix found on main |
@@ -51,11 +52,17 @@ The old section 1 listed these as "pushed, PR on his word" or "open"; all are me
 - fuzz-corpus: 0 open issues.
 - PERF-FIX-4 / fuzz seeds v2: stale (done, #3219). Scaleway `heldout-bench` server: no longer exists.
 
-## 4b. Not confirmed: no PR and no remote branch found
+## 4b. Branches missing on GitHub: checked on pve01 and the Mac (2026-12-18)
 
-These were "pushed" in the old list but `git ls-remote` finds no such branch now and no PR exists; content may be superseded or only on pve01. Decide per row: rebuild, drop, or skip.
-- PD2 PG-vs-SQLite backend-diff scale campaign (`fuzz/pd2-backend-diff-scale`); K8K11 scope verification; P7T2 pkcs7 timestamp re-run; I5 long soak confirmation (SQLite only, Postgres skipped); LS0-LS6 pkcs7 pilot docs; SG1 and SG2/G3 experiments (marked DROP anyway); V5EXT7/8/9 as separate branches (the port #4787 covers them).
-- Local-only third-party drafts: LIBKNOWN4 (azcore), LIBKNOWN5 (smithy-go), YG2 (go-yaml): never public.
+None of these branches exist on GitHub any more (keyorix, fuzz-corpus, corobix-private all return 404), but the commits are still in the clones on pve01 (`/mnt/data/oh/rt110` and siblings, `/mnt/data/wave6/pd2-repo`) and, for P7T2, in the Mac's fuzz-corpus clone. Result:
+
+- LS0-LS6 pkcs7 library-surface pilot: content is already on keyorix main (LS5-DECISION.md, the INV-LIBCONF-pkcs7-* invariants, decrypt_pkcs7 harnesses). Nothing to do.
+- V5EXT7/8/9 (11-13 commits each): superseded by V5-EXT-AUTHZDIFF-1 #4787, which ported them. Nothing to do.
+- SG1 (`fuzz/sg1-field-weighted-mutation`, 30b6256f6) and SG2/G3 (`fuzz/sg2g3-milestone-pruning-experiment`, 8e0d5480d): negative-result experiments, marked DROP. Write-up collected into project docs 2026-12-18; branches stay on pve01 only, no PR.
+- PD2 backend-diff scale campaign (`fuzz/pd2-backend-diff-scale`, 41089b6d0, local also in `/mnt/data/wave6/pd2-repo`): one commit, only `.scratch/REPORT.md` and run logs. Report collected into project docs 2026-12-18 (`claude/2026-12-18-pd2-...`). NOT a finished negative result: 5.42 of 20 clean worker-hours, see section 3.
+- P7T2 pkcs7/timestamp re-run (`fuzz/p7t2-rerun-pkcs7-timestamp`, a002ed72d, fuzz-corpus clone on the Mac): 10 chunks x 480 s, about 88M execs, 0 findings. Collected into project docs 2026-12-18; closed. Suggestion from the report: weekly rotation slot for the four heaviest targets.
+- I5 long soak and K8K11 scope verification: verification only, never had a commit. Closed as "confirmed, nothing built" (Postgres soak leg was skipped; SOAK-1 #4749 covers the harness).
+- Local-only third-party drafts LIBKNOWN4 (azcore), LIBKNOWN5 (smithy-go), YG2 (go-yaml): never public.
 
 ## 5. Engine and fuzzer items (carried over from the old section 3; statuses are as written there and were not re-verified row by row except where sections 1-4 say otherwise)
 
@@ -129,3 +136,13 @@ Hybrid symbolic/concolic execution for Go; protocol state-machine inference wher
 firmware/kernel fuzzing; side-channel-guided fuzzing; hardware/data-sensitive fuzzing; fully autonomous
 fuzz-triage-patch-merge agents; LLM-only severity judging; generic byte fuzzing of stdlib parsers, handler
 fuzzers without an oracle, GUI fuzzing. Reasons are in the history file (2026-11-17 part 2).
+
+Added 2026-12-18 (decided or measured since the list above was written):
+
+- EGEN1 (generator-shape coverage of the benchmark): cancelled 2026-12-18. Its premise ("the engine statically reaches 7 of 20") was stale; run 3 fuzzed all 22 rows. Real levers are time and repeats (run 4), seeds (ESEED2), oracles, AI-guided harnesses.
+- SG1 field-weighted sampling of the authzdiff case space: dropped 2026-11-20, 0 of 5 plants reached the 1.5x bar (1.00-1.05x), because 97 percent of cases were already high weight. Revisit only with a different signal.
+- SG2/G3 milestone-predicate pruning: dropped 2026-11-21, 10/10 vs 10/10 kills. Not a verdict on the idea: the mutant was killed by the seed corpus before fuzzing started. **Revisit after HARDMUT-1** on the frozen list of hard mutants (seed-surviving, fuzz-killed in 20-80 percent of trials).
+- keyorix #4041 authz tuple novelty feedback: no measurable effect; same revisit rule as SG2/G3.
+- Dictionary-based token knowledge for Go native fuzzing: not possible (the engine has no dictionary support); token knowledge reaches the fuzzer only through seeds (ESEED2).
+- Third-party defect drafts (LIBKNOWN4, LIBKNOWN5, YG2): never public without the owner's explicit "da"; kept local only.
+
