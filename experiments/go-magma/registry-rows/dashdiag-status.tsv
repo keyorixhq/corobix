@@ -1,0 +1,11 @@
+registry_id	registry_disposition	fix_state_checked_in_git	row	public_commit	note
+KFZ-2026-060	active	fixed	GMR-B05	https://github.com/keyorixhq/dashdiag/commit/d6d723dd9a7f44e84410285d2457241bcbbc1d60	registry had no fix state; the commit changes the code the record names
+KFZ-2026-134	active	fixed	GMR-B06	https://github.com/keyorixhq/dashdiag/commit/dc8bca448ba17795b28dec6ed308c276575b7db1	registry had no fix state; the commit changes the code the record names
+KFZ-2026-137	active	partial			one commit fixes parts of the record, at least one part is not fixed on main: not a row
+KFZ-2026-138	active	fixed	GMR-B07	https://github.com/keyorixhq/dashdiag/commit/dc8bca448ba17795b28dec6ed308c276575b7db1	registry had no fix state; the commit changes the code the record names
+KFZ-2026-139	active	fixed	GMR-B08	https://github.com/keyorixhq/dashdiag/commit/dc8bca448ba17795b28dec6ed308c276575b7db1	registry had no fix state; the commit changes the code the record names
+KFZ-2026-140	active	fixed	GMR-B09	https://github.com/keyorixhq/dashdiag/commit/6a31497a1f95f541885242e6d007d97bc7630924	registry had no fix state; the commit changes the code the record names
+KFZ-2026-141	active	partial			a later commit addresses part of the record, part remains on main: not a row
+KFZ-2026-142	active	fixed	GMR-B10	https://github.com/keyorixhq/dashdiag/commit/6a31497a1f95f541885242e6d007d97bc7630924	registry had no fix state; the commit changes the code the record names
+KFZ-2026-143	active	fixed	GMR-B11	https://github.com/keyorixhq/dashdiag/commit/6a31497a1f95f541885242e6d007d97bc7630924	registry had no fix state; the commit changes the code the record names
+KFZ-2026-068	not-reportable	no-fix			registry marks the record as outside the product's claim: no fix exists, not a row
