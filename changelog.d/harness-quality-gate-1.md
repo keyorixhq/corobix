@@ -1,0 +1,3 @@
+### Added
+
+- `crbx-fz quick` and `crbx-fz harness` now give every generated harness a quality verdict before it is fuzzed (package `engine/gate`, after OSS-Fuzz-Gen's checks): it compiles, it does not crash by itself in generated code, its seeds reach the target package, and, when the module has a human-written Fuzz function for the same target, how its covered lines differ (added / same / lost, counts only). A harness that fails is not fuzzed and is listed as rejected with the reason, never as a finding or as "no bugs found". `--no-gate` turns it off for debugging. Harnesses that pass keep their status and note; the report gains a `gate` field and one line per target.

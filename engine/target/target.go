@@ -4,7 +4,11 @@
 // results live in the corobix registry, and stage output is JSON on stdout.
 package target
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/keyorixhq/corobix/engine/gate"
+)
 
 // Param describes one parameter of a fuzzed function in a form the harness
 // generator can render without needing go/types again.
@@ -134,6 +138,9 @@ type Target struct {
 	// SeedHit: a starting input already failed inside the target (see harness.SeedCause); it was left
 	// out and the target is fuzzed. A candidate finding on documented input, not found by fuzzing.
 	SeedHit string `json:"seed_hit,omitempty"`
+	// Gate is the quality verdict of the generated harness (package gate), set by
+	// harness.ApplyGate; nil when the gate did not run (--no-gate, no harness).
+	Gate *gate.GateResult `json:"gate,omitempty"`
 	// Timeout is set only on a target read from a keyorix targets.conf (package
 	// fuzzconf): its go test -fuzztime, as written.
 	Timeout string `json:"timeout,omitempty"`

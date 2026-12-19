@@ -378,6 +378,7 @@ func cmdHarness(args []string, stdout, stderr io.Writer) int {
 	seeds := fs.Int("seeds", 0, "starting inputs to collect from the package tests (0 = default)")
 	seedDir := fs.String("seed-dir", "", "a directory of your own starting inputs (files up to 4096 bytes), used before the ones from the tests")
 	noValidate := fs.Bool("no-validate", false, "only write the harnesses, do not compile or run them")
+	noGate := fs.Bool("no-gate", false, "debugging: skip the harness quality gate that follows validation")
 	exclude := fs.String("exclude", "", "comma-separated substrings of package paths to skip")
 	asJSON := fs.Bool("json", false, "machine-readable output")
 	if err := fs.Parse(args); err != nil {
@@ -410,7 +411,11 @@ func cmdHarness(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if !*noValidate {
-		harness.Validate(root, res.Targets, func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) })
+		logf := func(f string, a ...interface{}) { fmt.Fprintf(stderr, f+"\n", a...) }
+		harness.Validate(root, res.Targets, logf)
+		if !*noGate {
+			harness.ApplyGate(root, res.Targets, logf)
+		}
 	}
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
@@ -421,7 +426,7 @@ func cmdHarness(args []string, stdout, stderr io.Writer) int {
 		}
 	} else {
 		for _, t := range res.Targets {
-			fmt.Fprintf(stdout, "%-12s %-40s %s\n", t.Status, t.DisplayName(), t.StatusNote)
+			fmt.Fprintln(stdout, harnessLine(t))
 		}
 	}
 	// exit 1 when a harness was rejected: a silent skip would hide a target that cannot be fuzzed
@@ -459,4 +464,14 @@ func cmdSelftest(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stderr, "\nselftest passed.")
 	return 0
+}
+
+// harnessLine is the report line of one target of `crbx-fz harness`: status, name, note, and
+// the gate verdict when the gate ran.
+func harnessLine(t target.Target) string {
+	l := fmt.Sprintf("%-12s %-40s %s", t.Status, t.DisplayName(), t.StatusNote)
+	if t.Gate != nil {
+		l += fmt.Sprintf(" [gate %s: compile=%s self-crash=%s reach=%s diff=%s]", t.Gate.Verdict, t.Gate.Compile, t.Gate.SelfCrash, t.Gate.Reach, t.Gate.Diff)
+	}
+	return l
 }

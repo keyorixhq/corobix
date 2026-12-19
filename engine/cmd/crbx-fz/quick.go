@@ -21,6 +21,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/discover"
 	"github.com/keyorixhq/corobix/engine/finding"
 	"github.com/keyorixhq/corobix/engine/fuzzconf"
+	"github.com/keyorixhq/corobix/engine/gate"
 	"github.com/keyorixhq/corobix/engine/harness"
 	"github.com/keyorixhq/corobix/engine/health"
 	"github.com/keyorixhq/corobix/engine/jobs"
@@ -82,8 +83,12 @@ type quickOut struct {
 	ASan bool     `json:"asan,omitempty"`
 	// SeedCost lists targets whose starting inputs show more than linear cost. The
 	// targets are still fuzzed; the starting inputs are not judged while fuzzing.
-	SeedCost []string      `json:"seed_cost,omitempty"`
-	Findings []quickFinder `json:"findings"`
+	SeedCost []string `json:"seed_cost,omitempty"`
+	// Gate is the quality verdict of every generated harness (package gate). GateRejected lists
+	// the harnesses it rejected: they were not fuzzed, which says nothing about the code.
+	Gate         []quickGate   `json:"gate,omitempty"`
+	GateRejected []string      `json:"gate_rejected,omitempty"`
+	Findings     []quickFinder `json:"findings"`
 	// ResourceFlaky lists timeout and out-of-memory failures that did not fail every quiet replay
 	// (--confirm-runs). They are not findings: not in "findings", not in the count, not in SARIF or
 	// the finding records, and they do not change the exit code. A person may look.
@@ -104,6 +109,12 @@ type quickFlaky struct {
 	// to 5 times the standard one), absent otherwise.
 	LongLimit string `json:"long_limit,omitempty"`
 	Verdict   string `json:"verdict"` // plain-language reason
+}
+
+// quickGate is one target's gate result in the JSON report.
+type quickGate struct {
+	Target string `json:"target"`
+	gate.GateResult
 }
 
 // quickRes is what one target of the run came to; the results are merged in target order.
@@ -166,6 +177,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	jf := addJobsFlags(fs)
 	telemetryDir := fs.String("telemetry", "", telemetryHelp)
 	reproduce := fs.Bool("reproduce", false, "replay each finding's kept input in the default matrix of the reproduction contract (cold-input x3, warm-function x1) and report runs and fails per mode with the derived verdict")
+	noGate := fs.Bool("no-gate", false, "debugging: skip the harness quality gate (compiles, does not crash by itself, reaches the target); without it a harness the gate rejects is not fuzzed")
 	confirmRuns := fs.Int("confirm-runs", fzrun.DefaultConfirmRuns, "replay the saved input of a timeout or out-of-memory failure this many times in a quiet process (allowed "+strconv.Itoa(fzrun.MinConfirmRuns)+" to "+strconv.Itoa(fzrun.MaxConfirmRuns)+"); a failure that does not fail every time is reported as resource-flaky, not as a finding. Other classes are not replayed this way")
 	asan := fs.Bool("asan", false, "build targets of packages that use cgo with AddressSanitizer (go test -asan) so memory errors in C code are found; Linux amd64/arm64/loong64 with gcc or clang, otherwise it refuses to run")
 	if err := fs.Parse(args); err != nil {
@@ -284,9 +296,18 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	harness.Validate(root, targets, logf)
+	if !*noGate {
+		harness.ApplyGate(root, targets, logf)
+	}
 
 	out := quickOut{Module: res.Module, HarnessShape: harness.Shape, Findings: []quickFinder{}}
 	for _, t := range targets {
+		if t.Gate != nil {
+			out.Gate = append(out.Gate, quickGate{Target: t.DisplayName(), GateResult: *t.Gate})
+			if t.Gate.Rejected() {
+				out.GateRejected = append(out.GateRejected, t.DisplayName()+": "+t.Gate.Verdict+": "+t.Gate.FirstError)
+			}
+		}
 		if t.SeedCost != "" {
 			out.SeedCost = append(out.SeedCost, t.DisplayName()+": "+t.SeedCost)
 		}
@@ -504,6 +525,15 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 			fmt.Fprintf(w, "cgo: %d target(s) call C code and were built with AddressSanitizer: %s\n", len(out.Cgo), strings.Join(out.Cgo, ", "))
 		} else {
 			fmt.Fprintf(w, "cgo: %d target(s) call C code; Go's fuzzer does not see memory errors in C (add --asan on Linux): %s\n", len(out.Cgo), strings.Join(out.Cgo, ", "))
+		}
+	}
+	for _, g := range out.Gate {
+		fmt.Fprintln(w, g.Line(g.Target))
+	}
+	if len(out.GateRejected) > 0 {
+		fmt.Fprintf(w, "REJECTED by the harness gate, NOT fuzzed (%d target(s)); this is not \"no bugs found\", nothing was checked there:\n", len(out.GateRejected))
+		for _, s := range out.GateRejected {
+			fmt.Fprintf(w, "  %s\n", s)
 		}
 	}
 	for _, s := range out.SeedHits {
