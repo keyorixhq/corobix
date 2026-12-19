@@ -78,3 +78,39 @@ overlay_apply() {
 	done
 	log "overlay for $cand applied from $OVERLAY_DIR into $OVERLAY_DEST"
 }
+
+# telemetry_init: decide once whether runs are recorded with `crbx-fz record` (host CPU, load, pressure, memory, disk,
+# temperature every REC_INTERVAL, default 5s) and at what EUR/h. Off with MATRIX_RECORD=0. A missing crbx-fz is logged and the
+# matrix runs without host telemetry. Price: MD_PRICE_PER_HOUR, else scripts/measurement-day/price-lookup.sh (host name, or
+# MD_HOST_ID); no price means 0, which the recorder reads as "unrecorded", never as free.
+telemetry_init() {
+	TEL_FZ=""
+	TEL_PRICE=0
+	[ "${MATRIX_RECORD:-1}" = 0 ] && return 0
+	local fz="${CRBX_FZ:-$(command -v crbx-fz 2>/dev/null || true)}" pl
+	if [ -z "$fz" ] || [ ! -x "$fz" ]; then
+		log "record: crbx-fz not found (set CRBX_FZ), runs without host telemetry"
+		return 0
+	fi
+	TEL_FZ="$fz"
+	pl="$PILOT_DIR/../../scripts/measurement-day/price-lookup.sh"
+	if [ -n "${MD_PRICE_PER_HOUR:-}" ]; then
+		TEL_PRICE="$MD_PRICE_PER_HOUR"
+	elif [ -x "$pl" ] && TEL_PRICE="$("$pl" 2>/dev/null)"; then
+		:
+	else
+		TEL_PRICE=0
+		log "record: no price for this host (set MD_HOST_ID or MD_PRICE_PER_HOUR), cost stays unrecorded"
+	fi
+	log "record: host telemetry on, price $TEL_PRICE EUR/h"
+}
+
+# telemetry_prefix OUT_DIR: fills TEL_CMD with the recorder prefix for one run (empty when telemetry is off).
+# Use as: ${TEL_CMD[@]+"${TEL_CMD[@]}"} command args
+telemetry_prefix() {
+	# shellcheck disable=SC2034  # read by run-matrix.sh
+	TEL_CMD=()
+	[ -n "${TEL_FZ:-}" ] || return 0
+	# shellcheck disable=SC2034
+	TEL_CMD=("$TEL_FZ" record -out "$1" -interval "${REC_INTERVAL:-5s}" -price-per-hour "$TEL_PRICE" --)
+}

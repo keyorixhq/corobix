@@ -34,6 +34,10 @@ the measured time).
 - One dedicated server, nothing else running, load average below 0.5.
 - CPU governor `performance`, turbo/boost off.
 - Same `PARALLEL` and `CPU_PIN` for every run; `taskset` installed when `CPU_PIN` is set.
+- Host telemetry: `run-matrix.sh` records every run with `crbx-fz record` (CPU, load, pressure, memory, disk,
+  temperature every 5 s) into `telemetry/<cand>__<engine>__s<seed>/` next to the result JSON. Set `CRBX_FZ` to the
+  built binary; `MD_HOST_ID` names the price row in `scripts/measurement-day/prices.tsv`. `MATRIX_RECORD=0` turns it
+  off; a missing recorder is logged and the matrix still runs. The telemetry is for later tuning, not a criterion.
 - Pinned toolchains: stock Go `go1.27.5`; gosentry from `GOSENTRY_GO`, commit
   `d29725910f180cb42f77334122c6158f38777bcf`.
 - `setup-worktrees.sh` (needs network) once, then `validate.sh` (all RESULT lines VALID), then

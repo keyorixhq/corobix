@@ -7,6 +7,10 @@
 #   MATRIX_ID   result directory name (default: matrix-<UTC timestamp>)
 #   SEEDS       space separated seeds (default "1 2 3")
 #   ENGINES     default "native gosentry"; engine=gosentry needs GOSENTRY_GO
+#   MATRIX_RECORD  0 turns host telemetry off (default on when crbx-fz is found: CRBX_FZ or PATH);
+#               one folder per run in $OUT_DIR/telemetry/<cand>__<engine>__s<seed>/ (host.jsonl every
+#               REC_INTERVAL, default 5s); price from MD_PRICE_PER_HOUR or scripts/measurement-day/prices.tsv
+#               (MD_HOST_ID names the row)
 # A run that fails mechanically is logged and the matrix continues; the exit status is
 # non-zero if any run failed to produce a JSON.
 set -euo pipefail
@@ -32,6 +36,8 @@ total=$((${#seeds[@]} * ${#cands[@]} * ${#engines[@]}))
 log "matrix: ${#cands[@]} candidate(s) x ${#engines[@]} engine(s) x ${#seeds[@]} seed(s) = $total runs, budget ${budget}s each, results in $OUT_DIR"
 log "worst case wall time: about $((total * (budget + GRACE_SECONDS) / 60)) minutes plus warm-up per run"
 
+telemetry_init
+mkdir -p "$OUT_DIR/telemetry"
 n=0
 failed=0
 for seed in "${seeds[@]}"; do
@@ -39,7 +45,8 @@ for seed in "${seeds[@]}"; do
 		for engine in "${engines[@]}"; do
 			n=$((n + 1))
 			log "[$n/$total] $cand $engine seed=$seed"
-			if ! "$HERE/rediscover.sh" "$cand" "$engine" "$seed" "$budget" >>"$OUT_DIR/matrix.log" 2>&1; then
+			telemetry_prefix "$OUT_DIR/telemetry/${cand}__${engine}__s${seed}"
+			if ! ${TEL_CMD[@]+"${TEL_CMD[@]}"} "$HERE/rediscover.sh" "$cand" "$engine" "$seed" "$budget" >>"$OUT_DIR/matrix.log" 2>&1; then
 				log "[$n/$total] rediscover.sh FAILED for $cand $engine seed=$seed (see $OUT_DIR/matrix.log)"
 				failed=$((failed + 1))
 			elif [ ! -f "$OUT_DIR/${cand}__${engine}__s${seed}.json" ]; then
