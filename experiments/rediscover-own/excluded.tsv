@@ -1,0 +1,53 @@
+id	source	reason
+KFZ-2026-022	(empty)	source is not fuzz/differential
+KFZ-2026-049	(empty)	source is not fuzz/differential
+KFZ-2026-051	(empty)	source is not fuzz/differential
+KFZ-2026-060	fuzz	no merged fix PR in the record
+KFZ-2026-066	(empty)	source is not fuzz/differential
+KFZ-2026-069	(empty)	source is not fuzz/differential
+KFZ-2026-072	dast	source is not fuzz/differential
+KFZ-2026-081	(empty)	source is not fuzz/differential
+KFZ-2026-082	(empty)	source is not fuzz/differential
+KFZ-2026-083	(empty)	source is not fuzz/differential
+KFZ-2026-084	(empty)	source is not fuzz/differential
+KFZ-2026-089	(empty)	source is not fuzz/differential
+KFZ-2026-090	(empty)	source is not fuzz/differential
+KFZ-2026-095	review	source is not fuzz/differential
+KFZ-2026-097	fuzz	no merged fix PR in the record
+KFZ-2026-106	review	source is not fuzz/differential
+KFZ-2026-114	review	source is not fuzz/differential
+KFZ-2026-115	differential	no merged fix PR in the record
+KFZ-2026-116	dast	source is not fuzz/differential
+KFZ-2026-117	review	source is not fuzz/differential
+KFZ-2026-118	review	source is not fuzz/differential
+KFZ-2026-120	review	source is not fuzz/differential
+KFZ-2026-123	review	source is not fuzz/differential
+KFZ-2026-125	(empty)	source is not fuzz/differential
+KFZ-2026-126	review	source is not fuzz/differential
+KFZ-2026-127	review	source is not fuzz/differential
+KFZ-2026-133	(empty)	source is not fuzz/differential
+KFZ-2026-134	(empty)	source is not fuzz/differential
+KFZ-2026-137	(empty)	source is not fuzz/differential
+KFZ-2026-138	(empty)	source is not fuzz/differential
+KFZ-2026-139	(empty)	source is not fuzz/differential
+KFZ-2026-140	(empty)	source is not fuzz/differential
+KFZ-2026-141	(empty)	source is not fuzz/differential
+KFZ-2026-142	(empty)	source is not fuzz/differential
+KFZ-2026-143	(empty)	source is not fuzz/differential
+KFZ-2026-157	(empty)	source is not fuzz/differential
+KFZ-2026-162	(empty)	source is not fuzz/differential
+KFZ-2026-171	(empty)	source is not fuzz/differential
+KFZ-2026-172	(empty)	source is not fuzz/differential
+KFZ-2026-178	(empty)	source is not fuzz/differential
+KFZ-2026-181	review	source is not fuzz/differential
+KFZ-2026-184	review	source is not fuzz/differential
+KFZ-2026-186	(empty)	source is not fuzz/differential
+KFZ-2026-187	review	source is not fuzz/differential
+KFZ-2026-188	review	source is not fuzz/differential
+KFZ-2026-191	(empty)	source is not fuzz/differential
+KFZ-2026-192	(empty)	source is not fuzz/differential
+KFZ-2026-193	(empty)	source is not fuzz/differential
+KFZ-2026-196	(empty)	source is not fuzz/differential
+KFZ-2026-202	(empty)	source is not fuzz/differential
+KFZ-2026-204	(empty)	source is not fuzz/differential
+KFZ-2026-206	(empty)	source is not fuzz/differential

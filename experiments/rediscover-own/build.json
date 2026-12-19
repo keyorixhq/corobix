@@ -1,0 +1,202 @@
+{
+ "1449cab3a20ba54dbcbc85566cf011c78bc2f4ee": {
+  "error": "",
+  "result": "ok"
+ },
+ "190f41de41650a5edb355b85901e62bc1fb5e1bd": {
+  "error": "",
+  "result": "ok"
+ },
+ "1bbf7752cb1ee5ff8b0323296e60edf2591d23c3": {
+  "error": "",
+  "result": "ok"
+ },
+ "1ea853d54a11ec21ee17a48ceed1c7a62b4ea148": {
+  "error": "",
+  "result": "ok"
+ },
+ "3168ca1e8d8e2978cbafab69071019cd65523e0c": {
+  "error": "",
+  "result": "ok"
+ },
+ "32c53572310b667cef062207837142b8c885243e": {
+  "error": "",
+  "result": "ok"
+ },
+ "369df4e51c66ced78840b33a6bf3f39a4f7b5bd1": {
+  "error": "",
+  "result": "ok"
+ },
+ "416b678e57f7728d71536258eee877b802874533": {
+  "error": "",
+  "result": "ok"
+ },
+ "4176d9d25b42d5d9b5cc0ceb970f96a24a6c7300": {
+  "error": "",
+  "result": "ok"
+ },
+ "4acc35dc64ad43f1a7af070b7b5c957fabb944ef": {
+  "error": "",
+  "result": "ok"
+ },
+ "4d76da481aa969a7c237b61f359690d2d7cd38be": {
+  "error": "",
+  "result": "ok"
+ },
+ "68cf016a67e335152479538351d75d33b7efb338": {
+  "error": "",
+  "result": "ok"
+ },
+ "7927fde142fa7d5216e57f61a379c83e36dfdfb4": {
+  "error": "",
+  "result": "ok"
+ },
+ "7f286d14ec338d84751774963666de3c522d5dc1": {
+  "error": "",
+  "result": "ok"
+ },
+ "9cb771d6ebc9540da54e6482c9ef290746b272f3": {
+  "error": "",
+  "result": "ok"
+ },
+ "a25297de03521f416d1f877df146549f9753076a": {
+  "error": "",
+  "result": "ok"
+ },
+ "bff1aa5417df5b828ceed3255662ae0a9222b126": {
+  "error": "",
+  "result": "ok"
+ },
+ "c02864390c51b0e5ae4869c6a0c7895a09a550a7": {
+  "error": "",
+  "result": "ok"
+ },
+ "c470181a3394e548039029b88f464fd9484543f6": {
+  "error": "",
+  "result": "ok"
+ },
+ "ca0666b05b449b81c0d927605662a3c2cea5f46a": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-044": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-045": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-046": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-047": {
+  "error": "internal/k8ssync: internal/k8ssync/fetcher_failclosed_test.go:131:9: undefined: sanitizeServerString",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-048": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-050": {
+  "error": "internal/k8ssync: internal/k8ssync/fetcher_failclosed_test.go:131:9: undefined: sanitizeServerString",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-063": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-064": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-065": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-093": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-094": {
+  "error": "internal/encryption: internal/encryption/keymanager_sweep_crash_consistency_fuzz_test.go:164:14: rec.RecoverInterruptedRotation undefined (type *Service has no ",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-096": {
+  "error": "internal/encryption: internal/encryption/fault_injected_operations_fuzz_test.go:259:101: undefined: fileFault",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-098": {
+  "error": "internal/connect: internal/connect/response_size_cap_test.go:73:67: undefined: connectMaxResponseBytes",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-099": {
+  "error": "internal/connect: internal/connect/azurekv_response_fuzz_test.go:104:11: undefined: clampHTTPStatus",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-100": {
+  "error": "server/http: server/http/concurrent_linearizable_fuzz_test.go:103:2: no required module provides package github.com/anishathalye/porcupine; to add it:",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-101": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-102": {
+  "error": "server/faultops: server/faultops/fuzz_storage_fault_operations_test.go:29:2: no required module provides package github.com/keyorixhq/keyorix/internal/faultstor",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-103": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-105": {
+  "error": "internal/connect: internal/connect/gcpsm_recv_cap_test.go:54:8: fake.setResponse undefined (type *fakeSecretManagerServer has no field or method setResponse)",
+  "result": "fail"
+ },
+ "compile:KFZ-2026-107": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-108": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-109": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-110": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-111": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-113": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-119": {
+  "error": "",
+  "result": "ok"
+ },
+ "compile:KFZ-2026-122": {
+  "error": "",
+  "result": "ok"
+ },
+ "db8a7e255ddfbd17868d142602def74c67d98d50": {
+  "error": "",
+  "result": "ok"
+ },
+ "e6f45a49b384dfb8f9dcf3403c0f6c9be88c595d": {
+  "error": "",
+  "result": "ok"
+ },
+ "e9f6f792941ed9cb542748740b04775395107d74": {
+  "error": "",
+  "result": "ok"
+ }
+}

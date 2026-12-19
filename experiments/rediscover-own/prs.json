@@ -1,0 +1,32 @@
+{
+  "_comment": "Merged fix PRs: repo, number, merge commit and merged-at as returned by `kgh pr view N -R <repo> --json number,state,mergeCommit,mergedAt` on 2026-12-19. Metadata only. build_set.py re-checks every merge commit exists in the local clone.",
+  "keyorixhq/keyorix": {
+    "1889": {"state": "MERGED", "merge": "daf8b889e110d4c8e11b1ca2df7f4202e793c03d", "merged_at": "2026-09-15T21:38:49Z"},
+    "1918": {"state": "MERGED", "merge": "b27f0095d0b07aa5f75d7c4b697ea211ffab3f5e", "merged_at": "2026-09-17T13:48:51Z"},
+    "1949": {"state": "MERGED", "merge": "7927fde142fa7d5216e57f61a379c83e36dfdfb4", "merged_at": "2026-09-19T20:58:32Z"},
+    "1951": {"state": "MERGED", "merge": "c8f6df16fed543904c127ab46cb258c700ad6f8b", "merged_at": "2026-09-19T21:32:28Z"},
+    "1955": {"state": "MERGED", "merge": "ca0666b05b449b81c0d927605662a3c2cea5f46a", "merged_at": "2026-09-20T13:24:01Z"},
+    "1956": {"state": "MERGED", "merge": "06f02dad16b2ada626755f3d27aa8d78dcfaf4be", "merged_at": "2026-09-20T15:53:01Z"},
+    "1967": {"state": "MERGED", "merge": "bb93b549c1a3df9e7d36c35c3d6853a0ba90602a", "merged_at": "2026-09-21T07:29:29Z"},
+    "1969": {"state": "MERGED", "merge": "dcc38dca5214618a770b3f7fcf663984235e4c84", "merged_at": "2026-09-22T11:21:39Z"},
+    "1982": {"state": "MERGED", "merge": "c18e689a28d2fe02700c2bec9aef0c49d4cab1e3", "merged_at": "2026-09-23T06:47:41Z"},
+    "1991": {"state": "MERGED", "merge": "567a2fc17198585c44ab97e4fab69e9570d2e64c", "merged_at": "2026-09-23T08:28:56Z"},
+    "1996": {"state": "MERGED", "merge": "0d6714df74f0ade635a86b0140323980b80d7968", "merged_at": "2026-09-23T15:42:14Z"},
+    "1999": {"state": "MERGED", "merge": "6e69e6a085bcb4ab48c9a66dab561496610b87ca", "merged_at": "2026-09-23T11:13:54Z"},
+    "2010": {"state": "MERGED", "merge": "7f286d14ec338d84751774963666de3c522d5dc1", "merged_at": "2026-09-23T14:55:40Z"},
+    "2018": {"state": "MERGED", "merge": "9c14585912f46f0aa2ded2dacaec959e392f8ca3", "merged_at": "2026-09-23T20:40:38Z"},
+    "2021": {"state": "MERGED", "merge": "7f5358cb5265559015b074eed70842eb361735dd", "merged_at": "2026-09-24T01:56:50Z"},
+    "2041": {"state": "MERGED", "merge": "a0e8be12e6084f19dc440a0471c41cf639950b81", "merged_at": "2026-09-24T08:57:34Z"},
+    "2048": {"state": "MERGED", "merge": "29883da25062fb7b01fa7c47a71111f06f2611da", "merged_at": "2026-09-24T11:57:52Z"},
+    "2094": {"state": "MERGED", "merge": "68cdee1c458c124b8f41550e0e711b81181b648e", "merged_at": "2026-09-25T21:07:52Z"},
+    "2105": {"state": "MERGED", "merge": "2fdeb6756c830bb51cef66881247568a76457136", "merged_at": "2026-09-25T19:30:50Z"},
+    "4013": {"state": "MERGED", "merge": "47b7837c1046b672fa36c5f91834855a2082cb20", "merged_at": "2026-11-07T01:28:28Z"},
+    "4022": {"state": "MERGED", "merge": "5b62b23b30c4f71895ddc9e36bacb00a761bbbcc", "merged_at": "2026-11-07T23:32:09Z"},
+    "4023": {"state": "MERGED", "merge": "e70d3c5720db6d0c19b61e79ebc429aa6862aad1", "merged_at": "2026-11-08T22:55:29Z"},
+    "4027": {"state": "MERGED", "merge": "cda924094b13c7b33b33c827fe5b8224eec85765", "merged_at": "2026-11-08T02:47:34Z"},
+    "4039": {"state": "MERGED", "merge": "13e6e333a9edcb095d7f8ca0bbb73b412bda9976", "merged_at": "2026-11-08T02:02:58Z"}
+  },
+  "keyorixhq/keyorix-sdks": {
+    "88": {"state": "MERGED", "merge": "47f2c0c9063304bf18f17520d95321a8288c4a71", "merged_at": "2026-11-07T22:13:24Z"}
+  }
+}
