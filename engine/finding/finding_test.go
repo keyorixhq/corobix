@@ -128,3 +128,12 @@ func TestLibraryVersionIsRecordedAndChecked(t *testing.T) {
 		}
 	}
 }
+
+// resource-flaky is not a finding class: a record with it is refused.
+func TestResourceFlakyIsNotAFindingClass(t *testing.T) {
+	r := New(sample(triage.ClassResourceFlaky, ""), opts())
+	err := Validate(r)
+	if err == nil || !strings.Contains(err.Error(), "is not a crbx-fz class") {
+		t.Fatalf("%v", err)
+	}
+}

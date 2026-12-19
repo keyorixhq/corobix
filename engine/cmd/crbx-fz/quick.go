@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -28,6 +29,7 @@ import (
 	"github.com/keyorixhq/corobix/engine/sarif"
 	"github.com/keyorixhq/corobix/engine/target"
 	"github.com/keyorixhq/corobix/engine/telemetry"
+	"github.com/keyorixhq/corobix/engine/triage"
 )
 
 const defaultQuickTime = 20 * time.Second
@@ -82,6 +84,26 @@ type quickOut struct {
 	// targets are still fuzzed; the starting inputs are not judged while fuzzing.
 	SeedCost []string      `json:"seed_cost,omitempty"`
 	Findings []quickFinder `json:"findings"`
+	// ResourceFlaky lists timeout and out-of-memory failures that did not fail every quiet replay
+	// (--confirm-runs). They are not findings: not in "findings", not in the count, not in SARIF or
+	// the finding records, and they do not change the exit code. A person may look.
+	ResourceFlaky []quickFlaky `json:"resource_flaky,omitempty"`
+}
+
+// quickFlaky is one target whose timeout or out-of-memory failure is class resource-flaky.
+type quickFlaky struct {
+	Target    string `json:"target"`
+	Class     string `json:"class"`     // always "resource-flaky"
+	WasClass  string `json:"was_class"` // the class the failure had before the replays: timeout or out-of-memory
+	File      string `json:"file"`
+	Line      int    `json:"line"`
+	Confirmed string `json:"confirmed"` // failed/runs, for example "2/5"
+	Runs      int    `json:"runs"`
+	Failed    int    `json:"failed"`
+	// LongLimit is "hang" or "slow" for a timeout (one more replay with the call limit raised
+	// to 5 times the standard one), absent otherwise.
+	LongLimit string `json:"long_limit,omitempty"`
+	Verdict   string `json:"verdict"` // plain-language reason
 }
 
 // quickRes is what one target of the run came to; the results are merged in target order.
@@ -92,6 +114,7 @@ type quickRes struct {
 	noTime  string
 	fuzzed  bool
 	found   *fzrun.Finding
+	flaky   *fzrun.Finding // class is the class that was confirmed; Resource holds the counts
 }
 
 type quickFinder struct {
@@ -105,11 +128,12 @@ type quickFinder struct {
 	// before taking the finding as a defect.
 	Internal bool `json:"internal,omitempty"`
 	// Checks after the finding. Absent when not asked for or not applicable.
-	ReplayedAlone bool                `json:"replayed_alone,omitempty"` // the kept input fails again when replayed alone
-	Confirmation  *fzrun.Confirmation `json:"confirmation,omitempty"`   // cost findings: measured again in a quiet process
-	Against       *againstOut         `json:"against,omitempty"`        // --against: the same input on another tree
-	Newer         *newerOut           `json:"newer,omitempty"`          // --newer: the same input on the newest version in the module cache
-	Known         *knownOut           `json:"known,omitempty"`          // --known: advisories that name this package
+	ReplayedAlone   bool                   `json:"replayed_alone,omitempty"`   // the kept input fails again when replayed alone
+	Confirmation    *fzrun.Confirmation    `json:"confirmation,omitempty"`     // cost findings: measured again in a quiet process
+	ResourceConfirm *fzrun.ResourceConfirm `json:"resource_confirm,omitempty"` // timeout and out-of-memory: replayed in a quiet process, all runs failed
+	Against         *againstOut            `json:"against,omitempty"`          // --against: the same input on another tree
+	Newer           *newerOut              `json:"newer,omitempty"`            // --newer: the same input on the newest version in the module cache
+	Known           *knownOut              `json:"known,omitempty"`            // --known: advisories that name this package
 	// --reproduce: runs and fails per mode of the kept input (reproduction contract); the verdict is derived from them.
 	Reproduction *reproOut `json:"reproduction,omitempty"`
 }
@@ -142,12 +166,17 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	jf := addJobsFlags(fs)
 	telemetryDir := fs.String("telemetry", "", telemetryHelp)
 	reproduce := fs.Bool("reproduce", false, "replay each finding's kept input in the default matrix of the reproduction contract (cold-input x3, warm-function x1) and report runs and fails per mode with the derived verdict")
+	confirmRuns := fs.Int("confirm-runs", fzrun.DefaultConfirmRuns, "replay the saved input of a timeout or out-of-memory failure this many times in a quiet process (allowed "+strconv.Itoa(fzrun.MinConfirmRuns)+" to "+strconv.Itoa(fzrun.MaxConfirmRuns)+"); a failure that does not fail every time is reported as resource-flaky, not as a finding. Other classes are not replayed this way")
 	asan := fs.Bool("asan", false, "build targets of packages that use cgo with AddressSanitizer (go test -asan) so memory errors in C code are found; Linux amd64/arm64/loong64 with gcc or clang, otherwise it refuses to run")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	nJobs, parallel, jok := jf.resolve("quick", stderr)
 	if !jok {
+		return 2
+	}
+	if err := fzrun.ValidConfirmRuns(*confirmRuns); err != nil {
+		fmt.Fprintln(stderr, "crbx-fz quick:", err)
 		return 2
 	}
 	if fs.NArg() > 1 {
@@ -265,7 +294,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 			out.SeedHits = append(out.SeedHits, t.DisplayName()+": "+t.SeedHit)
 		}
 	}
-	var found []fzrun.Finding
+	var found, flaky []fzrun.Finding
 	left := 0
 	for _, t := range targets {
 		if t.Status == harness.StatusValidated || t.Status == harness.StatusUnchecked {
@@ -273,6 +302,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	fzOpts.Parallel = parallel
+	fzOpts.ConfirmRuns = *confirmRuns
 	ctx := context.Background()
 	if nJobs > 1 {
 		// Concurrent targets: a signal stops new targets, the running ones are waited for.
@@ -314,12 +344,19 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 		if r.found != nil {
 			found = append(found, *r.found)
 		}
+		if r.flaky != nil {
+			flaky = append(flaky, *r.flaky)
+		}
 	}
 	if ctx.Err() != nil {
 		fmt.Fprintln(stderr, "crbx-fz quick: interrupted; the running targets were finished, the rest was not fuzzed")
 		return 2
 	}
 	found = fzrun.Dedupe(found)
+	for _, f := range fzrun.Dedupe(flaky) {
+		file, line := f.Location(root)
+		out.ResourceFlaky = append(out.ResourceFlaky, newQuickFlaky(f, file, line))
+	}
 	otherRoot := ""
 	if *against != "" {
 		o, err := filepath.Abs(*against)
@@ -335,7 +372,7 @@ func cmdQuick(args []string, stdout, stderr io.Writer) int {
 	for _, f := range found {
 		file, line := f.Location(root)
 		q := quickFinder{Target: f.Target.ID, Class: f.Class, Rating: f.Rating.Label, File: file, Line: line, Signature: f.Signature, Internal: f.Target.Internal,
-			ReplayedAlone: f.Replayed, Confirmation: f.Confirm}
+			ReplayedAlone: f.Replayed, Confirmation: f.Confirm, ResourceConfirm: f.Resource}
 		if otherRoot != "" {
 			logf("checking %s on %s", f.Target.ID, otherRoot)
 			a := compare(f, otherRoot)
@@ -484,6 +521,9 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 		if q.Internal {
 			fmt.Fprintf(w, "       internal package: check that a public entry point reaches it\n")
 		}
+		if c := q.ResourceConfirm; c != nil {
+			fmt.Fprintf(w, "       %s\n", c.Summary())
+		}
 		if c := q.Confirmation; c != nil {
 			fmt.Fprintf(w, "       measured again: %s: %s\n", c.Verdict, c.Reason)
 			if c.Error != "" {
@@ -534,9 +574,23 @@ func printQuick(w io.Writer, out quickOut, found []fzrun.Finding) {
 			}
 		}
 	}
+	if len(out.ResourceFlaky) > 0 {
+		fmt.Fprintf(w, "RESOURCE-FLAKY, %s (%d target(s)): not findings, not in SARIF, not in the exit code; a person may look\n",
+			triage.Describe(triage.ClassResourceFlaky), len(out.ResourceFlaky))
+		for _, q := range out.ResourceFlaky {
+			fmt.Fprintf(w, "  - %s  was %s  %s:%d  confirmed %s\n", q.Target, q.WasClass, q.File, q.Line, q.Confirmed)
+			fmt.Fprintf(w, "       %s\n", q.Verdict)
+		}
+	}
 	for _, n := range out.NotRun {
 		fmt.Fprintf(w, "not fuzzed: %s\n", n)
 	}
+}
+
+func newQuickFlaky(f fzrun.Finding, file string, line int) quickFlaky {
+	c := f.Resource
+	return quickFlaky{Target: f.Target.ID, Class: triage.ClassResourceFlaky, WasClass: f.Class, File: file, Line: line,
+		Confirmed: c.Counts(), Runs: c.Runs, Failed: c.Failed, LongLimit: c.LongLimit(), Verdict: c.Summary()}
 }
 
 // fuzzTargets fuzzes the targets, up to nJobs at a time, and returns one result per target in
@@ -587,6 +641,8 @@ func fuzzTargets(ctx context.Context, root string, targets []target.Target, nJob
 		o := fuzz(root, t, d, opts)
 		outcome := "clean"
 		switch {
+		case o.Class == triage.ClassResourceFlaky:
+			outcome = "resource-flaky"
 		case o.Class != "":
 			outcome = "found"
 		case o.Note != "":
@@ -594,7 +650,12 @@ func fuzzTargets(ctx context.Context, root string, targets []target.Target, nJob
 		}
 		tel.Event("quick-target", telemetry.End, id, map[string]string{"outcome": outcome})
 		tel.Result(telemetry.Result{Kind: "quick-target", ID: id, Outcome: outcome, WallS: time.Since(began).Seconds()})
-		if o.Class != "" {
+		if o.Class == triage.ClassResourceFlaky && o.Resource != nil {
+			// not a finding: kept apart, with the class it had before the replays
+			o.Class = o.Resource.Class
+			f := fzrun.Analyze(t, o, module)
+			r.flaky = &f
+		} else if o.Class != "" {
 			f := fzrun.Analyze(t, o, module)
 			r.found = &f
 		} else if o.Note != "" {

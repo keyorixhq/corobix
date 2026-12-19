@@ -1,0 +1,15 @@
+// Control fixture for resource confirmation (RESOURCE-REPLAY-1). Hand-written, never compiled
+// here (.txt). A target whose call always runs past the 1 s call limit: the repeated quiet replay
+// must fail N of N and the outcome must stay class "timeout" (a finding).
+// SERVER-DAY CHECK: running it needs the selftest pipeline, which executes generated harnesses.
+package controls
+
+import "time"
+
+// AlwaysSlow sleeps for 3 s on input starting with 'S', whatever else is going on.
+func AlwaysSlow(b []byte) int {
+	if len(b) > 0 && b[0] == 'S' {
+		time.Sleep(3 * time.Second)
+	}
+	return len(b)
+}

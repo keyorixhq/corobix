@@ -30,6 +30,13 @@ type Outcome struct {
 	Input    string // absolute path of the saved failing input, "" when none was saved
 	Replayed bool   // the saved input fails again when replayed alone
 	Confirm  *Confirmation
+	// Resource is set by the repeated quiet replay of a timeout or out-of-memory failure
+	// (Options.ConfirmRuns); see resource.go. When it did not fail every time Class is
+	// triage.ClassResourceFlaky, Resource.Class is the class that was being confirmed, and the
+	// outcome is not a finding. (Confirm above is the measured check of cost findings.)
+	Resource    *ResourceConfirm
+	ConfirmWall time.Duration // time the repeated replay took, 0 when it did not run
+	runExpr     string        // go test -run expression that replays Input
 	// Note is set instead of Class when the fuzz worker died or hung but nothing
 	// can be shown to fail: the saved input passes on replay, or none was saved.
 	// It is reported as "not reproduced" and is not a finding.
@@ -101,6 +108,12 @@ type Options struct {
 	// Concurrent units (--jobs) use it to give each one its own TMPDIR and, with
 	// --private-cache, its own GOCACHE (which holds the fuzz cache).
 	Env []string
+	// ConfirmRuns, when above 0, replays a timeout or out-of-memory failure that many times in a
+	// quiet process before it counts (see resource.go). 0 = no confirmation, what every caller
+	// other than quick does (controls are never retried).
+	ConfirmRuns int
+	// Replayer replaces the go test replay of the confirmation; tests inject a fake one.
+	Replayer Replayer
 }
 
 func (o Options) parallel() int {
@@ -166,7 +179,7 @@ func fuzzArgs(t target.Target, d time.Duration, o Options) []string {
 // sanitizer unless the caller set ASAN_OPTIONS: a leak at process exit is a
 // different question from a memory error on an input (cgo/rss and cgo/lsan ask it).
 func goEnv(t target.Target, o Options) []string {
-	env := append(harness.GoEnv(), "CRBXFZ_CALL_TIMEOUT=1s", "CRBXFZ_HEAP_MIB=1024")
+	env := append(harness.GoEnv(), "CRBXFZ_CALL_TIMEOUT="+callLimit, "CRBXFZ_HEAP_MIB=1024")
 	if o.UsesASan(t) {
 		env = append(env, "CGO_ENABLED=1")
 		if os.Getenv("ASAN_OPTIONS") == "" {
@@ -187,13 +200,15 @@ func FuzzOneWith(root string, t target.Target, d time.Duration, opt Options) Out
 		}
 		o.Wall, o.Usage = wall, usage
 	}
-	return o
+	return confirmOutcome(root, t, o, opt)
 }
 
 func fuzzOnce(root string, t target.Target, d time.Duration, opt Options) Outcome {
 	o := Outcome{Target: t.ID}
 	ctx, cancel := context.WithTimeout(context.Background(), d+3*time.Minute)
 	defer cancel()
+	quiet.RLock() // a confirmation replay of another target waits for this run (resource.go)
+	defer quiet.RUnlock()
 	cmd := exec.CommandContext(ctx, "go", fuzzArgs(t, d, opt)...)
 	cmd.Dir = root
 	// A short call limit keeps a hang quick.
@@ -216,7 +231,7 @@ func fuzzOnce(root string, t target.Target, d time.Duration, opt Options) Outcom
 	// replaying the saved failing input, so classify that.
 	text, replayed := o.Output, false
 	if m := failingRe.FindStringSubmatch(o.Output); m != nil {
-		o.Input = m[1]
+		o.Input, o.runExpr = m[1], m[2]
 		if !filepath.IsAbs(o.Input) {
 			o.Input = filepath.Join(root, t.HarnessDir, o.Input)
 		}
@@ -274,10 +289,11 @@ type Finding struct {
 	Signature string
 	Message   string
 	Rating    triage.Rating
-	Own       []triage.Frame // frames of the code under test, innermost first
-	Input     string         // path of the saved failing input on this machine ("" when none); never written to a report
-	Replayed  bool           // the saved input fails again when replayed alone
-	Confirm   *Confirmation  // measured confirmation of a cost finding, nil for other classes
+	Own       []triage.Frame   // frames of the code under test, innermost first
+	Input     string           // path of the saved failing input on this machine ("" when none); never written to a report
+	Replayed  bool             // the saved input fails again when replayed alone
+	Confirm   *Confirmation    // measured confirmation of a cost finding, nil for other classes
+	Resource  *ResourceConfirm // repeated quiet replay of a timeout or out-of-memory failure, nil otherwise
 }
 
 // withConfirmation adjusts the rating by what the quiet measurement showed:
@@ -315,6 +331,7 @@ func Analyze(t target.Target, o Outcome, module string) Finding {
 		Input:     o.Input,
 		Replayed:  o.Replayed,
 		Confirm:   o.Confirm,
+		Resource:  o.Resource,
 	}
 }
 

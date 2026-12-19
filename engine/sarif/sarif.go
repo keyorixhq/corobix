@@ -126,6 +126,9 @@ func Build(version string, findings []run.Finding, root string) Log {
 	classes := map[string]bool{}
 	results := []Result{}
 	for _, f := range findings {
+		if f.Class == triage.ClassResourceFlaky {
+			continue // reported apart by the caller, never a result
+		}
 		classes[f.Class] = true
 		file, line := f.Location(root)
 		if line < 1 {

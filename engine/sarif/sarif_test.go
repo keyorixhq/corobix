@@ -99,3 +99,20 @@ func TestLocationFallsBackToDeclaration(t *testing.T) {
 		t.Fatalf("%s:%d", file, line)
 	}
 }
+
+// resource-flaky is reported apart and is never a SARIF result or rule.
+func TestResourceFlakyIsNotAResult(t *testing.T) {
+	l := Build("1", []run.Finding{
+		finding(triage.ClassResourceFlaky, "NEEDS HUMAN", ""),
+		finding(triage.ClassTimeout, "POSSIBLE VULNERABILITY", ""),
+	}, "/m")
+	rs := l.Runs[0].Results
+	if len(rs) != 1 || rs[0].RuleID != "crbx-fz/timeout" {
+		t.Fatalf("results %+v", rs)
+	}
+	for _, r := range l.Runs[0].Tool.Driver.Rules {
+		if strings.Contains(r.ID, triage.ClassResourceFlaky) {
+			t.Fatalf("rule %s", r.ID)
+		}
+	}
+}

@@ -155,3 +155,15 @@ func TestSignatureNoFramesKeepsTargetsApart(t *testing.T) {
 		t.Fatal("with frames the identity is the frames, not the target")
 	}
 }
+
+func TestResourceFlakyLabelAndNeverClassified(t *testing.T) {
+	if got := Describe(ClassResourceFlaky); got != "fails only some of the time (slow or resource-heavy under load)" {
+		t.Fatalf("%q", got)
+	}
+	// Classify names failures from output; resource-flaky only comes from repeated replay.
+	for _, out := range []string{"crbx-fz: timeout", "fatal error: runtime: out of memory", "resource-flaky", ""} {
+		if Classify(out) == ClassResourceFlaky {
+			t.Fatalf("%q", out)
+		}
+	}
+}

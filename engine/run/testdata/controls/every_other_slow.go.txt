@@ -1,0 +1,32 @@
+// Control fixture for resource confirmation (RESOURCE-REPLAY-1). Hand-written, never compiled
+// here (.txt). A target whose call runs past the 1 s call limit on every other call, counted in
+// the file named by CRBX_CONTROL_STATE so that it also alternates between the separate processes
+// of the replays. Replayed N times it fails about half of them: the outcome must be class
+// "resource-flaky" with counts such as "3/5", never a finding.
+// SERVER-DAY CHECK: running it needs the selftest pipeline, which executes generated harnesses.
+package controls
+
+import (
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// EveryOtherSlow sleeps for 3 s on every second call on input starting with 'S'.
+func EveryOtherSlow(b []byte) int {
+	if len(b) == 0 || b[0] != 'S' {
+		return len(b)
+	}
+	p := os.Getenv("CRBX_CONTROL_STATE")
+	if p == "" {
+		return len(b)
+	}
+	raw, _ := os.ReadFile(p)
+	n, _ := strconv.Atoi(strings.TrimSpace(string(raw)))
+	_ = os.WriteFile(p, []byte(strconv.Itoa(n+1)), 0o644)
+	if n%2 == 1 {
+		time.Sleep(3 * time.Second)
+	}
+	return len(b)
+}

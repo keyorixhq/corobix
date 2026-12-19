@@ -27,6 +27,10 @@ const (
 	ClassMismatch    = "oracle-mismatch"
 	ClassSibling     = "sibling-mismatch"
 	ClassUnknown     = "unclassified"
+	// ClassResourceFlaky is not a finding class and Classify never returns it: it is the verdict
+	// of the repeated quiet replay of a timeout or out-of-memory failure that did not fail every
+	// time (package run). It is reported in its own section and kept out of findings and SARIF.
+	ClassResourceFlaky = "resource-flaky"
 	// Failures on the C side of a cgo package. Go's own fuzzer cannot see them
 	// unless the build uses a sanitizer (quick --asan); a crash in C kills the
 	// process without a Go panic.
@@ -224,6 +228,8 @@ func Describe(class string) string {
 		ClassCSanitizer:  "triggers a memory error in C code (reported by a sanitizer)",
 		ClassCFault:      "crashes inside C code with a fatal signal",
 		ClassUnknown:     "fails",
+		// Not a finding: the label of the separate section.
+		ClassResourceFlaky: "fails only some of the time (slow or resource-heavy under load)",
 	}[class]
 }
 
