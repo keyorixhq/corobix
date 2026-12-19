@@ -51,6 +51,9 @@
 //	crbx-fz record report DIR
 //	    run a command and record the host, its events and results into DIR; the
 //	    second form prints a Markdown report of such a directory
+//	crbx-fz cost summarize [--findings DIR --map FILE.tsv] RECORDS_DIR
+//	crbx-fz note-triage [--records DIR] RUN_ID MINUTES
+//	    cost per campaign, target, step and credited defect; a person's triage time
 //	crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] --isolated
 //	    apply planted defects to copies of a clean library and report how many a
 //	    hand- or AI-written harness kills; runs untrusted code, isolated zone only
@@ -174,6 +177,12 @@ usage:
                     exit status is that of CMD; the environment and argument values are not recorded
   crbx-fz record report DIR
                     Markdown report of a telemetry directory: wall time, cost, phases, load, memory, results
+  crbx-fz cost summarize [--findings DIR --map FILE.tsv] RECORDS_DIR
+                    cost per campaign, target and step of the runs below RECORDS_DIR (cost.json, manifest.json);
+                    with the registry findings dir and a "run id<TAB>KFZ id" mapping, also cost per credited defect;
+                    a number nobody recorded is "unrecorded", never zero
+  crbx-fz note-triage [--records DIR] RUN_ID MINUTES
+                    add minutes of a person's triage time to the cost.json of one run (DIR defaults to $CRBX_RECORDS)
   crbx-fz version
 `
 
@@ -225,6 +234,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdPlant(args[1:], stdout, stderr)
 	case "record":
 		return cmdRecord(args[1:], stdout, stderr)
+	case "cost":
+		return cmdCost(args[1:], stdout, stderr)
+	case "note-triage":
+		return cmdNoteTriage(args[1:], stdout, stderr)
 	case "sast":
 		return cmdSast(args[1:], stdout, stderr)
 	case "sast-import":

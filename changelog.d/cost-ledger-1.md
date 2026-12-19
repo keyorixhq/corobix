@@ -1,0 +1,3 @@
+### Added
+
+- Cost per defect can be computed from our own records: `crbx-fz record` with a price now also writes `cost.json` (rate, hours, server EUR; a run without a price writes exactly what it wrote before), `crbx-fz cost summarize` totals cost per campaign, target and step and, given the registry findings and a run-to-KFZ mapping, cost per credited defect with the formula shown (a number nobody recorded is `unrecorded`, never zero), and `crbx-fz note-triage RUN_ID MINUTES` adds a person's triage minutes. The measurement-day scripts look the server price up in `scripts/measurement-day/prices.tsv`. See `docs/cost-ledger.md`.

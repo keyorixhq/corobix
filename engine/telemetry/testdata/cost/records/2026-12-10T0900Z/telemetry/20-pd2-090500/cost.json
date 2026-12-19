@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "server_eur_per_hour": 0.321,
+  "hours": 2,
+  "server_eur": 0.642,
+  "model_usd_equiv": 3.1,
+  "tokens_in": 120000,
+  "tokens_out": 8000,
+  "triage_minutes": 15,
+  "currency_note": "model is API list price equivalent"
+}

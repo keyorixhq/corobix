@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "host": {
+    "cores": 4,
+    "mem_total_bytes": 17179869184,
+    "os": "linux",
+    "arch": "amd64",
+    "go_version": "go1.27.3"
+  },
+  "engine": {
+    "version": "dev",
+    "commit": "unknown"
+  },
+  "command": [
+    "bash",
+    "20-pd2.sh"
+  ],
+  "start": "2026-12-10T09:05:00.000Z",
+  "end": "2026-12-10T09:35:00.000Z",
+  "exit_code": 0,
+  "sampling": {
+    "host": true,
+    "interval_s": 5
+  }
+}

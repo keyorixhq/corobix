@@ -29,6 +29,11 @@ changing a field needs a new `schema` number.
 | `sampling` | `host` (bool), `interval_s`, `note` | off Linux `host` is false and `note` says why |
 | `events_rejected` | number, optional | lines of `CRBX_EVENTS` that were not a valid event |
 
+## cost.json (optional, its own version)
+
+Next to `manifest.json`, written by `record` only when a price was given, and by `crbx-fz note-triage`. It has its
+own `schema` (1) so the manifest stays as it is; see `docs/cost-ledger.md`.
+
 ## host.jsonl
 
 `ts`, and each of these when the host said it: `cpu_busy` (0..1 since the previous

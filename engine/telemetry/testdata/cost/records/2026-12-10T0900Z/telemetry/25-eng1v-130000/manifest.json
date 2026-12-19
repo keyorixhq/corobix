@@ -1,0 +1,1 @@
+{"schema":1,"host":{"cores":4,"os":"linux","arch":"amd64","go_version":"go1.27.3"},"engine":{"version":"dev","commit":"unknown"},"command":["bash","25-eng1v.sh"],"start":"2026-12-10T13:00:00.000Z","end":"2026-12-10T13:30:00.000Z","exit_code":0,"sampling":{"host":false,"note":"synthetic fixture, no price given"}}

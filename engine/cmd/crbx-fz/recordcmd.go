@@ -121,6 +121,10 @@ func cmdRecord(args []string, stdout, stderr io.Writer) int {
 	if err := w.WriteManifest(m); err != nil {
 		fmt.Fprintln(stderr, "crbx-fz record:", err)
 	}
+	// Only with a price: a run recorded without one writes no cost.json.
+	if err := w.WriteServerCost(m); err != nil {
+		fmt.Fprintln(stderr, "crbx-fz record: cost.json:", err)
+	}
 	if err := w.Err(); err != nil {
 		fmt.Fprintln(stderr, "crbx-fz record: telemetry is incomplete:", err)
 	}

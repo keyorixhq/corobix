@@ -1,0 +1,7 @@
+# Price of a machine in EUR per hour, for `crbx-fz record -price-per-hour` (see docs/cost-ledger.md).
+# host: `hostname -s` of the machine, or MD_HOST_ID when set; compared without regard to case.
+# eur_per_hour: a number, or `unrecorded` when the price is not known (the step then records no money, never 0).
+# note: where the number comes from.
+host	eur_per_hour	note
+EM-B212X-SSD	0.321	Scaleway dedicated server EM-B212X-SSD, hourly price as given by the owner
+pve01	unrecorded	own hardware; price per hour not decided

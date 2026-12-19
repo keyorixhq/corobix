@@ -24,15 +24,26 @@ physical_cpus() {
 # md_record_self "$@": call right after sourcing this file. Re-executes the calling step under `crbx-fz record`, which samples the host
 # (CPU busy, load, pressure, memory, disk, temperature) every MD_REC_INTERVAL (default 5s) into $MD_RES/telemetry/<step>-<time>/.
 # Off with MD_RECORD=0; skipped when crbx-fz is missing (it says so in day.log); never nests (MD_IN_RECORD).
-# MD_PRICE_PER_HOUR (EUR) lets the report show the cost of the step.
+# MD_PRICE_PER_HOUR (EUR) lets the report show the cost of the step and writes cost.json next to its manifest. When it is not set,
+# the price is looked up by host name (MD_HOST_ID, else `hostname -s`) in prices.tsv; a host with no price there records 0, which
+# means "no price given" (the cost is then `unrecorded`, never 0). See docs/cost-ledger.md.
 md_record_self() {
   [ "${MD_RECORD:-1}" = 0 ] && return 0
   [ -n "${MD_IN_RECORD:-}" ] && return 0
   local fz="${CRBX_FZ:-$MD_ROOT/crbx-fz}" step
   if [ ! -x "$fz" ]; then log "record: $fz not found, this step runs without host telemetry"; return 0; fi
   step="$(basename "$0" .sh)"
+  if [ -z "${MD_PRICE_PER_HOUR:-}" ]; then
+    if MD_PRICE_PER_HOUR="$("$(dirname "${BASH_SOURCE[0]}")/price-lookup.sh" 2>>"$MD_RES/day.log")"; then
+      log "record: price $MD_PRICE_PER_HOUR EUR/h from prices.tsv for this host"
+    else
+      MD_PRICE_PER_HOUR=0
+      log "record: no price for this host in prices.tsv, the cost of $step stays unrecorded"
+    fi
+  fi
+  export MD_PRICE_PER_HOUR
   mkdir -p "$MD_RES/telemetry"
   export MD_IN_RECORD=1
   exec "$fz" record -out "$MD_RES/telemetry/$step-$(date -u +%H%M%S)" -interval "${MD_REC_INTERVAL:-5s}" \
-    -price-per-hour "${MD_PRICE_PER_HOUR:-0}" -- bash "$0" "$@"
+    -price-per-hour "$MD_PRICE_PER_HOUR" -- bash "$0" "$@"
 }
