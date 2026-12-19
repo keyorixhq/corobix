@@ -1,0 +1,74 @@
+id	stratum	source	module	repo	fix_commit	ref_ids	found_by	class	oracle	pkg	branch	build_scope	advisory_date	exclude	reason_note
+GM-001	input	vulndb	gopkg.in/yaml.v2	https://github.com/go-yaml/yaml	53403b58ad1b561927d19068c655246f2db79d48	GO-2020-0036,CVE-2019-11254,GHSA-wxc4-f4m6-wwqv,oss-fuzz#18496	oss-fuzz	resource	timeout		v2		2021-04-14		
+GM-002	input	vulndb	github.com/buger/jsonparser	https://github.com/buger/jsonparser	df3ea76ece10095374fd1c9a22a4fb85a44efc42	GO-2021-0057,CVE-2020-35381,GHSA-8vrw-m3j9-j27c	unstated	panic	panic				2021-04-14		
+GM-003	input	vulndb	github.com/buger/jsonparser	https://github.com/buger/jsonparser	d3eacc0bab779d6cf98221f5268828fff287876e	GO-2026-4514,CVE-2026-32285,GHSA-6g7g-w4f8-9c9x	unstated	panic	panic						
+GM-004	input	vulndb	golang.org/x/net	https://github.com/golang/net	37e1c6afe02340126705deced573a85ab75209d7	GO-2021-0238,CVE-2021-33194,GHSA-83g2-8m93-v3w7	oss-fuzz	resource	timeout	html			2022-02-17		
+GM-005	input	golang-go-issue	golang.org/x/net	https://github.com/golang/net	b935f7b5d723c82894e1a1fd936a94dd2d1eae46	golang/go#70179	fuzzing (issue: found by fuzzing)	resource	timeout	html					
+GM-006	input	vulndb	golang.org/x/text	https://github.com/golang/text	434eadcdbc3b0256971992e8c70027278364c72c	GO-2022-1059,CVE-2022-32149,GHSA-69ch-w2m2-3vjp	oss-fuzz	resource	timeout	language					
+GM-007	input	vulndb	golang.org/x/image	https://github.com/golang/image	e6c2a4cdd539b91fd11131f9eecf9bb5087ab55f	GO-2023-1572,CVE-2022-41727,GHSA-qgc7-mgm3-q253	oss-fuzz	resource	oom	tiff					
+GM-008	input	golang-go-issue	golang.org/x/image	https://github.com/golang/image	0888fdd524de3bd983dc2710844d8aeef2430100	golang/go#56931	oss-fuzz	panic	panic	font/plan9font					
+GM-009	input	golang-go-issue	golang.org/x/image	https://github.com/golang/image	99af21b9cdb43fa650134d93ca275d27218977fa	golang/go#83312	issue-mentions-fuzz	logic	property	bmp					
+GM-010	input	golang-go-issue	golang.org/x/crypto	https://github.com/golang/crypto	310bfa40f1e490c722a9c86d8ede143d3d506be5	golang/go#57112	oss-fuzz	panic	panic	cryptobyte					
+GM-011	input	vulndb	github.com/nats-io/nats-server	https://github.com/nats-io/nats-server	07ef71ff98f45f8c2711be4aeaf484610d891dda	GO-2022-0852,CVE-2019-13126,GHSA-jp4j-47f9-2vc3	go-fuzz	arith	panic						
+GM-012	input	vulndb	helm.sh/helm/v3	https://github.com/helm/helm	10466e3e179cc8cad4b0bb451108d3c442c69fbc	GO-2022-0962,CVE-2022-36055,GHSA-7hfp-qfw3-5jxh	fuzzing audit (Ada Logics, CNCF)	resource	oom				2022-09-02		
+GM-013	input	vulndb	helm.sh/helm/v3	https://github.com/helm/helm	638ebffbc2e445156f3978f02fd83d9af1e56f5b	GO-2022-1165,CVE-2022-23525,GHSA-53c4-hhmh-vw5q	fuzzing audit (Ada Logics, CNCF)	panic	panic						
+GM-014	input	vulndb	helm.sh/helm/v3	https://github.com/helm/helm	bafafa8bb1b571b61d7a9528da8d40c307dade3d	GO-2022-1166,CVE-2022-23526,GHSA-67fx-wx78-jx33	fuzzing audit (Ada Logics, CNCF)	panic	panic						
+GM-015	input	vulndb	helm.sh/helm/v3	https://github.com/helm/helm	3636f6824757ff734cb265b8770efe48c1fb3737	GO-2022-1167,CVE-2022-23524,GHSA-6rx9-889q-vv2r	fuzzing audit (Ada Logics, CNCF)	resource	oom				2022-12-14		
+GM-016	input	vulndb	github.com/crossplane/crossplane-runtime	https://github.com/crossplane/crossplane-runtime	53508a9f4374604db140dd8ab2fa52276441e738	GO-2023-1623,CVE-2023-27483,GHSA-vfvj-3m3g-m532	fuzzing audit (Ada Logics, CNCF)	resource	oom						
+GM-017	input	vulndb	github.com/gopacket/gopacket	https://github.com/gopacket/gopacket	508044327cc2c065b3db753c010a027e7d1ca621	GO-2026-6963,CVE-2026-119299,GHSA-358w-w75h-x6rx	unstated	panic	panic						
+GM-018	input	go-fuzz-trophies	github.com/hashicorp/go-version	https://github.com/hashicorp/go-version	400e66d9be3a3530956db602c09978082cb57465	hashicorp/go-version#11	go-fuzz	panic	panic						
+GM-019	input	go-fuzz-trophies	github.com/hashicorp/hcl	https://github.com/hashicorp/hcl	061bf373e402ebb186988085a71ac748949594a9	hashicorp/hcl#239	go-fuzz	panic	panic						
+GM-020	input	go-fuzz-trophies	github.com/miekg/dns	https://github.com/miekg/dns	8fdd5c33f834fe1c16ede39b38a6bc822d32d07f	miekg/dns#237	go-fuzz	panic	panic						
+GM-021	input	go-fuzz-trophies	github.com/go-git/go-git/v5	https://github.com/go-git/go-git	c785af3f4559ebac52c42f12d17cb118aac383ad	go-git/go-git#475	go-fuzz	resource	timeout						
+GM-022	input	go-fuzz-trophies	github.com/ProtonMail/go-crypto	https://github.com/ProtonMail/go-crypto	b4bfec6bba36f063fc4218dcf7a12c577de64096	ProtonMail/go-crypto#66	go-fuzz	panic	panic						
+GM-023	input	go-fuzz-trophies	github.com/gomarkdown/markdown	https://github.com/gomarkdown/markdown	5d96569c5a0d3cd46d961eddbb61e936e627774c	gomarkdown/markdown@5d96569c	go-fuzz	resource	timeout						
+GM-024	input	go-fuzz-trophies	github.com/gomarkdown/markdown	https://github.com/gomarkdown/markdown	e0fc813169b926a2182bc6554888eb37d12261f7	gomarkdown/markdown@e0fc8131	go-fuzz	resource	timeout						
+GM-025	input	go-fuzz-trophies	github.com/dhowden/tag	https://github.com/dhowden/tag	737d3560ddb3e8e7319a5e9c494ccd749150d675	dhowden/tag@737d3560	go-fuzz	panic	panic						
+GM-026	input	go-fuzz-trophies	github.com/hajimehoshi/go-mp3	https://github.com/hajimehoshi/go-mp3	22bc0be280079723dbb8e10295db01e925dc5640	hajimehoshi/go-mp3@22bc0be2	go-fuzz	panic	panic						
+GM-027	input	go-fuzz-trophies	github.com/mdlayher/netlink	https://github.com/mdlayher/netlink	1149baf1f02296bf9eac4a351d66861ecd7ed2a6	mdlayher/netlink@1149baf1	go-fuzz	panic	panic						
+GM-028	input	go-fuzz-trophies	github.com/cronokirby/saferith	https://github.com/cronokirby/saferith	d39f5a274f7c3b8c8d60456b1525cce26ffacfe7	cronokirby/saferith@d39f5a27	go-fuzz	resource	timeout						
+GM-029	input	go-fuzz-trophies	github.com/pierrec/lz4	https://github.com/pierrec/lz4	0b67ae4bb1ab03691079e38dddbc3909d68de64f	pierrec/lz4@0b67ae4b	go-fuzz	panic	panic						
+GM-030	input	go-fuzz-trophies	github.com/eapache/go-xerial-snappy	https://github.com/eapache/go-xerial-snappy	58803384a8be76cd0f84789b302c7b52d791d95f	eapache/go-xerial-snappy@58803384	go-fuzz	panic	panic						
+GM-031	input	go-fuzz-trophies	github.com/spenczar/tdigest	https://github.com/spenczar/tdigest	91fdfcefc42381c63363418ad38d7d33233f79cd	spenczar/tdigest@91fdfcef	go-fuzz	panic	panic						
+GM-032	input	vulndb	std	https://github.com/golang/go	d95ca9138026cbe40e0857d76a81a16d03230871	GO-2021-0235,CVE-2021-3114	oss-fuzz (elliptic-curve differential fuzzer)	differential	differential		master		2022-02-17		
+GM-033	input	vulndb	std	https://github.com/golang/go	74242baa4136c7a9132a8ccd9881354442788c8c	GO-2021-0240,CVE-2021-33196	oss-fuzz	resource	oom		master		2022-02-17		
+GM-034	input	vulndb	std	https://github.com/golang/go	6c591f79b0b5327549bd4e94970f7a279efb4ab0	GO-2021-0242,CVE-2021-33198	oss-fuzz	panic	panic		master		2022-02-17		
+GM-035	input	vulndb	std	https://github.com/golang/go	bacbc33439b124ffd7392c91a5f5d96eca8c0c0b	GO-2022-0273,CVE-2021-39293	oss-fuzz	resource	oom		master		2022-05-18		
+GM-036	input	vulndb	std	https://github.com/golang/go	0bf7ee9977c0218562c50a0b0f0d9cbdf33f65e6	GO-2022-1037,CVE-2022-2879	oss-fuzz	resource	oom		master				
+GM-037	input	vulndb	std	https://github.com/golang/go	c3c4aea55b404c2e6ef109ec6a345f4ccb877381	GO-2022-1039,CVE-2022-41715	oss-fuzz	resource	oom		master				
+GM-038	input	golang-go-issue	std	https://github.com/golang/go	a0441c7ae3dea57a0553c9ea77e184c34b7da40f	golang/go#55338	oss-fuzz	resource	oom	src/encoding/gob	master				
+GM-039	input	golang-go-issue	std	https://github.com/golang/go	41e1d9075e428c2fc32d966b3752a3029b620e2c	golang/go#52187	fuzzing (issue: found by fuzzing)	panic	panic		master				
+GM-040	input	golang-go-issue	std	https://github.com/golang/go	886fba5871268c2dccba2675fea5aafacab59189	golang/go#60741	oss-fuzz	panic	panic		master				
+GM-041	input	golang-go-issue	std	https://github.com/golang/go	5e03c634b841f60125d69865abf85e3c39fd6376	golang/go#57946	oss-fuzz	panic	panic		master				
+GM-042	input	golang-go-issue	std	https://github.com/golang/go	65deb9c3cea2a57b2cba892bc3dc4344ff0783c8	golang/go#52527	oss-fuzz	panic	panic		master				
+GM-043	input	golang-go-issue	std	https://github.com/golang/go	765905e3bd13dcb048388890dba2ea47f6e58711	golang/go#75130	oss-fuzz	panic	panic		master				
+GM-044	input	golang-go-issue	std	https://github.com/golang/go	5d1bc9fd91e13366c7a1967cf39f1b67ee495e16	golang/go#81184	fuzzing (issue: found by fuzzing)	panic	panic		master				
+GM-045	input	golang-go-issue	std	https://github.com/golang/go	272ef55a9595cae441a470836f0019fe3fd714eb	golang/go#81191	fuzzing (issue: found by fuzzing)	resource	oom		master				
+GM-046	input	golang-go-issue	std	https://github.com/golang/go	9190e08c81c8490cdd6d4f8604d2279a819ccd8e	golang/go#83052	fuzzing (issue: found by fuzzing)	logic	property		master				
+GM-047	concurrency	gopie	google.golang.org/grpc	https://github.com/grpc/grpc-go	ca604628aa8558b77ce24b11d5255e6f828d9222	grpc/grpc-go#6190	GoPie	leak	leak					internal-entry-only: the leak is in the module's internal test-server helper	
+GM-048	concurrency	gopie	google.golang.org/grpc	https://github.com/grpc/grpc-go	6237dfe701c72a6acb03e76e4446fdee535818cb	grpc/grpc-go#6174	GoPie	leak	leak					internal-entry-only: the leak is in the module's internal test-server helper	
+GM-049	concurrency	gopie	google.golang.org/grpc	https://github.com/grpc/grpc-go	1d5b73a103b2d1049f643fac4e20ac3643f2caa5	grpc/grpc-go#6172	GoPie	deadlock	deadlock						
+GM-050	concurrency	gopie	go.etcd.io/etcd	https://github.com/etcd-io/etcd	6d11f8ceb527ca0dd8caa5151f4af49a4f6476d5	etcd-io/etcd#15785,etcd-io/etcd#15723	GoPie	leak	leak						
+GM-051	concurrency	gopie	go.etcd.io/etcd	https://github.com/etcd-io/etcd	3393d135679ecdb60d3d19f86b939e276c6ed096	etcd-io/etcd#15675	GoPie	leak	leak						
+GM-052	concurrency	gopie	k8s.io/kubernetes	https://github.com/kubernetes/kubernetes	041bb9a56cb56ebf4ff9305f435a71c135bfc19c	kubernetes/kubernetes#117534,kubernetes/kubernetes#117517	GoPie	leak	leak			pkg			
+GM-053	concurrency	gopie	k8s.io/kubernetes	https://github.com/kubernetes/kubernetes	89f6cb39d52379c087a8ba66062ab155dcc7912d	kubernetes/kubernetes#114071	GoPie	leak	leak			pkg			
+GM-054	concurrency	gopie	k8s.io/kubernetes	https://github.com/kubernetes/kubernetes	4c7cda3e55736822bdee4c2ac93f989cf8f1501c	kubernetes/kubernetes#119127,kubernetes/kubernetes#119125	GoPie	leak	leak			pkg			
+GM-055	concurrency	gopie	github.com/ethereum/go-ethereum	https://github.com/ethereum/go-ethereum	7a565fa4fe2b3a093a7f99f3524972353f66932d	ethereum/go-ethereum#27695,ethereum/go-ethereum#27110	GoPie	leak	leak			pkg			
+GM-056	concurrency	goreal	github.com/cockroachdb/cockroach	https://github.com/cockroachdb/cockroach	5c685efdf1457c75ad2f0b84455eef0d998970e7	cockroachdb/cockroach#1055	GoBench GoReal	deadlock	deadlock			pkg			
+GM-057	concurrency	goreal	go.etcd.io/etcd	https://github.com/etcd-io/etcd	0a692b0524625996e48f5d3a47cfeac7fe9cc759	etcd-io/etcd#7443	GoBench GoReal	deadlock	deadlock			pkg			
+GM-058	concurrency	goreal	google.golang.org/grpc	https://github.com/grpc/grpc-go	4e56696c6c5a8cd7b711a1eb8936463559361da5	grpc/grpc-go#1424	GoBench GoReal	leak	leak						
+GM-059	concurrency	goreal	k8s.io/kubernetes	https://github.com/kubernetes/kubernetes	f02c8e47bc41e76594aec1b4db80900e9a2a9a15	kubernetes/kubernetes#38669	GoBench GoReal	leak	leak			pkg			
+GM-060	concurrency	goreal	github.com/docker/docker	https://github.com/moby/moby	48ed4f0639d2f290603a04ec146beb3f9569280f	moby/moby#29733	GoBench GoReal	deadlock	deadlock			pkg			
+GM-061	concurrency	goreal	istio.io/istio	https://github.com/istio/istio	4728b94bc9f00b0d3109df142d5b37a314bf08b3	istio/istio#16224	GoBench GoReal	deadlock	deadlock			pkg			
+GM-X01	input	go-fuzz-trophies	github.com/robfig/cron	https://github.com/robfig/cron		robfig/cron#365								fix-unmerged	
+GM-X02	concurrency	gopie	k8s.io/kubernetes	https://github.com/kubernetes/kubernetes		kubernetes/kubernetes#119148								fix-unmerged	
+GM-X03	input	golang-go-issue	golang.org/x/image	https://github.com/golang/image		golang/go#56932								no-fix-commit: no commit in golang/image names the issue	
+GM-X04	concurrency	gfuzz	(7 systems)	https://github.com/system-pclub/GFuzz		GFuzz asplos-artifact (184 bugs)								no-fix-commit: the artifact sheet lists buggy versions and locations, its pull-request column holds only repository URLs	
+GM-X05	concurrency	gobench-goker	(9 projects)	https://github.com/timmyyuan/gobench		GoKer 103 kernels								synthetic: extracted bug kernels, not upstream commits	
+GM-X06	input	oss-fuzz-vulns	(none)	https://github.com/google/oss-fuzz-vulns		google/oss-fuzz-vulns								not-go: 0 of 357 project directories belong to the 154 Go projects in OSS-Fuzz	
+GM-X07	input	vulndb	github.com/yaklang/yaklang			GO-2023-2011								not-fuzz-related-match: the word matched a feature name	
+GM-X08	input	vulndb	github.com/hashicorp/nomad			GO-2024-2671								not-fuzz-related-match: the word matched a function name	
+GM-X09	input	vulndb	github.com/gohugoio/hugo			GO-2026-5313								not-fuzz-related-match: the word matched a function name	
+GM-X10	input	vulndb	github.com/daptin/daptin			GO-2026-5555								not-fuzz-related-match: the word matched a feature name	
+GM-X11	input	vulndb	github.com/projectdiscovery/nuclei			GO-2026-6571								not-fuzz-related-match: the word matched a product feature	
+GM-X12	input	gosentry-panikint	(none)	https://github.com/trailofbits/go-panikint		trailofbits/gosentry,trailofbits/go-panikint								no-fix-commit: no public list of fixed defects; the one public overflow report found (pingcap/tidb#65575) is an open, unmerged pull request	

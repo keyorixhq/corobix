@@ -1,0 +1,113 @@
+# verify_manifest.py (online branch check), 2026-12-19; one line per row with a fix commit
+GM-001	ok	parent=1f64d6156d11335c3f22d9330b0ad14fc1e789ce	tree=67ace4da74ad9e90caa715fbb51a5a1e33c243f8	licence=Apache-2.0+MIT	branch=yes:v2	status=feasible
+GM-002	ok	parent=e015c376c426ffb48c325e47081849584b9457ca	tree=80fe30ae059505ba72297907d683265b99842c1c	licence=MIT	branch=yes:master	status=reserve
+GM-003	ok	parent=61b32cfdfa0f5d368ef7c7daef28ce12d538740f	tree=2af691f9003e390efbe631fd3d40f1e42914a515	licence=MIT	branch=yes:master	status=feasible
+GM-004	ok	parent=4163338589ed626ba11276b63facaef1f55349d4	tree=861226b4dd4bdb64bce6d76040af933b2d7ec957	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-005	ok	parent=9af49ef148d7d8b3e4cbbd9cc0cd37f2a520a4a3	tree=d435acf17da15d39f876c26fc1c56101ba1cc8a6	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-006	ok	parent=23407e72ed5b895a2dfd230aec777f4fbe026d6a	tree=92cbbe5c36a24d8221d2e3752b7ad42f8b519303	licence=BSD-3-Clause	branch=yes:master	status=feasible
+GM-007	ok	parent=3db422c472d5a080580038354d8557357adbdb9c	tree=0510a8a976d77f7871360a1e881db952c0aef144	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-008	ok	parent=9fdfde75ec58094fba748b489e465749dd8f7bb5	tree=7141bb9ebddc327e227f8ad5452d2bc051eadc2f	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-009	ok	parent=884d13f747188b6b8581f58ddb403e7a98874f3c	tree=0f79b52537a69a92b45efe00dd7124d397d9cd42	licence=BSD-3-Clause	branch=yes:master	status=feasible
+GM-010	ok	parent=59ff47295ca89b9497fc7964d4777b2a9edd1e22	tree=f5beb0702b6925ed47f996fa3730d5c64971fab5	licence=BSD-3-Clause	branch=yes:master	status=feasible
+GM-011	ok	parent=f8d6dd992b71594e96b8bc34ab91b6e056ac92ce	tree=9ecb38479bc67499c23dd91e78707fd8cfe31e45	licence=Apache-2.0	branch=yes:main	status=feasible
+GM-012	ok	parent=72e2bff0aff44734056be2c859921f2cb22bb2f9	tree=9417aa1c0829132af88f78de9c3fa4a51cfbc6c4	licence=Apache-2.0	branch=yes:main	status=reserve
+GM-013	ok	parent=bafafa8bb1b571b61d7a9528da8d40c307dade3d	tree=f3cb13af32cd61c9b4eb177dbc74e04f9e136401	licence=Apache-2.0	branch=yes:main	status=reserve
+GM-014	ok	parent=f91b515a2554ed757104b701b41314b4e23c1d2d	tree=dc96219c870b12e137842483275311c60c3972a6	licence=Apache-2.0	branch=yes:main	status=reserve
+GM-015	ok	parent=638ebffbc2e445156f3978f02fd83d9af1e56f5b	tree=36da3ede80496c5f9a68316e5ced77dd22d15612	licence=Apache-2.0	branch=yes:main	status=feasible
+GM-016	ok	parent=a47015271b8768dc15b930d20f12d2503d63baff	tree=502790bc282ea2b90138631bca70c23427cdf1bc	licence=Apache-2.0	branch=yes:main	status=reserve
+GM-017	ok	parent=18c5805028329a6a8944f054d8d3f64ebc0f1373	tree=b6c8f1367168be65ad96e9fab549be6167f08a82	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-018	ok	parent=2b9865f60ce11e527bd1255ba82036d465570aa3	tree=ec2f7c61bbdb54b67d16f511cd5899b628f6a9b2	licence=MPL-2.0	branch=yes:main	status=reserve
+GM-019	ok	parent=c247bd085112a3caee84ad0ec09f54e0855215ea	tree=8b15dd75e8985a7480e20255cba549ae2aef9d41	licence=MPL-2.0	branch=yes:main	status=reserve
+GM-020	ok	parent=16c1d54948dcd08c8e00810a0b4659dad645536b	tree=8b3341499bbe23c87976daf5176acad51cd2df8f	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-021	ok	parent=935af59cf64fbe49eb8baba9fe80e6b236daf593	tree=1c62876d621a2804568151f3d3d3cb5c0f246d2e	licence=Apache-2.0	branch=yes:main	status=feasible
+GM-022	ok	parent=41db4ea0dd1cf90173490efedbfbb94510a17d81	tree=f267b1655acacf97ef558bf6fdc4667af23ea49b	licence=BSD-3-Clause	branch=yes:main	status=feasible
+GM-023	ok	parent=c1390b0a06d4ce634e489aeb7c3309e7643a0534	tree=8ae9a699715ce3c29e96953c5bc9fcecc60ef3ee	licence=BSD-2-Clause	branch=yes:master	status=feasible-modinit
+GM-024	ok	parent=8c57d3e970ad90a636af5371e1aa5b0c7b5a28b0	tree=037d2d936c3f6a445edbd6db2cc9e7f4a4a04314	licence=BSD-2-Clause	branch=yes:master	status=reserve
+GM-025	ok	parent=3066d300773cc0ca068514a530847dcabe22a5ca	tree=d72c7ebb8c045133cd0dd65355c89c54c75fd756	licence=BSD-2-Clause	branch=yes:master	status=reserve
+GM-026	ok	parent=a843108de7dee367a459b0f5e9989edef201daf5	tree=a5d4aa819881dbee6de3e17c9bff1410d30021ff	licence=Apache-2.0	branch=yes:main	status=reserve
+GM-027	ok	parent=5847c341e74a276e94eb726123e4e549964885b8	tree=5bb66a650798efa2636446343557cb6f21903019	licence=MIT	branch=yes:main	status=reserve
+GM-028	ok	parent=d98b039c8dc2515d23acf23113a97219cdf14abc	tree=6ed1dad373ab418050fae10d378eaf75393be13c	licence=MIT	branch=yes:main	status=feasible
+GM-029	ok	parent=4bdd4b0658f3a896d17b5364b94565df0cf55948	tree=d758b9206ff443162066fecf5b4b5db89e6e5741	licence=BSD-3-Clause	branch=yes:v4	status=reserve
+GM-030	ok	parent=3b4b52f978c3050480bd212f364f5d823a58fff1	tree=a5baddd65e9e1f4f4b9a23385d6ebc33ccfd9f19	licence=MIT	branch=yes:master	status=feasible-modinit
+GM-031	ok	parent=51c81e0b90c11d00a53ebf9b05c8e1fa1437f5a8	tree=f719af519ecd97293319340ceb9f4f09e5a8a20c	licence=MIT	branch=yes:master	status=feasible-modinit
+GM-032	ok	parent=ecf4ebf10054f70e51a0ce759b2ae91aa4febd1a	tree=a7e089d4ce6603af0135f96ec990c06b06721308	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-033	ok	parent=f22ec51debeddc0903096e66bfaf641568bede3b	tree=504c9d6946e7d9cda1515966e54921d6b6626cf9	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-034	ok	parent=54e20b505d370210f05ab567c0d19e9bb51db8a3	tree=579befd8c30f335dbade14e9ab4029cfdfcb6565	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-035	ok	parent=700743137462471189f58ee85fe64754cd340322	tree=40e2c0ec41a6ccc01852424b496016c831be2cf3	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-036	ok	parent=c3c4aea55b404c2e6ef109ec6a345f4ccb877381	tree=966c1c4e4ded7d3cf414056249a32584c044baf7	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-037	ok	parent=881a16542e357fd85ac492424021ff380175675a	tree=d6169df5225767c68811e343a86d6bbabfd91c09	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-038	ok	parent=336ce966e439a269fe5088cc7564181c5b866b61	tree=53e5c30d8ec43caa361961df4d5270cf1e3026e9	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-039	ok	parent=bd4753905d15035fabbc4dda79573506090fe40b	tree=7acf4f84065aa99696743c241542318546cc3f8a	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-040	ok	parent=bce7aec3cdca8580585095007e9b7cea11a8812f	tree=62d28cc8190862e81e5ec8843f3ff46af7446765	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-041	ok	parent=28f8dbd7b941648aea311bb0cf331f88c02441b6	tree=092c7e556a19d912f6665b9fefd0cb532b2671ae	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-042	ok	parent=2551324cd01b295915c10c6d3d06625676401610	tree=19c7efe7b981bfaa81d0180cdd94bb1196b03bf5	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-043	ok	parent=2ee4b31242e426df757aa09450b744e0af8cb08d	tree=2368422ab9e6061f8ea35610f9c1748a9ec0f7f1	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-044	ok	parent=644cd61a4ab895d996d23b475fde57ec4941f1c2	tree=96e84e26dbfbb7831ce54e98788a9292ef6b8670	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-045	ok	parent=43c20904ffde1f440d3e4fb676b2476fe043d852	tree=15511c800991580c6886a35275a84d65934aa2fd	licence=BSD-3-Clause	branch=yes:master	status=reserve
+GM-046	ok	parent=bdd926c75a45e2ddec82a0eb80c32fd3a75b970c	tree=f9a64f785cf4a8e8f76db923280a2827f51ce6af	licence=BSD-3-Clause	branch=yes:master	status=feasible-toolchain
+GM-049	ok	parent=ea0a038347fc3c7fc16491f0f434465d8c7c7214	tree=b6152e405893cbf2292ccf5e714f64d372f74a60	licence=Apache-2.0	branch=yes:master	status=excluded
+GM-050	ok	parent=e04120042e0c05143816679804cab46e84bc96c3	tree=58df8cf49c64428c3ba4781c3e38d232f8ce00aa	licence=Apache-2.0	branch=yes:main	status=feasible
+GM-051	ok	parent=f7af6b64bafcc32071b9867ffc7447e3c66111ae	tree=f53e0a968d6a7715e1e2a5d5bdd7588149b501a8	licence=Apache-2.0	branch=yes:main	status=excluded
+GM-052	ok	parent=78b56ce16d2add53d634f14a7dfcdf4fa7da8806	tree=5c098c21889b37bbee7aa011285f847e33497871	licence=Apache-2.0	branch=yes:master	status=excluded
+GM-053	ok	parent=eeaddd17c1ad3e71a2de05e76b2305ebdab39ee4	tree=512f72feaa97859f5b793fe3bc564c1800865082	licence=Apache-2.0	branch=yes:master	status=feasible
+GM-054	ok	parent=40956a7977deb2fc8018caa477c8a814147eca70	tree=f1b6da0435df27c461bef0ed4462295a02aa344c	licence=Apache-2.0	branch=yes:master	status=excluded
+GM-055	ok	parent=645b0db98e5d264cd0b33b6a2711ca4413ae9172	tree=07634c1a42738d553a0ca87209bcfa47bddf3d9f	licence=GPL+LGPL	branch=yes:master	status=excluded
+GM-056	ok	parent=07d95c3c64c78c0e914be69cda957df2e4f5c90c	tree=5a795ced78ea3d817763196b4a884b93f0ebed0c	licence=Apache-2.0	branch=yes:master	status=feasible-modinit
+GM-057	ok	parent=0c38f1ff8def465328b5c7103ae0f0eb4c8b9550	tree=d939c7307c63b26d5ffd27ae4edbdd1af3cb56e6	licence=Apache-2.0	branch=yes:main	status=infeasible-build
+GM-058	ok	parent=39c8c3866d926d95e11c03508bf83d00f2963f91	tree=31082273cdd56d516c98568f66778144e05b2194	licence=Apache-2.0	branch=yes:master	status=feasible-modinit
+GM-059	ok	parent=9407bc5bbe15f8beb404763993110477c0ab14f0	tree=68ff143c8e065f4d8d8cefb1a2ef6ac7271fb3d1	licence=Apache-2.0	branch=yes:master	status=infeasible-build
+GM-060	ok	parent=8e64ca31f2822eb5d11e4b14de59ed3555ef21a1	tree=e365875937a2684aed05c1b30745bca83e052094	licence=Apache-2.0	branch=yes:master	status=infeasible-build
+GM-061	ok	parent=5cece4db2d1166f990f5d28845c3809af224fd51	tree=cb22255f731c5f7c60cb342ba562dc9c7db4760a	licence=Apache-2.0	branch=yes:master	status=excluded
+verified 59 rows, 0 failed
+
+# pin.sh for every feasible and reserve row (50), 2026-12-19; compile-only, no harness or test run
+GM-001 worktree HEAD=1f64d6156d11335c3f22d9330b0ad14fc1e789ce tree=67ace4da74ad9e90caa715fbb51a5a1e33c243f8 build=ok(.)
+GM-002 worktree HEAD=e015c376c426ffb48c325e47081849584b9457ca tree=80fe30ae059505ba72297907d683265b99842c1c build=ok(.)
+GM-003 worktree HEAD=61b32cfdfa0f5d368ef7c7daef28ce12d538740f tree=2af691f9003e390efbe631fd3d40f1e42914a515 build=ok(.)
+GM-004 worktree HEAD=4163338589ed626ba11276b63facaef1f55349d4 tree=861226b4dd4bdb64bce6d76040af933b2d7ec957 build=ok(./html)
+GM-005 worktree HEAD=9af49ef148d7d8b3e4cbbd9cc0cd37f2a520a4a3 tree=d435acf17da15d39f876c26fc1c56101ba1cc8a6 build=ok(./html)
+GM-006 worktree HEAD=23407e72ed5b895a2dfd230aec777f4fbe026d6a tree=92cbbe5c36a24d8221d2e3752b7ad42f8b519303 build=ok(./language)
+GM-007 worktree HEAD=3db422c472d5a080580038354d8557357adbdb9c tree=0510a8a976d77f7871360a1e881db952c0aef144 build=ok(./tiff)
+GM-008 worktree HEAD=9fdfde75ec58094fba748b489e465749dd8f7bb5 tree=7141bb9ebddc327e227f8ad5452d2bc051eadc2f build=ok(./font/plan9font)
+GM-009 worktree HEAD=884d13f747188b6b8581f58ddb403e7a98874f3c tree=0f79b52537a69a92b45efe00dd7124d397d9cd42 build=ok(./bmp)
+GM-010 worktree HEAD=59ff47295ca89b9497fc7964d4777b2a9edd1e22 tree=f5beb0702b6925ed47f996fa3730d5c64971fab5 build=ok(./cryptobyte)
+GM-011 worktree HEAD=f8d6dd992b71594e96b8bc34ab91b6e056ac92ce tree=9ecb38479bc67499c23dd91e78707fd8cfe31e45 build=ok(./server)
+GM-012 worktree HEAD=72e2bff0aff44734056be2c859921f2cb22bb2f9 tree=9417aa1c0829132af88f78de9c3fa4a51cfbc6c4 build=ok(./pkg/strvals)
+GM-013 worktree HEAD=bafafa8bb1b571b61d7a9528da8d40c307dade3d tree=f3cb13af32cd61c9b4eb177dbc74e04f9e136401 build=ok(./pkg/repo)
+GM-014 worktree HEAD=f91b515a2554ed757104b701b41314b4e23c1d2d tree=dc96219c870b12e137842483275311c60c3972a6 build=ok(./pkg/chartutil)
+GM-015 worktree HEAD=638ebffbc2e445156f3978f02fd83d9af1e56f5b tree=36da3ede80496c5f9a68316e5ced77dd22d15612 build=ok(./pkg/strvals)
+GM-016 archive HEAD=a47015271b8768dc15b930d20f12d2503d63baff tree=502790bc282ea2b90138631bca70c23427cdf1bc build=ok(./pkg/fieldpath)
+GM-017 worktree HEAD=18c5805028329a6a8944f054d8d3f64ebc0f1373 tree=b6c8f1367168be65ad96e9fab549be6167f08a82 build=ok(./layers)
+GM-018 worktree HEAD=2b9865f60ce11e527bd1255ba82036d465570aa3 tree=ec2f7c61bbdb54b67d16f511cd5899b628f6a9b2 build=ok-modinit(.)
+GM-019 worktree HEAD=c247bd085112a3caee84ad0ec09f54e0855215ea tree=8b15dd75e8985a7480e20255cba549ae2aef9d41 build=ok-modinit(./hcl/scanner)
+GM-020 worktree HEAD=16c1d54948dcd08c8e00810a0b4659dad645536b tree=8b3341499bbe23c87976daf5176acad51cd2df8f build=ok-modinit(.)
+GM-021 worktree HEAD=935af59cf64fbe49eb8baba9fe80e6b236daf593 tree=1c62876d621a2804568151f3d3d3cb5c0f246d2e build=ok(./internal/revision)
+GM-022 worktree HEAD=41db4ea0dd1cf90173490efedbfbb94510a17d81 tree=f267b1655acacf97ef558bf6fdc4667af23ea49b build=ok(./openpgp/packet)
+GM-023 worktree HEAD=c1390b0a06d4ce634e489aeb7c3309e7643a0534 tree=8ae9a699715ce3c29e96953c5bc9fcecc60ef3ee build=ok-modinit(./parser)
+GM-024 worktree HEAD=8c57d3e970ad90a636af5371e1aa5b0c7b5a28b0 tree=037d2d936c3f6a445edbd6db2cc9e7f4a4a04314 build=ok-modinit(./parser)
+GM-025 worktree HEAD=3066d300773cc0ca068514a530847dcabe22a5ca tree=d72c7ebb8c045133cd0dd65355c89c54c75fd756 build=ok-modinit(.)
+GM-026 worktree HEAD=a843108de7dee367a459b0f5e9989edef201daf5 tree=a5d4aa819881dbee6de3e17c9bff1410d30021ff build=ok-modinit(./internal/frame)
+GM-027 worktree HEAD=5847c341e74a276e94eb726123e4e549964885b8 tree=5bb66a650798efa2636446343557cb6f21903019 build=ok-modinit(.)
+GM-028 worktree HEAD=d98b039c8dc2515d23acf23113a97219cdf14abc tree=6ed1dad373ab418050fae10d378eaf75393be13c build=ok(.)
+GM-029 worktree HEAD=4bdd4b0658f3a896d17b5364b94565df0cf55948 tree=d758b9206ff443162066fecf5b4b5db89e6e5741 build=ok-modinit(.)
+GM-030 worktree HEAD=3b4b52f978c3050480bd212f364f5d823a58fff1 tree=a5baddd65e9e1f4f4b9a23385d6ebc33ccfd9f19 build=ok-modinit(.)
+GM-031 worktree HEAD=51c81e0b90c11d00a53ebf9b05c8e1fa1437f5a8 tree=f719af519ecd97293319340ceb9f4f09e5a8a20c build=ok-modinit(.)
+GM-032 worktree HEAD=ecf4ebf10054f70e51a0ce759b2ae91aa4febd1a tree=a7e089d4ce6603af0135f96ec990c06b06721308 build=std-toolchain(server)
+GM-033 worktree HEAD=f22ec51debeddc0903096e66bfaf641568bede3b tree=504c9d6946e7d9cda1515966e54921d6b6626cf9 build=std-toolchain(server)
+GM-034 worktree HEAD=54e20b505d370210f05ab567c0d19e9bb51db8a3 tree=579befd8c30f335dbade14e9ab4029cfdfcb6565 build=std-toolchain(server)
+GM-035 worktree HEAD=700743137462471189f58ee85fe64754cd340322 tree=40e2c0ec41a6ccc01852424b496016c831be2cf3 build=std-toolchain(server)
+GM-036 worktree HEAD=c3c4aea55b404c2e6ef109ec6a345f4ccb877381 tree=966c1c4e4ded7d3cf414056249a32584c044baf7 build=std-toolchain(server)
+GM-037 worktree HEAD=881a16542e357fd85ac492424021ff380175675a tree=d6169df5225767c68811e343a86d6bbabfd91c09 build=std-toolchain(server)
+GM-038 worktree HEAD=336ce966e439a269fe5088cc7564181c5b866b61 tree=53e5c30d8ec43caa361961df4d5270cf1e3026e9 build=std-toolchain(server)
+GM-039 worktree HEAD=bd4753905d15035fabbc4dda79573506090fe40b tree=7acf4f84065aa99696743c241542318546cc3f8a build=std-toolchain(server)
+GM-040 worktree HEAD=bce7aec3cdca8580585095007e9b7cea11a8812f tree=62d28cc8190862e81e5ec8843f3ff46af7446765 build=std-toolchain(server)
+GM-041 worktree HEAD=28f8dbd7b941648aea311bb0cf331f88c02441b6 tree=092c7e556a19d912f6665b9fefd0cb532b2671ae build=std-toolchain(server)
+GM-042 worktree HEAD=2551324cd01b295915c10c6d3d06625676401610 tree=19c7efe7b981bfaa81d0180cdd94bb1196b03bf5 build=std-toolchain(server)
+GM-043 worktree HEAD=2ee4b31242e426df757aa09450b744e0af8cb08d tree=2368422ab9e6061f8ea35610f9c1748a9ec0f7f1 build=std-toolchain(server)
+GM-044 worktree HEAD=644cd61a4ab895d996d23b475fde57ec4941f1c2 tree=96e84e26dbfbb7831ce54e98788a9292ef6b8670 build=std-toolchain(server)
+GM-045 worktree HEAD=43c20904ffde1f440d3e4fb676b2476fe043d852 tree=15511c800991580c6886a35275a84d65934aa2fd build=std-toolchain(server)
+GM-046 worktree HEAD=bdd926c75a45e2ddec82a0eb80c32fd3a75b970c tree=f9a64f785cf4a8e8f76db923280a2827f51ce6af build=std-toolchain(server)
+GM-050 worktree HEAD=e04120042e0c05143816679804cab46e84bc96c3 tree=58df8cf49c64428c3ba4781c3e38d232f8ce00aa build=ok(./proxy/grpcproxy)
+GM-053 archive HEAD=eeaddd17c1ad3e71a2de05e76b2305ebdab39ee4 tree=512f72feaa97859f5b793fe3bc564c1800865082 build=ok(./cluster/images/etcd/migrate)
+GM-056 worktree HEAD=07d95c3c64c78c0e914be69cda957df2e4f5c90c tree=5a795ced78ea3d817763196b4a884b93f0ebed0c build=ok-modinit(./util)
+GM-058 worktree HEAD=39c8c3866d926d95e11c03508bf83d00f2963f91 tree=31082273cdd56d516c98568f66778144e05b2194 build=ok-modinit(.)

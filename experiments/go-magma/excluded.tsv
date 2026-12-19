@@ -1,0 +1,24 @@
+id	source	ref_ids	reason
+GM-047	gopie	grpc/grpc-go#6190	excluded: internal-entry-only: the leak is in the module's internal test-server helper
+GM-048	gopie	grpc/grpc-go#6174	excluded: internal-entry-only: the leak is in the module's internal test-server helper
+GM-049	gopie	grpc/grpc-go#6172	excluded: internal-entry-only: the fix changes only test code
+GM-051	gopie	etcd-io/etcd#15675	excluded: internal-entry-only: the fix changes only test code
+GM-052	gopie	kubernetes/kubernetes#117534,kubernetes/kubernetes#117517	excluded: internal-entry-only: the fix changes only test code
+GM-054	gopie	kubernetes/kubernetes#119127,kubernetes/kubernetes#119125	excluded: internal-entry-only: the fix changes only test code
+GM-055	gopie	ethereum/go-ethereum#27695,ethereum/go-ethereum#27110	excluded: internal-entry-only: the fix changes only test code
+GM-057	goreal	etcd-io/etcd#7443	infeasible-build: vulnerable parent does not compile with the current toolchain: fail-modinit:# google.golang.org/grpc/internal/status
+GM-059	goreal	kubernetes/kubernetes#38669	infeasible-build: vulnerable parent does not compile with the current toolchain: fail:# github.com/docker/distribution/reference
+GM-060	goreal	moby/moby#29733	infeasible-build: vulnerable parent does not compile with the current toolchain: fail:go: found github.com/Sirupsen/logrus in github.com/Sirupsen/logrus v1.10.2
+GM-061	goreal	istio/istio#16224	excluded: internal-entry-only: the fix changes only test code
+GM-X01	go-fuzz-trophies	robfig/cron#365	excluded: fix-unmerged
+GM-X02	gopie	kubernetes/kubernetes#119148	excluded: fix-unmerged
+GM-X03	golang-go-issue	golang/go#56932	excluded: no-fix-commit: no commit in golang/image names the issue
+GM-X04	gfuzz	GFuzz asplos-artifact (184 bugs)	excluded: no-fix-commit: the artifact sheet lists buggy versions and locations, its pull-request column holds only repository URLs
+GM-X05	gobench-goker	GoKer 103 kernels	excluded: synthetic: extracted bug kernels, not upstream commits
+GM-X06	oss-fuzz-vulns	google/oss-fuzz-vulns	excluded: not-go: 0 of 357 project directories belong to the 154 Go projects in OSS-Fuzz
+GM-X07	vulndb	GO-2023-2011	excluded: not-fuzz-related-match: the word matched a feature name
+GM-X08	vulndb	GO-2024-2671	excluded: not-fuzz-related-match: the word matched a function name
+GM-X09	vulndb	GO-2026-5313	excluded: not-fuzz-related-match: the word matched a function name
+GM-X10	vulndb	GO-2026-5555	excluded: not-fuzz-related-match: the word matched a feature name
+GM-X11	vulndb	GO-2026-6571	excluded: not-fuzz-related-match: the word matched a product feature
+GM-X12	gosentry-panikint	trailofbits/gosentry,trailofbits/go-panikint	excluded: no-fix-commit: no public list of fixed defects; the one public overflow report found (pingcap/tidb#65575) is an open, unmerged pull request
