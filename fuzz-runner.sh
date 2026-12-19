@@ -114,6 +114,8 @@ measured_warmup_secs() {
 # configured budget and is never starved.
 resolve_duration() {
   local fn="$1" dv="DURATION_${1}" configured rate warmup budget floor confirm cap
+  # SCHED=bandit only: sched_slice sets SCHED_SLICE_SECS for the one slice it plans.
+  [ -n "${SCHED_SLICE_SECS:-}" ] && { echo "${SCHED_SLICE_SECS}s"; return; }
   configured="${!dv:-$DEFAULT_FUZZTIME}"
   [ "${REWEIGHT_CONFIRM:-off}" = on ] || { echo "$configured"; return; }
   is_saturated "$fn" || { echo "$configured"; return; }
@@ -1276,6 +1278,48 @@ handle_crash() { # $1=fn $2=pkg $3=rc ; called only when a real reproducer exist
   esac
 }
 
+# --- SCHED=bandit: bandit + risk-prior slice scheduling (opt-in; default off = unchanged) ---
+# See docs/BANDIT-SCHEDULER.md. With SCHED unset or off nothing below runs.
+#
+# sched_slice -> runs ONE slice chosen by tools/fuzz-sched and returns 0. Every failure
+# before the slice starts (binary missing, bad history, plan unusable) logs why and returns
+# 1, and main then runs the static rotation slice instead: a scheduler fault never stalls
+# fuzzing. A target is recorded only when its slice printed a progress line (or failed
+# with a failing input), so a broken slice cannot teach the scheduler "zero reward".
+sched_slice() {
+  local bin="${SCHED_BIN:-$SCRIPT_DIR/fuzz-sched}" dir="$STATE_DIR/sched"
+  local plan fn secs reason idx=-1 j off start el seg ni execs total crashes
+  local -a pargs=() rargs=()
+  [ -x "$bin" ] || { log "sched: $bin is not an executable — static slice instead (build: cd tools/fuzz-sched && go build -o <runner dir>/fuzz-sched .)"; return 1; }
+  mkdir -p "$dir" || { log "sched: cannot create $dir — static slice instead"; return 1; }
+  printf '%s\n' "${TARGETS[@]##*|}" > "$dir/targets.txt"
+  pargs=(-history "$dir/history.json" -targets "$dir/targets.txt" -seed "${SCHED_SEED:-1}")
+  [ -n "${SCHED_META:-}" ] && pargs+=(-meta "$SCHED_META")
+  [ -n "${SCHED_CONFIG:-}" ] && pargs+=(-config "$SCHED_CONFIG")
+  plan="$("$bin" plan "${pargs[@]}" 2>>"$LOG_DIR/rotation.log")" || { log "sched: plan failed (see lines above) — static slice instead"; return 1; }
+  IFS=$'\t' read -r fn secs reason <<< "$plan"
+  [[ "$secs" =~ ^[0-9]+$ ]] && [ "$secs" -gt 0 ] || { log "sched: unusable plan '$plan' — static slice instead"; return 1; }
+  for j in "${!TARGETS[@]}"; do [ "${TARGETS[$j]##*|}" = "$fn" ] && { idx="$j"; break; }; done
+  [ "$idx" -ge 0 ] || { log "sched: planned target '$fn' is not in the rotation — static slice instead"; return 1; }
+  log "sched: $fn for ${secs}s ($reason)"
+  off="$(wc -c < "$LOG_DIR/${fn}.log" 2>/dev/null || echo 0)"; off="${off//[[:space:]]/}"
+  start=$SECONDS
+  SCHED_SLICE_SECS="$secs" run_target_group "$idx" 1
+  el=$(( SECONDS - start )); [ "$el" -ge 1 ] || el="$secs"
+  seg="$(tail -c +"$(( off + 1 ))" "$LOG_DIR/${fn}.log" 2>/dev/null)"
+  ni="$(printf '%s\n' "$seg" | grep -aoE 'new interesting: [0-9]+' | tail -1 | grep -oE '[0-9]+$')"
+  execs="$(printf '%s\n' "$seg" | grep -aoE 'execs: [0-9]+' | tail -1 | grep -oE '[0-9]+$')"
+  total="$(printf '%s\n' "$seg" | grep -aoE 'total: [0-9]+' | tail -1 | grep -oE '[0-9]+$')"
+  crashes="$(printf '%s\n' "$seg" | grep -ac 'Failing input written to')"
+  if [ -z "$ni" ] && [ "$crashes" -eq 0 ]; then
+    log "sched: $fn printed no progress line this slice — not recorded"
+    return 0
+  fi
+  rargs=(-history "$dir/history.json" -target "$fn" -seconds "$el" -cores "$PARALLEL" -new-interesting "${ni:-0}" -execs "${execs:-0}" -crashes "$crashes" -corpus-total "${total:-0}")
+  "$bin" record "${rargs[@]}" 2>>"$LOG_DIR/rotation.log" || log "sched: record failed for $fn — slice not in history"
+  return 0
+}
+
 main() {
   [ -r "$CONF" ] || { echo "fuzz-runner: config not found: $CONF" >&2; exit 1; }
   # shellcheck source=/dev/null
@@ -1308,12 +1352,19 @@ main() {
   # Concurrent-target mode (off = unchanged behavior; see the section above
   # is_slow_target). CONCURRENT_MAX_TARGETS floors at 2 inside pick_group_size.
   : "${EXTRA_MODULES:=}"
+  # SCHED=bandit: bandit + risk-prior slice scheduling (off = unchanged; see sched_slice).
+  : "${SCHED:=off}"
   : "${CONCURRENT_TARGETS:=off}"; : "${CONCURRENT_SLOW_THRESHOLD:=20}"; : "${CONCURRENT_MAX_TARGETS:=3}"
   [ -n "${CRASH_MODE:-}" ] && echo "fuzz-runner: CRASH_MODE is deprecated — rename it to REPORT_MODE in fuzz.conf (honored for now)" >&2
   local eff; eff="$(effective_report_mode)"
   [ "$eff" = "${REPORT_MODE}" ] || echo "fuzz-runner: report mode $REPORT_MODE -> $eff for standalone module (disclosure safety)" >&2
   REPORT_MODE="$eff"
   mkdir -p "$STATE_DIR" "$LOG_DIR" "$FINDINGS_DIR"
+  case "$SCHED" in
+    off) ;;
+    bandit) log "SCHED=bandit: slices are planned by ${SCHED_BIN:-$SCRIPT_DIR/fuzz-sched} (static DURATION_*, REWEIGHT_CONFIRM and CONCURRENT_TARGETS do not apply to planned slices)" ;;
+    *) log "SCHED=$SCHED is not off|bandit — running the static rotation" ;;
+  esac
   CONF_HASH="$(sha256sum "$CONF" | cut -d' ' -f1)"
   cd "$MODULE_DIR" || { echo "fuzz-runner: MODULE_DIR not found: $MODULE_DIR" >&2; exit 1; }
   setup_extra_modules
@@ -1368,6 +1419,12 @@ main() {
       fi
     elif [ "$SOURCE_MODE" = "git" ]; then
       sync_main
+    fi
+    # SCHED=bandit: i counts slices (housekeeping above runs once per len(TARGETS) slices,
+    # as in the static rotation); sched_slice falls through to the static slice on failure.
+    if [ "$SCHED" = bandit ] && sched_slice; then
+      i=$(( (i+1) % ${#TARGETS[@]} )); echo "$i" > "$POS_FILE"
+      continue
     fi
     gsize="$(pick_group_size "$i")"
     echo "$(( (i+gsize) % ${#TARGETS[@]} ))" > "$POS_FILE"
