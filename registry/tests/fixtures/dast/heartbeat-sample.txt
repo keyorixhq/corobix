@@ -1,0 +1,6 @@
+2026-12-03T04:10:00Z scan=nuclei start=2026-12-03T04:00:00Z end=2026-12-03T04:10:00Z exit=0 sha=aaaaaaaaaaaa
+2026-12-04T04:10:00Z scan=nuclei start=2026-12-04T04:00:00Z end=2026-12-04T04:00:09Z exit=1 sha=bbbbbbbbbbbb
+2026-12-18T04:10:00Z scan=nuclei start=2026-12-18T04:00:00Z end=2026-12-18T04:00:07Z exit=1 sha=cccccccccccc
+2026-12-17T05:30:00Z scan=zap-api start=2026-12-17T05:00:00Z end=2026-12-17T05:30:00Z exit=0 sha=cccccccccccc
+2026-12-18T05:00:00Z scan=zap-api start=2026-12-18T05:00:00Z end=2026-12-18T05:00:03Z exit=1 sha=cccccccccccc
+this line is not a heartbeat

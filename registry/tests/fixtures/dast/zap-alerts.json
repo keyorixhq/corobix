@@ -1,0 +1,16 @@
+{
+  "@version": "2.15.0",
+  "site": [{
+    "@name": "https://dast.example.test",
+    "alerts": [
+      {"pluginid": "90001", "alert": "Synthetic injection", "name": "Synthetic injection", "riskcode": "3", "confidence": "2", "cweid": "89",
+       "instances": [
+         {"uri": "https://dast.example.test/api/v1/items/101", "method": "GET", "param": "q", "attack": "PLANTED-EVIDENCE-CANARY-7f3a", "evidence": "PLANTED-EVIDENCE-CANARY-7f3a"},
+         {"uri": "https://dast.example.test/api/v1/items/202?x=1", "method": "GET", "evidence": "PLANTED-EVIDENCE-CANARY-7f3a"},
+         {"uri": "https://dast.example.test/api/v1/items/303", "method": "POST", "evidence": "PLANTED-EVIDENCE-CANARY-7f3a"}
+       ]},
+      {"pluginid": "100001", "alert": "Synthetic accepted noise", "name": "Synthetic accepted noise", "riskcode": "1", "confidence": "1", "cweid": "-1",
+       "instances": [{"uri": "https://dast.example.test/static/app.js", "method": "GET", "evidence": "PLANTED-EVIDENCE-CANARY-7f3a"}]}
+    ]
+  }]
+}

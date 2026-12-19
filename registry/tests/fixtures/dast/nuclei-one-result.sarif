@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [{
+    "tool": {"driver": {"name": "nuclei", "rules": [
+      {"id": "synthetic-exposed-panel", "name": "Synthetic exposed panel",
+       "defaultConfiguration": {"level": "error"},
+       "properties": {"tags": ["synthetic", "cwe-200"]}},
+      {"id": "synthetic-missing-header", "name": "Synthetic missing header",
+       "defaultConfiguration": {"level": "note"}, "properties": {"tags": ["synthetic"]}}
+    ]}},
+    "invocations": [{"executionSuccessful": true}],
+    "results": [
+      {"ruleId": "synthetic-exposed-panel", "level": "error", "message": {"text": "PLANTED-EVIDENCE-CANARY-7f3a"},
+       "locations": [{"physicalLocation": {"artifactLocation": {"uri": "https://dast.example.test/api/v1/widgets/3f2b8c1e-0a4d-4e7b-9c11-2d5e6f708192/panel?token=PLANTED-EVIDENCE-CANARY-7f3a"}}}]},
+      {"ruleId": "synthetic-exposed-panel", "level": "error", "message": {"text": "again"},
+       "locations": [{"physicalLocation": {"artifactLocation": {"uri": "https://dast.example.test/api/v1/widgets/aa000000-0000-4000-8000-000000000001/panel"}}}]},
+      {"ruleId": "synthetic-missing-header", "level": "note", "message": {"text": "x"},
+       "locations": [{"physicalLocation": {"artifactLocation": {"uri": "https://dast.example.test/"}}}]}
+    ]
+  }]
+}

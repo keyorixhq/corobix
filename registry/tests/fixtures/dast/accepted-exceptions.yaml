@@ -1,0 +1,7 @@
+# synthetic accepted exceptions (same subset as the production file: list of ids or mappings)
+exceptions:
+  - id: "100001"          # accepted plugin
+    reason: synthetic noise
+  - synthetic-missing-header
+  - rule: synthetic-exposed-panel
+    path: /api/v1/legacy/*

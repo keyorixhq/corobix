@@ -12,6 +12,7 @@ Commands: check | lifecycle-check | list [--all] | due [--days N] | counters | r
           | attach-siblings   (unindexed crasher inputs -> the record of their fuzz function, see fz_attach.py)
           | watch | latency   (upstream may already cover a record; upstream response times, see fz_watch.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
+          | intake --dast FILE | dast-health   (nuclei SARIF / ZAP JSON into the registry; heartbeat gaps, see fz_dast.py)
 intake --wave1 --latest [--head] also replays each crasher on the newest release (and default
 branch) of the harness's target modules (network, temp copy, waivers off) and prints a second
 verdict: both | pin-only (fixed upstream: not-reportable, bump pin) | latest-only | no-repro |
@@ -839,6 +840,12 @@ def main():
     it.add_argument("--dry-run", action="store_true"); it.add_argument("--no-notify", action="store_true")
     it.add_argument("--finding", metavar="DIR", help="file the crbx-fz records (schema crbx-fz.finding/v1) in DIR; needs --scope")
     it.add_argument("--scope", choices=SCOPES, help="--finding only: upstream or first-party (the engine cannot know)")
+    it.add_argument("--dast", metavar="FILE", help="compare a nuclei SARIF or ZAP JSON report with the registry (dry run; --apply files new rows)")
+    it.add_argument("--exceptions", metavar="FILE", help="--dast only: accepted-exceptions list (the small YAML subset, or a JSON export)")
+    it.add_argument("--format", choices=["auto", "nuclei", "zap"], default="auto", help="--dast only: report format (default: detect)")
+    it.add_argument("--report-path", metavar="PATH", help="--dast only: where the raw report is kept, stored as repro.private_path "
+                                                          "(default: the FILE path; must be ~/proj/<name>-private/... for --apply)")
+    it.add_argument("--module", default="keyorix", help="--dast only: module name of the new records (default keyorix)")
     it.add_argument("--mark-false-positive", metavar="CRASHER_DIR"); it.add_argument("--reason")
     it.add_argument("--mark-handled", metavar="CRASHER_DIR_OR_GLOB",
                     help="record dirs as handled elsewhere (one record per Fuzz function); needs --ref and --reason. "
@@ -869,6 +876,11 @@ def main():
     pg.add_argument("--max-age-days", type=int)
     pg.add_argument("--show-control-output", action="store_true",
                     help="print scrubbed test names and PASS/FAIL for the control and latest runs")
+    dh = sp.add_parser("dast-health", help="read only: last successful run and gap in hours per scan, from heartbeat.log")
+    dh.add_argument("--heartbeat", metavar="PATH", required=True, help="lines: <ts> scan=<name> start=<ts> end=<ts> exit=<n> sha=<s>")
+    dh.add_argument("--max-hours", type=float, default=96.0, help="alert when the last exit=0 is older (default 96, covers Fri to Mon)")
+    dh.add_argument("--limit", action="append", metavar="NAME=HOURS", help="per-scan limit, repeatable (e.g. spider=200)")
+    dh.add_argument("--now", help=argparse.SUPPRESS)
     cn = sp.add_parser("canaries", help="run every wave-1 canary and narrowness test; non-zero on any SKIP/FAIL")
     cn.add_argument("--inputs-root", help="checkout holding crashers/upstream-wave1/<lib-version>/ "
                                           "(default: this fuzz-corpus checkout)")
@@ -924,6 +936,18 @@ def main():
     if a.cmd in ("shapes", "waiver-checklist"):
         import fz_wave1
         sys.exit(fz_wave1.run(sys.modules[__name__], a))
+    if a.cmd == "dast-health":
+        import fz_dast
+        sys.exit(fz_dast.health(sys.modules[__name__], a))
+    if a.cmd == "intake" and (a.exceptions or a.report_path) and not a.dast:
+        ap.error("--exceptions/--report-path need --dast")
+    if a.cmd == "intake" and a.dast:
+        if a.apply and a.dry_run:
+            ap.error("--apply and --dry-run are mutually exclusive")
+        if a.finding or a.wave1 or a.mark_handled or a.mark_false_positive:
+            ap.error("--dast cannot be combined with --finding, --wave1 or --mark-*")
+        import fz_dast
+        sys.exit(fz_dast.run(sys.modules[__name__], a))
     if a.cmd == "intake" and a.finding:
         if a.apply and a.dry_run:
             ap.error("--apply and --dry-run are mutually exclusive")

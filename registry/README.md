@@ -39,6 +39,8 @@ python3 fz.py intake --mark-handled crashers/<project>/<...|glob> --ref TEXT --r
                   --verdict-runs cold-input=5,load=3 --verdict-pass N --verdict-fail N
                   --verdict-function FuzzX --verdict-class CLASS [--verdict-state S] [--verdict-date D]
                   [--verdict-recheck-by D]   or   --verdict-json FILE (flags override the file)
+python3 fz.py intake --dast FILE [--exceptions FILE] [--format auto|nuclei|zap] [--report-path P] [--module M] [--apply]   # DAST report vs registry (dry run)
+python3 fz.py dast-health --heartbeat PATH [--max-hours N] [--limit NAME=HOURS]   # read only: last exit=0 per scan and the gap
 python3 fz.py progress (--id KFZ-... | --all) [--max-age-days N] [--show-control-output] [--apply] [--no-notify]
 python3 fz.py canaries [--inputs-root CHECKOUT]   # wave-1 known-finding gates; exit 0 required
 python3 fz.py intake --wave1 [--private-root P]   # classify private wave-1 crashers (report only)
@@ -174,6 +176,24 @@ errors), a record with the same engine signature is reported as `known` and not 
 next `KFZ-` id is allocated with disposition `active`. The engine's own verdict is kept under `crbxfz`; the
 `triage` key stays free for the AI-T1 step, and `repro.private_path` is `TODO` until a person attaches the
 reproducer. A hint lists existing records of the same module.
+
+## DAST intake (`intake --dast`, `dast-health`; fz_dast.py)
+Brings a nuclei SARIF 2.1.0 file or a ZAP traditional JSON report into the registry, so a DAST alert and a fuzz finding share the signature index, the severity vocabulary and the disclosure clock. Standard library only, no network. It runs next to `create-issues.sh` on CT 221 and does not replace it or touch the GitHub issues flow.
+
+`intake --dast FILE [--exceptions FILE] [--format auto|nuclei|zap] [--report-path P] [--module M] [--apply]`: dry run unless `--apply`. One row per distinct (tool, rule id, method, normalised path): the URL is cut to its path (no host, query or fragment), UUID, number and long-hex segments become `{uuid}`, `{n}`, `{hex}`, and a segment with characters outside `[A-Za-z0-9._~:@+=,-]` or over 64 characters becomes `{x}` (so a payload in a path is not stored). Per row:
+- `accepted`: matched by the exceptions list; dropped, nothing filed. `--exceptions` takes a JSON export (list or `{"x": [...]}` of ids or objects) or the small YAML subset (a list, optionally under a top-level `key:`, of scalars or one-level mappings with `id`/`rule`/`template`/`plugin` plus optional `path` glob and `method`; comments and quotes are handled). Nested lists, flow style, multi-line values and an entry with no id key are an error (exit 2): use a JSON export then.
+- `known-record <KFZ id>`: the signature (`sha256("dast1|tool|rule|method|path")[:12]`, field `signature`, also in `index/signatures.json`) is already a record; the disposition is printed, nothing is written.
+- `new`: with `--apply` a record is created with `source: dast`, `scope: first-party`, `disposition: active`, severity from the rule (below), `cwe` when the rule names one, `repro.private_path` = the stored raw report (`--report-path`, default the FILE path as given; `--apply` refuses a path `check` would reject, so pass `~/proj/<name>-private/...`), `repro.report_sha256` of the file, a `dast` block (tool, rule, method, normalised path, instance count) and a triage reminder in `next`. Re-running with `--apply` is idempotent.
+- `possible-duplicate <KFZ id>` is printed under a `new` row when a non-DAST record names the same normalised route (fields `endpoint`, `route`, `handler`, `entrypoint`, an optional leading method ignored, `{id}`/`:id` equal to any parameter segment) and the same weakness class (a shared CWE number, or `class` equal to the rule id or `cwe-N`). Nothing is merged or edited.
+- `run-failed` (exit 3, nothing compared or written): SARIF is only `clean` when every run has `invocations[].executionSuccessful == true` and there are no results. Zero results from a run that says `false`, says nothing, has no invocation or no runs is `run-failed`, never `clean` (the 2026-09 scan that scanned nothing). Results from a run that is not proven successful are filed with a `warning` line (partial). A ZAP report with no `site` is `run-failed`; a site with no alerts is `clean` (ZAP has no execution flag).
+
+Severity is the rule's own, never ours: a vocabulary `severity` property, else `security-severity` (>=9 critical, >=7 high, >=4 medium, >0 low), else the SARIF `level` (error high, warning medium, note low, none informational; coarse: nuclei critical also arrives as error), else `unrated`. ZAP `riskcode` 3/2/1/0 is high/medium/low/informational. Fixing a wrong rule severity is a normal `fz.py set`.
+
+**Never read, stored or printed:** response bodies, ZAP `evidence`/`attack`/`param`/`otherinfo`, SARIF `message.text` and code flows, request/response text, payloads, query strings, host names. Only rule id, a sanitised rule name (80 characters, no quotes), method, the normalised path, CWE numbers, severity, an instance count and the report path and sha256 reach a record or the output (registry rule 2; `tests/test_dast.py` plants a canary string in every field and greps records, index and output). Exit codes: 0 done (also `clean`), 2 unreadable input, unsupported exceptions file or refused path, 3 `run-failed`.
+
+`dast-health --heartbeat PATH [--max-hours N] [--limit NAME=HOURS]` (read only): parses `heartbeat.log` lines `<ts> scan=<name> start=<ts> end=<ts> exit=<n> sha=<s>` (ISO, `date` or epoch timestamps; malformed lines are counted and listed, never fatal) and prints per scan name the last `exit=0` run (its `end`), the gap to now in hours, runs, failed runs since, the last exit code and the sha. `ALERT` and exit 1 when the gap exceeds the limit (default 96 h, which covers Friday to Monday; give weekly scans their own, e.g. `--limit spider=200`), when a scan has never succeeded, or when no valid line exists. This is the DAST-ALERT logic on the registry side, so a stopped scan shows up in a command that is run, not only as a line in `cron.log`.
+
+Does not do: connect to the DAST host, CT 221 or pve01; change `create-issues.sh`, `accepted-exceptions.yaml` or any GitHub issue; merge a DAST record with a fuzz record; correlate nuclei and ZAP rows of the same bug (their rule ids differ, so they stay two records); match a handler name that is not a route.
 
 ## attach-siblings
 `python3 fz.py attach-siblings [--crashers-root DIR] [--apply]` (dry-run by default). Every crasher input gets a row. An input belongs
