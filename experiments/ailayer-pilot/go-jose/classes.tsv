@@ -1,0 +1,5 @@
+go_id	primary_symbol	defect_class	go_fuzz_reachable	oracle_needed
+GO-2026-6810	jose.JSONWebKey.UnmarshalJSON	resource exhaustion (RSA JWK parsing)	partly	cost oracle (CPU growth against the key parameter sizes); a crash oracle does not fire
+GO-2026-6811	cipher.NewCBCHMAC / cbcAEAD.Open	panic (CBC-HMAC processing)	yes	crash; the cipher package is public, so NewCBCHMAC and Open can be fuzzed directly with a key and ciphertext; reaching it through the jose.Decrypt path needs a JWE built around the fuzzed bytes
+GO-2026-6812	json.Unmarshal (via jose.ParseSigned, ParseEncrypted)	unbounded recursion (deeply nested JSON), fatal stack overflow	yes, with size-aware input	crash (fatal error aborts the worker); needs size-aware input generation (the recall benchmark notes this for B20, which is the same defect); a plain byte mutator reaches large depth slowly
+GO-2026-6813	json.Unmarshal / cipher.cbcAEAD.Open	panic (JSON parsing and CBC-HMAC; aggregate of GO-2026-6811 and GO-2026-6812, same fix commits)	yes	crash; see GO-2026-6811 and GO-2026-6812

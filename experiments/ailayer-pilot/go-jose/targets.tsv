@@ -1,0 +1,3 @@
+target_id	repo	path	entry	oracle_kind	covers_regex	kill_rate
+J1	fuzz-corpus	docs/recall-benchmark/run3/B03.jose.ParseSignedCompact.{vuln,fixed}.json	engine-generated harness for jose.ParseSignedCompact (recall row B03, CVE-2025-27144, v4.0.4 -> v4.0.5)	crash only (engine default); row notes a cost oracle is needed	^jose\.ParseSignedCompact$	not measured (recall run 3: 0 findings on vulnerable and fixed)
+J2	fuzz-corpus	docs/recall-benchmark/run3/B20.jose.ParseSigned.{vuln,fixed}.json	engine-generated harness for jose.ParseSigned (recall row B20, v4.1.4 -> v4.1.5)	crash only (engine default); row notes a stack-depth oracle and size-aware input are needed	^jose\.ParseSigned$	not measured (recall run 3: 0 findings on vulnerable and fixed)

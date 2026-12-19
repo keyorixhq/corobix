@@ -1,0 +1,28 @@
+keyorix commit: 4e41c8a265ee111be0bbdbd7d562a5d5a23daa29
+library: github.com/getkin/kin-openapi (keyorix version column: v0.154.0)
+
+== module dir '.' ==
+main packages: 41
+library packages linked into main packages (non-test build): 0
+library packages needed by tests of the module: 7
+  github.com/getkin/kin-openapi/internal/nodeindex
+  github.com/getkin/kin-openapi/openapi3
+  github.com/getkin/kin-openapi/openapi3filter
+  github.com/getkin/kin-openapi/routers
+  github.com/getkin/kin-openapi/routers/gorillamux
+  github.com/getkin/kin-openapi/routers/legacy
+  github.com/getkin/kin-openapi/routers/legacy/pathpattern
+non-test packages that import the library directly: 1
+  github.com/keyorixhq/keyorix/server/http/handlers/contracttest
+
+== module dir 'cli' ==
+main packages: 2
+library packages linked into main packages (non-test build): 0
+library packages needed by tests of the module: 0
+non-test packages that import the library directly: 0
+
+== module dir 'operator' ==
+main packages: 1
+library packages linked into main packages (non-test build): 0
+library packages needed by tests of the module: 0
+non-test packages that import the library directly: 0

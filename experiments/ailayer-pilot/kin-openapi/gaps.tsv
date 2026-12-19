@@ -1,0 +1,973 @@
+symbol	keyorix_reach	targets	oracle_kinds	fuzz_class	priority	consumes	file	line
+openapi2.NewResponsesWithCapacity	none	-	-	unlikely	6	cap:int	openapi2/response.go	75
+openapi2.UnmarshalFromData	none	-	-	plausible	5	data:bytes; doc:*T	openapi2/marsh.go	59
+openapi2.Header.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/header.go	13
+openapi2.Operation.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/operation.go	75
+openapi2.Parameter.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/parameter.go	125
+openapi2.PathItem.GetOperation	none	-	-	plausible	5	method:string	openapi2/path_item.go	114
+openapi2.PathItem.Operations	none	-	-	unlikely	6	none	openapi2/path_item.go	88
+openapi2.PathItem.SetOperation	none	-	-	plausible	5	method:string; operation:*Operation	openapi2/path_item.go	135
+openapi2.PathItem.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/path_item.go	63
+openapi2.Response.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/response.go	45
+openapi2.Responses.Delete	none	-	-	plausible	5	key:string	openapi2/response.go	105
+openapi2.Responses.Len	none	-	-	unlikely	6	none	openapi2/response.go	97
+openapi2.Responses.Map	none	-	-	unlikely	6	none	openapi2/response.go	113
+openapi2.Responses.Set	none	-	-	plausible	5	key:string; value:*Response	openapi2/response.go	89
+openapi2.Responses.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/response.go	127
+openapi2.Responses.UnmarshalJSONFrom	none	-	-	plausible	5	dec:*jsontext.Decoder	openapi2/map_with_extensions_jsonv2.go	22
+openapi2.Responses.Value	none	-	-	plausible	5	key:string	openapi2/response.go	80
+openapi2.Schema.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/schema.go	195
+openapi2.SchemaRef.CollectionName	none	-	-	unlikely	6	none	openapi2/refs.go	32
+openapi2.SchemaRef.JSONLookup	none	-	-	plausible	5	token:string	openapi2/refs.go	85
+openapi2.SchemaRef.RefPath	none	-	-	unlikely	6	none	openapi2/refs.go	35
+openapi2.SchemaRef.RefString	none	-	-	unlikely	6	none	openapi2/refs.go	29
+openapi2.SchemaRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/refs.go	55
+openapi2.SecurityScheme.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/security_scheme.go	67
+openapi2.T.AddOperation	none	-	-	plausible	5	path:string; method:string; operation:*Operation	openapi2/openapi2.go	148
+openapi2.T.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi2/openapi2.go	85
+openapi2.Header.MarshalJSON	none	-	-	unlikely	6	none	openapi2/header.go	8
+openapi2.Operation.MarshalJSON	none	-	-	unlikely	6	none	openapi2/operation.go	28
+openapi2.Parameter.MarshalJSON	none	-	-	unlikely	6	none	openapi2/parameter.go	43
+openapi2.PathItem.MarshalJSON	none	-	-	unlikely	6	none	openapi2/path_item.go	28
+openapi2.Response.MarshalJSON	none	-	-	unlikely	6	none	openapi2/response.go	22
+openapi2.Responses.MarshalJSON	none	-	-	unlikely	6	none	openapi2/response.go	122
+openapi2.Schema.MarshalJSON	none	-	-	unlikely	6	none	openapi2/schema.go	66
+openapi2.Schema.MarshalYAML	none	-	-	unlikely	6	none	openapi2/schema.go	76
+openapi2.SchemaRef.MarshalJSON	none	-	-	unlikely	6	none	openapi2/refs.go	46
+openapi2.SchemaRef.MarshalYAML	none	-	-	unlikely	6	none	openapi2/refs.go	38
+openapi2.SecurityScheme.MarshalJSON	none	-	-	unlikely	6	none	openapi2/security_scheme.go	29
+openapi2.T.MarshalJSON	none	-	-	unlikely	6	none	openapi2/openapi2.go	35
+openapi2conv.FromV3	none	-	-	unlikely	6	doc3:*openapi3.T	openapi2conv/openapi2_conv.go	787
+openapi2conv.FromV3Headers	none	-	-	unlikely	6	defs:openapi3.Headers; components:*openapi3.Components	openapi2conv/openapi2_conv.go	1486
+openapi2conv.FromV3Operation	none	-	-	unlikely	6	doc3:*openapi3.T; operation:*openapi3.Operation	openapi2conv/openapi2_conv.go	1253
+openapi2conv.FromV3Parameter	none	-	-	unlikely	6	ref:*openapi3.ParameterRef; components:*openapi3.Components	openapi2conv/openapi2_conv.go	1335
+openapi2conv.FromV3PathItem	none	-	-	unlikely	6	doc3:*openapi3.T; pathItem:*openapi3.PathItem	openapi2conv/openapi2_conv.go	1157
+openapi2conv.FromV3Ref	none	-	-	plausible	5	ref:string	openapi2conv/openapi2_conv.go	718
+openapi2conv.FromV3RequestBody	none	-	-	plausible	5	name:string; requestBodyRef:*openapi3.RequestBodyRef; mediaType:*openapi3.MediaType; components:*openapi3.Components	openapi2conv/openapi2_conv.go	1318
+openapi2conv.FromV3RequestBodyFormData	none	-	-	unlikely	6	mediaType:*openapi3.MediaType	openapi2conv/openapi2_conv.go	1195
+openapi2conv.FromV3Response	none	-	-	unlikely	6	ref:*openapi3.ResponseRef; components:*openapi3.Components	openapi2conv/openapi2_conv.go	1455
+openapi2conv.FromV3Responses	none	-	-	plausible	5	responses:map; components:*openapi3.Components	openapi2conv/openapi2_conv.go	1443
+openapi2conv.FromV3SchemaRef	none	-	-	unlikely	6	schema:*openapi3.SchemaRef; components:*openapi3.Components	openapi2conv/openapi2_conv.go	985
+openapi2conv.FromV3Schemas	none	-	-	plausible	5	schemas:map; components:*openapi3.Components	openapi2conv/openapi2_conv.go	968
+openapi2conv.FromV3SecurityRequirements	none	-	-	unlikely	6	requirements:openapi3.SecurityRequirements	openapi2conv/openapi2_conv.go	1123
+openapi2conv.FromV3SecurityScheme	none	-	-	unlikely	6	ref:*openapi3.SecuritySchemeRef	openapi2conv/openapi2_conv.go	1505
+openapi2conv.ToV3	none	-	-	unlikely	6	doc2:*openapi2.T	openapi2conv/openapi2_conv.go	18
+openapi2conv.ToV3Headers	none	-	-	plausible	5	defs:map	openapi2conv/openapi2_conv.go	555
+openapi2conv.ToV3Operation	none	-	-	plausible	5	components:*openapi3.Components; pathItem:*openapi2.PathItem; operation:*openapi2.Operation; consumes:strings	openapi2conv/openapi2_conv.go	173
+openapi2conv.ToV3Parameter	none	-	-	plausible	5	components:*openapi3.Components; parameter:*openapi2.Parameter; consumes:strings	openapi2conv/openapi2_conv.go	284
+openapi2conv.ToV3PathItem	none	-	-	plausible	5	doc2:*openapi2.T; components:*openapi3.Components; pathItem:*openapi2.PathItem; consumes:strings	openapi2conv/openapi2_conv.go	137
+openapi2conv.ToV3Ref	none	-	-	plausible	5	ref:string	openapi2conv/openapi2_conv.go	709
+openapi2conv.ToV3Response	none	-	-	plausible	5	response:*openapi2.Response; produces:strings	openapi2conv/openapi2_conv.go	514
+openapi2conv.ToV3SchemaRef	none	-	-	unlikely	6	schema:*openapi2.SchemaRef	openapi2conv/openapi2_conv.go	591
+openapi2conv.ToV3Schemas	none	-	-	plausible	5	defs:map	openapi2conv/openapi2_conv.go	583
+openapi2conv.ToV3SecurityRequirements	none	-	-	unlikely	6	requirements:openapi2.SecurityRequirements	openapi2conv/openapi2_conv.go	729
+openapi2conv.ToV3SecurityScheme	none	-	-	unlikely	6	securityScheme:*openapi2.SecurityScheme	openapi2conv/openapi2_conv.go	740
+openapi2conv.ToV3WithLoader	none	-	-	plausible	5	doc2:*openapi2.T; loader:*openapi3.Loader; location:URL	openapi2conv/openapi2_conv.go	22
+openapi3.AllowExtensionsWithRef	none	-	-	unlikely	6	none	openapi3/validation_options.go	124
+openapi3.AllowExtraSiblingFields	none	-	-	plausible	5	fields:variadic string	openapi3/validation_options.go	29
+openapi3.DefaultRefNameResolver	none	-	-	unlikely	6	doc:*T; ref:ComponentRef	openapi3/internalize_refs.go	31
+openapi3.DefaultsSet	none	-	-	unlikely	6	f:callback	openapi3/schema_validation_settings.go	85
+openapi3.DefineIPv4Format	none	-	-	unlikely	6	none	openapi3/schema_formats.go	67
+openapi3.DefineIPv6Format	none	-	-	unlikely	6	none	openapi3/schema_formats.go	72
+openapi3.DefineIntegerFormatValidator	none	-	-	plausible	5	name:string; validator:IntegerFormatValidator	openapi3/schema_formats.go	163
+openapi3.DefineNumberFormatValidator	none	-	-	plausible	5	name:string; validator:NumberFormatValidator	openapi3/schema_formats.go	158
+openapi3.DefineStringFormat	none	-	-	plausible	5	name:string; pattern:string	openapi3/schema_formats.go	212
+openapi3.DefineStringFormatCallback	none	-	-	plausible	5	name:string; callback:callback	openapi3/schema_formats.go	219
+openapi3.DefineStringFormatValidator	none	-	-	plausible	5	name:string; validator:StringFormatValidator	openapi3/schema_formats.go	153
+openapi3.DisableExamplesValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	115
+openapi3.DisablePatternValidation	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	70
+openapi3.DisableReadOnlyValidation	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	75
+openapi3.DisableSchemaDefaultsValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	99
+openapi3.DisableSchemaErrorDetails	non-test-file	-	-	unlikely	4	none	openapi3/schema_validation_settings.go	102
+openapi3.DisableSchemaFormatValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	68
+openapi3.DisableSchemaPatternValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	83
+openapi3.DisableWriteOnlyValidation	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	80
+openapi3.EnableExamplesValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	107
+openapi3.EnableFormatValidation	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	65
+openapi3.EnableJSONSchema2020	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	180
+openapi3.EnableMultiError	none	-	-	unlikely	6	none	openapi3/validation_options.go	153
+openapi3.EnableSchemaDefaultsValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	91
+openapi3.EnableSchemaFormatValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	60
+openapi3.EnableSchemaPatternValidation	none	-	-	unlikely	6	none	openapi3/validation_options.go	76
+openapi3.FailFast	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	48
+openapi3.IsOpenAPI31OrLater	none	-	-	unlikely	6	none	openapi3/validation_options.go	41
+openapi3.IsOpenAPI32OrLater	none	-	-	unlikely	6	none	openapi3/validation_options.go	49
+openapi3.MultiErrors	none	-	-	unlikely	6	none	openapi3/schema_validation_settings.go	52
+openapi3.NewAllOfSchema	none	-	-	unlikely	6	schemas:variadic *Schema	openapi3/schema.go	1098
+openapi3.NewAnyOfSchema	none	-	-	unlikely	6	schemas:variadic *Schema	openapi3/schema.go	1088
+openapi3.NewArraySchema	none	-	-	unlikely	6	none	openapi3/schema.go	1167
+openapi3.NewBoolSchema	test-only	-	-	unlikely	4	none	openapi3/schema.go	1108
+openapi3.NewBytesSchema	none	-	-	unlikely	6	none	openapi3/schema.go	1160
+openapi3.NewCSRFSecurityScheme	none	-	-	unlikely	6	none	openapi3/security_scheme.go	34
+openapi3.NewCallback	none	-	-	unlikely	6	opts:variadic NewCallbackOption	openapi3/callback.go	17
+openapi3.NewCallbackValidator	none	-	-	unlikely	6	fn:callback	openapi3/schema_formats.go	148
+openapi3.NewCallbackWithCapacity	none	-	-	unlikely	6	cap:int	openapi3/maplike.go	137
+openapi3.NewComponents	none	-	-	unlikely	6	none	openapi3/components.go	39
+openapi3.NewContent	none	-	-	unlikely	6	none	openapi3/content.go	12
+openapi3.NewContentWithFormDataSchema	none	-	-	unlikely	6	schema:*Schema	openapi3/content.go	53
+openapi3.NewContentWithFormDataSchemaRef	none	-	-	unlikely	6	schema:*SchemaRef	openapi3/content.go	59
+openapi3.NewContentWithJSONSchema	none	-	-	unlikely	6	schema:*Schema	openapi3/content.go	42
+openapi3.NewContentWithJSONSchemaRef	none	-	-	unlikely	6	schema:*SchemaRef	openapi3/content.go	47
+openapi3.NewContentWithSchema	none	-	-	plausible	5	schema:*Schema; consumes:strings	openapi3/content.go	16
+openapi3.NewContentWithSchemaRef	none	-	-	plausible	5	schema:*SchemaRef; consumes:strings	openapi3/content.go	29
+openapi3.NewCookieParameter	none	-	-	plausible	5	name:string	openapi3/parameter.go	123
+openapi3.NewDateTimeSchema	none	-	-	unlikely	6	none	openapi3/schema.go	1146
+openapi3.NewEncoding	none	-	-	unlikely	6	none	openapi3/encoding.go	24
+openapi3.NewExample	none	-	-	plausible	5	value:any value	openapi3/example.go	21
+openapi3.NewFloat64Schema	none	-	-	unlikely	6	none	openapi3/schema.go	1114
+openapi3.NewHeaderParameter	none	-	-	plausible	5	name:string	openapi3/parameter.go	116
+openapi3.NewIPValidator	none	-	-	unlikely	6	isIPv4:bool	openapi3/schema_formats.go	224
+openapi3.NewInt32Schema	none	-	-	unlikely	6	none	openapi3/schema.go	1126
+openapi3.NewInt64Schema	none	-	-	unlikely	6	none	openapi3/schema.go	1133
+openapi3.NewIntegerSchema	test-only	-	-	unlikely	4	none	openapi3/schema.go	1120
+openapi3.NewJWTSecurityScheme	none	-	-	unlikely	6	none	openapi3/security_scheme.go	49
+openapi3.NewLoader	non-test-file	K1,K2,K6,C1,C3	K1: crash+bounded-work+differential (resolved marshal vs plain-json round trip) | K2: property (no external read during load) + crash + bounded-work | K6: differential ($ref/$defs verdict vs santhosh-tekuri/jsonschema/v6) | C1: crash only (panic and hang per iteration) | C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation	unlikely	4	none	openapi3/loader.go	87
+openapi3.NewMediaType	none	-	-	unlikely	6	none	openapi3/media_type.go	26
+openapi3.NewOIDCSecurityScheme	none	-	-	plausible	5	oidcUrl:string	openapi3/security_scheme.go	42
+openapi3.NewObjectSchema	test-only	-	-	unlikely	4	none	openapi3/schema.go	1173
+openapi3.NewOneOfSchema	none	-	-	unlikely	6	schemas:variadic *Schema	openapi3/schema.go	1078
+openapi3.NewOperation	none	-	-	unlikely	6	none	openapi3/operation.go	55
+openapi3.NewParameters	none	-	-	unlikely	6	none	openapi3/parameter.go	35
+openapi3.NewPathParameter	none	-	-	plausible	5	name:string	openapi3/parameter.go	101
+openapi3.NewPaths	none	-	-	unlikely	6	opts:variadic NewPathsOption	openapi3/paths.go	21
+openapi3.NewPathsWithCapacity	none	-	-	unlikely	6	cap:int	openapi3/maplike.go	262
+openapi3.NewQueryParameter	none	-	-	plausible	5	name:string	openapi3/parameter.go	109
+openapi3.NewRangeFormatValidator	none	-	-	unlikely	6	min:T; max:T	openapi3/schema_formats.go	107
+openapi3.NewRegexpFormatValidator	none	-	-	plausible	5	pattern:string	openapi3/schema_formats.go	125
+openapi3.NewRequestBody	none	-	-	unlikely	6	none	openapi3/request_body.go	20
+openapi3.NewResponse	none	-	-	unlikely	6	none	openapi3/response.go	116
+openapi3.NewResponses	none	-	-	unlikely	6	opts:variadic NewResponsesOption	openapi3/response.go	23
+openapi3.NewResponsesWithCapacity	none	-	-	unlikely	6	cap:int	openapi3/maplike.go	12
+openapi3.NewSchema	test-only	-	-	unlikely	4	none	openapi3/schema.go	526
+openapi3.NewSchemaRef	none	-	-	plausible	5	ref:string; value:*Schema	openapi3/schema.go	42
+openapi3.NewSecurityRequirement	none	-	-	unlikely	6	none	openapi3/security_requirements.go	34
+openapi3.NewSecurityRequirements	none	-	-	unlikely	6	none	openapi3/security_requirements.go	9
+openapi3.NewSecurityScheme	none	-	-	unlikely	6	none	openapi3/security_scheme.go	30
+openapi3.NewStringSchema	test-only	-	-	unlikely	4	none	openapi3/schema.go	1140
+openapi3.NewUUIDSchema	none	-	-	unlikely	6	none	openapi3/schema.go	1153
+openapi3.PathItemMethods	none	-	-	unlikely	6	none	openapi3/path_item.go	71
+openapi3.ProhibitExtensionsWithRef	none	-	-	unlikely	6	none	openapi3/validation_options.go	134
+openapi3.ReadFromFile	none	-	-	plausible	5	loader:*Loader; location:URL	openapi3/loader_uri_reader.go	122
+openapi3.ReadFromHTTP	none	-	-	unlikely	6	cl:*http.Client	openapi3/loader_uri_reader.go	94
+openapi3.ReadFromURIs	none	-	-	unlikely	6	readers:variadic ReadFromURIFunc	openapi3/loader_uri_reader.go	29
+openapi3.ReferencesComponentInRootDocument	none	-	-	unlikely	6	doc:*T; ref:ComponentRef	openapi3/helpers.go	154
+openapi3.RegisterArrayUniqueItemsChecker	none	-	-	unlikely	6	fn:SliceUniqueItemsChecker	openapi3/schema_3point0_validator.go	1174
+openapi3.SetRegexCompiler	none	-	-	unlikely	6	c:RegexCompilerFunc	openapi3/validation_options.go	161
+openapi3.SetSchemaErrorMessageCustomizer	none	-	-	unlikely	6	f:callback	openapi3/schema_validation_settings.go	91
+openapi3.SetSchemaRegexCompiler	none	-	-	unlikely	6	c:RegexCompilerFunc	openapi3/schema_validation_settings.go	107
+openapi3.URIMapCache	none	-	-	unlikely	6	reader:ReadFromURIFunc	openapi3/loader_uri_reader.go	133
+openapi3.URIMapCachePerLoader	none	-	-	unlikely	6	reader:ReadFromURIFunc	openapi3/loader_uri_reader.go	63
+openapi3.ValidateIdentifier	none	-	-	plausible	5	value:string	openapi3/helpers.go	27
+openapi3.ValidationErrorCodes	none	-	-	unlikely	6	none	openapi3/validation_code.go	195
+openapi3.VisitAsRequest	none	-	-	plausible	5	none	openapi3/schema_validation_settings.go	56
+openapi3.VisitAsResponse	none	-	-	plausible	5	none	openapi3/schema_validation_settings.go	60
+openapi3.WithCallback	none	-	-	plausible	5	cb:string; pathItem:*PathItem	openapi3/callback.go	29
+openapi3.WithIntegerFormatValidator	none	-	-	plausible	5	name:string; validator:IntegerFormatValidator	openapi3/schema_validation_settings.go	165
+openapi3.WithIntegerFormatValidators	none	-	-	plausible	5	validators:map	openapi3/schema_validation_settings.go	156
+openapi3.WithJSONSchema2020Cache	none	-	-	unlikely	6	cache:*JSONSchema2020Cache	openapi3/schema_validation_settings.go	198
+openapi3.WithName	none	-	-	plausible	5	name:string; response:*Response	openapi3/response.go	49
+openapi3.WithNumberFormatValidator	none	-	-	plausible	5	name:string; validator:NumberFormatValidator	openapi3/schema_validation_settings.go	144
+openapi3.WithNumberFormatValidators	none	-	-	plausible	5	validators:map	openapi3/schema_validation_settings.go	135
+openapi3.WithPath	none	-	-	plausible	5	path:string; pathItem:*PathItem	openapi3/paths.go	33
+openapi3.WithStatus	none	-	-	unlikely	6	status:int; responseRef:*ResponseRef	openapi3/response.go	39
+openapi3.WithStringFormatValidator	none	-	-	plausible	5	name:string; validator:StringFormatValidator	openapi3/schema_validation_settings.go	123
+openapi3.WithStringFormatValidators	none	-	-	plausible	5	validators:map	openapi3/schema_validation_settings.go	114
+openapi3.WithValidationOptions	none	-	-	unlikely	6	opts:variadic ValidationOption	openapi3/validation_options.go	168
+openapi3.APIKeyInInvalidError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	44
+openapi3.APIKeyInInvalidError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	539
+openapi3.APIKeySecuritySchemeNameRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	975
+openapi3.APIKeySecuritySchemeNameRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	45
+openapi3.AdditionalOperationsDuplicateMethodError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	31
+openapi3.AdditionalOperationsDuplicateMethodError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	604
+openapi3.AdditionalOperationsFieldFor32Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1757
+openapi3.AdditionalOperationsFieldFor32Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	34
+openapi3.AdditionalOperationsFixedMethodCaseError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	37
+openapi3.AdditionalOperationsFixedMethodCaseError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	623
+openapi3.AdditionalOperationsInvalidMethodError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	40
+openapi3.AdditionalOperationsInvalidMethodError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	637
+openapi3.AnchorFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1242
+openapi3.AnchorFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	43
+openapi3.BoolSchema.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/schema.go	439
+openapi3.BoolSchema.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	105
+openapi3.BooleanSchemaFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1092
+openapi3.BooleanSchemaFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	48
+openapi3.Callback.Delete	none	-	-	plausible	5	key:string	openapi3/maplike.go	175
+openapi3.Callback.Keys	none	-	-	unlikely	6	none	openapi3/maplike.go	145
+openapi3.Callback.Len	none	-	-	unlikely	6	none	openapi3/maplike.go	167
+openapi3.Callback.Map	none	-	-	unlikely	6	none	openapi3/maplike.go	183
+openapi3.Callback.MarshalJSON	none	-	-	unlikely	6	none	openapi3/maplike.go	220
+openapi3.Callback.MarshalYAML	none	-	-	unlikely	6	none	openapi3/maplike.go	207
+openapi3.Callback.Set	none	-	-	plausible	5	key:string; value:*PathItem	openapi3/maplike.go	159
+openapi3.Callback.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/maplike.go	229
+openapi3.Callback.UnmarshalJSONFrom	none	-	-	plausible	5	dec:*jsontext.Decoder	openapi3/maplike_jsonv2.go	67
+openapi3.Callback.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	52
+openapi3.Callback.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/callback.go	38
+openapi3.Callback.Value	none	-	-	plausible	5	key:string	openapi3/maplike.go	150
+openapi3.CallbackRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	45
+openapi3.CallbackRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	182
+openapi3.CallbackRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	48
+openapi3.CallbackRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	42
+openapi3.CallbackRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	106
+openapi3.CallbackRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	93
+openapi3.CallbackRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	165
+openapi3.CommentFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1230
+openapi3.CommentFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	46
+openapi3.ComponentValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	123
+openapi3.ComponentValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	127
+openapi3.Components.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/components.go	87
+openapi3.Components.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	16
+openapi3.Components.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/components.go	113
+openapi3.ConflictingPathsError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	47
+openapi3.ConflictingPathsError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	571
+openapi3.ConstFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1086
+openapi3.ConstFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	49
+openapi3.Contact.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/contact.go	46
+openapi3.Contact.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	28
+openapi3.Contact.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/contact.go	67
+openapi3.ContainsFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1122
+openapi3.ContainsFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	50
+openapi3.ContentEncodingFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1200
+openapi3.ContentEncodingFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	52
+openapi3.ContentKeysOverlapError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	51
+openapi3.ContentKeysOverlapError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	487
+openapi3.ContentMediaTypeFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1206
+openapi3.ContentMediaTypeFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	53
+openapi3.ContentSchemaFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1212
+openapi3.ContentSchemaFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	56
+openapi3.DefaultViolatesSchema.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1577
+openapi3.DefaultViolatesSchema.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	57
+openapi3.DefsFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1218
+openapi3.DefsFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	58
+openapi3.DependentRequiredFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1194
+openapi3.DependentRequiredFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	59
+openapi3.DependentSchemasFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1146
+openapi3.DependentSchemasFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	62
+openapi3.DisallowedExternalRefError.Error	none	-	-	unlikely	6	none	openapi3/loader.go	131
+openapi3.Discriminator.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/discriminator.go	54
+openapi3.Discriminator.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	40
+openapi3.Discriminator.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/discriminator.go	74
+openapi3.DuplicateOperationIDError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	63
+openapi3.DuplicateOperationIDError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	347
+openapi3.DuplicateParameterError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	64
+openapi3.DuplicateParameterError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	588
+openapi3.DuplicateRequiredFieldError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	65
+openapi3.DuplicateRequiredFieldError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	652
+openapi3.DuplicateTagError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	66
+openapi3.DuplicateTagError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	681
+openapi3.DynamicAnchorFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1248
+openapi3.DynamicAnchorFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	67
+openapi3.DynamicRefFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1254
+openapi3.DynamicRefFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	68
+openapi3.EitherFieldRequiredError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	211
+openapi3.EitherFieldRequiredError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	212
+openapi3.ElseFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1188
+openapi3.ElseFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	69
+openapi3.Encoding.AllowsContentType	none	-	-	plausible	5	mediaType:string	openapi3/encoding.go	164
+openapi3.Encoding.SerializationMethod	none	-	-	unlikely	6	none	openapi3/encoding.go	103
+openapi3.Encoding.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/encoding.go	79
+openapi3.Encoding.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	52
+openapi3.Encoding.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/encoding.go	120
+openapi3.Encoding.WithHeader	none	-	-	plausible	5	name:string; header:*Header	openapi3/encoding.go	31
+openapi3.Encoding.WithHeaderRef	none	-	-	plausible	5	name:string; ref:*HeaderRef	openapi3/encoding.go	37
+openapi3.ExactlyOneFieldError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	245
+openapi3.ExactlyOneFieldError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	246
+openapi3.Example.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/example.go	54
+openapi3.Example.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	64
+openapi3.Example.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/example.go	75
+openapi3.ExampleRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	225
+openapi3.ExampleRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	362
+openapi3.ExampleRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	228
+openapi3.ExampleRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	222
+openapi3.ExampleRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	286
+openapi3.ExampleRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	273
+openapi3.ExampleRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	345
+openapi3.ExampleValueExternalValueExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	983
+openapi3.ExampleValueExternalValueExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	77
+openapi3.ExampleValueOrExternalValueRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	785
+openapi3.ExampleValueOrExternalValueRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	80
+openapi3.ExampleViolatesSchema.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1571
+openapi3.ExampleViolatesSchema.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	83
+openapi3.ExamplesFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1110
+openapi3.ExamplesFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	76
+openapi3.ExclusiveBound.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/schema.go	506
+openapi3.ExclusiveBound.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	151
+openapi3.ExclusiveBoundBooleanBefore31.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1098
+openapi3.ExclusiveBoundBooleanBefore31.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	70
+openapi3.ExclusiveBoundNumberFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1104
+openapi3.ExclusiveBoundNumberFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	73
+openapi3.ExternalDocs.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/external_docs.go	43
+openapi3.ExternalDocs.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	76
+openapi3.ExternalDocs.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/external_docs.go	62
+openapi3.ExternalDocsURLRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	921
+openapi3.ExternalDocsURLRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	84
+openapi3.ExternalDocsURLValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	135
+openapi3.ExternalDocsURLValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	139
+openapi3.ExtraSiblingFieldsError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	85
+openapi3.ExtraSiblingFieldsError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	366
+openapi3.FieldLocations.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/origin.go	91
+openapi3.FieldVersionMismatchError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	177
+openapi3.FieldVersionMismatchError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	178
+openapi3.ForbiddenFieldError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	311
+openapi3.ForbiddenFieldError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	312
+openapi3.Header.SerializationMethod	none	-	-	unlikely	6	none	openapi3/header.go	38
+openapi3.Header.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/header.go	28
+openapi3.Header.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	71
+openapi3.Header.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/header.go	51
+openapi3.HeaderAllowEmptyValueForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1033
+openapi3.HeaderAllowEmptyValueForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	86
+openapi3.HeaderAllowReservedForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1039
+openapi3.HeaderAllowReservedForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	87
+openapi3.HeaderContentSchemaExactlyOne.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	843
+openapi3.HeaderContentSchemaExactlyOne.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	88
+openapi3.HeaderContentSingleEntry.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	857
+openapi3.HeaderContentSingleEntry.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	89
+openapi3.HeaderFieldValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	149
+openapi3.HeaderFieldValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	153
+openapi3.HeaderInForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1027
+openapi3.HeaderInForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	90
+openapi3.HeaderNameForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1021
+openapi3.HeaderNameForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	91
+openapi3.HeaderRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	405
+openapi3.HeaderRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	542
+openapi3.HeaderRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	408
+openapi3.HeaderRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	402
+openapi3.HeaderRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	466
+openapi3.HeaderRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	453
+openapi3.HeaderRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	525
+openapi3.IDFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1236
+openapi3.IDFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	92
+openapi3.IfFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1170
+openapi3.IfFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	93
+openapi3.Info.MarshalYAML	none	-	-	unlikely	6	none	openapi3/info.go	35
+openapi3.Info.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/info.go	62
+openapi3.Info.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	88
+openapi3.Info.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/info.go	86
+openapi3.InfoRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	797
+openapi3.InfoRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	94
+openapi3.InfoSummaryFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1059
+openapi3.InfoSummaryFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	95
+openapi3.InfoTitleRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	733
+openapi3.InfoTitleRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	96
+openapi3.InfoVersionRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	727
+openapi3.InfoVersionRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	97
+openapi3.InvalidEncodingContentTypeError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	98
+openapi3.InvalidEncodingContentTypeError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	503
+openapi3.InvalidHTTPSchemeError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	99
+openapi3.InvalidHTTPSchemeError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	469
+openapi3.InvalidParameterInError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	100
+openapi3.InvalidParameterInError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	397
+openapi3.InvalidSecuritySchemeTypeError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	101
+openapi3.InvalidSecuritySchemeTypeError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	454
+openapi3.InvalidSerializationMethodError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	102
+openapi3.InvalidSerializationMethodError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	705
+openapi3.ItemSchemaFieldFor32Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1745
+openapi3.ItemSchemaFieldFor32Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	103
+openapi3.JSONSchemaDialectAbsoluteURIRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	809
+openapi3.JSONSchemaDialectAbsoluteURIRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	104
+openapi3.JSONSchemaDialectFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1077
+openapi3.JSONSchemaDialectFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	105
+openapi3.License.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/license.go	48
+openapi3.License.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	100
+openapi3.License.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/license.go	68
+openapi3.LicenseIdentifierFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1065
+openapi3.LicenseIdentifierFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	108
+openapi3.LicenseNameRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	739
+openapi3.LicenseNameRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	109
+openapi3.LicenseURLIdentifierExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	995
+openapi3.LicenseURLIdentifierExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	110
+openapi3.Link.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/link.go	60
+openapi3.Link.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	112
+openapi3.Link.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/link.go	84
+openapi3.LinkOperationIDOrRefRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	791
+openapi3.LinkOperationIDOrRefRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	111
+openapi3.LinkOperationIDRefExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1001
+openapi3.LinkOperationIDRefExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	112
+openapi3.LinkRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	585
+openapi3.LinkRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	722
+openapi3.LinkRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	588
+openapi3.LinkRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	582
+openapi3.LinkRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	646
+openapi3.LinkRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	633
+openapi3.LinkRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	705
+openapi3.Loader.LoadFromData	test-only	K1,K2,K6,C1,C3	K1: crash+bounded-work+differential (resolved marshal vs plain-json round trip) | K2: property (no external read during load) + crash + bounded-work | K6: differential ($ref/$defs verdict vs santhosh-tekuri/jsonschema/v6) | C1: crash only (panic and hang per iteration) | C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation	plausible	3	data:bytes	openapi3/loader.go	228
+openapi3.Loader.LoadFromDataWithPath	none	-	-	plausible	5	data:bytes; location:URL	openapi3/loader.go	252
+openapi3.Loader.LoadFromFile	non-test-file	C1,C3	C1: crash only (panic and hang per iteration) | C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation	plausible	3	location:string	openapi3/loader.go	107
+openapi3.Loader.LoadFromIoReader	none	C3	C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation	plausible	5	reader:stream	openapi3/loader.go	215
+openapi3.Loader.LoadFromStdin	none	-	-	plausible	5	none	openapi3/loader.go	210
+openapi3.Loader.LoadFromURI	none	-	-	plausible	5	location:URL	openapi3/loader.go	101
+openapi3.Loader.ResolveRefsIn	none	-	-	plausible	5	doc:*T; location:URL	openapi3/loader.go	286
+openapi3.MappingRef.UnmarshalText	none	-	-	plausible	5	data:bytes	openapi3/discriminator.go	24
+openapi3.MaxContainsFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1134
+openapi3.MaxContainsFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	115
+openapi3.MediaType.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/media_type.go	98
+openapi3.MediaType.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	124
+openapi3.MediaType.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/media_type.go	120
+openapi3.MediaType.WithEncoding	none	-	-	plausible	5	name:string; enc:*Encoding	openapi3/media_type.go	56
+openapi3.MediaType.WithExample	none	-	-	plausible	5	name:string; value:any value	openapi3/media_type.go	44
+openapi3.MediaType.WithSchema	none	-	-	unlikely	6	schema:*Schema	openapi3/media_type.go	30
+openapi3.MediaType.WithSchemaRef	none	-	-	unlikely	6	schema:*SchemaRef	openapi3/media_type.go	39
+openapi3.MediaTypeEncodingValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	177
+openapi3.MediaTypeEncodingValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	181
+openapi3.MediaTypeExampleExamplesExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	989
+openapi3.MediaTypeExampleExamplesExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	116
+openapi3.MediaTypeExampleValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	163
+openapi3.MediaTypeExampleValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	167
+openapi3.MinContainsFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1128
+openapi3.MinContainsFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	119
+openapi3.MutuallyExclusiveFieldsError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	294
+openapi3.MutuallyExclusiveFieldsError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	295
+openapi3.OAuthFlow.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/security_scheme.go	385
+openapi3.OAuthFlow.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	136
+openapi3.OAuthFlow.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/security_scheme.go	407
+openapi3.OAuthFlowAuthorizationURLForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1045
+openapi3.OAuthFlowAuthorizationURLForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	120
+openapi3.OAuthFlowAuthorizationURLRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	951
+openapi3.OAuthFlowAuthorizationURLRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	121
+openapi3.OAuthFlowFieldValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	264
+openapi3.OAuthFlowFieldValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	268
+openapi3.OAuthFlowScopesRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	945
+openapi3.OAuthFlowScopesRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	124
+openapi3.OAuthFlowTokenURLForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1051
+openapi3.OAuthFlowTokenURLForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	125
+openapi3.OAuthFlowTokenURLRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	957
+openapi3.OAuthFlowTokenURLRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	126
+openapi3.OAuthFlowValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	248
+openapi3.OAuthFlowValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	252
+openapi3.OAuthFlows.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/security_scheme.go	289
+openapi3.OAuthFlows.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	148
+openapi3.OAuthFlows.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/security_scheme.go	310
+openapi3.OpenAPIVersionRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	745
+openapi3.OpenAPIVersionRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	127
+openapi3.OpenIDConnectURLRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	873
+openapi3.OpenIDConnectURLRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	128
+openapi3.Operation.AddParameter	none	-	-	unlikely	6	p:*Parameter	openapi3/operation.go	184
+openapi3.Operation.AddResponse	none	-	-	unlikely	6	status:int; response:*Response	openapi3/operation.go	188
+openapi3.Operation.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/operation.go	112
+openapi3.Operation.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	172
+openapi3.Operation.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/operation.go	200
+openapi3.OperationResponsesRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	927
+openapi3.OperationResponsesRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	129
+openapi3.OperationValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	99
+openapi3.OperationValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	103
+openapi3.Parameter.SerializationMethod	none	-	-	unlikely	6	none	openapi3/parameter.go	283
+openapi3.Parameter.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/parameter.go	209
+openapi3.Parameter.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	160
+openapi3.Parameter.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/parameter.go	313
+openapi3.Parameter.WithDescription	none	-	-	plausible	5	value:string	openapi3/parameter.go	130
+openapi3.Parameter.WithRequired	none	-	-	unlikely	6	value:bool	openapi3/parameter.go	135
+openapi3.Parameter.WithSchema	none	-	-	unlikely	6	value:*Schema	openapi3/parameter.go	140
+openapi3.ParameterContentSchemaExactlyOne.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	837
+openapi3.ParameterContentSchemaExactlyOne.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	130
+openapi3.ParameterContentSingleEntry.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	851
+openapi3.ParameterContentSingleEntry.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	131
+openapi3.ParameterExampleAndExamplesExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	909
+openapi3.ParameterExampleAndExamplesExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	132
+openapi3.ParameterExampleValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	221
+openapi3.ParameterExampleValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	225
+openapi3.ParameterFieldValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	207
+openapi3.ParameterFieldValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	211
+openapi3.ParameterNameRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	963
+openapi3.ParameterNameRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	135
+openapi3.ParameterRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	765
+openapi3.ParameterRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	902
+openapi3.ParameterRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	768
+openapi3.ParameterRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	762
+openapi3.ParameterRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	826
+openapi3.ParameterRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	813
+openapi3.ParameterRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	885
+openapi3.PathItem.GetOperation	none	-	-	plausible	5	method:string	openapi3/path_item.go	284
+openapi3.PathItem.Operations	none	-	-	unlikely	6	none	openapi3/path_item.go	270
+openapi3.PathItem.SetOperation	none	-	-	plausible	5	method:string; operation:*Operation	openapi3/path_item.go	311
+openapi3.PathItem.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/path_item.go	157
+openapi3.PathItem.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	172
+openapi3.PathItem.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/path_item.go	347
+openapi3.PathMustStartWithSlashError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	136
+openapi3.PathMustStartWithSlashError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	554
+openapi3.PathParameterRequiredError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	137
+openapi3.PathParameterRequiredError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	326
+openapi3.PathParametersError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	138
+openapi3.PathParametersError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	150
+openapi3.PathValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	82
+openapi3.PathValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	86
+openapi3.Paths.Delete	none	-	-	plausible	5	key:string	openapi3/maplike.go	300
+openapi3.Paths.Find	none	-	-	plausible	5	key:string	openapi3/paths.go	205
+openapi3.Paths.InMatchingOrder	none	-	-	unlikely	6	none	openapi3/paths.go	148
+openapi3.Paths.InMatchingOrderByLiteralPrefix	none	-	-	unlikely	6	none	openapi3/paths.go	179
+openapi3.Paths.Keys	none	-	-	unlikely	6	none	openapi3/maplike.go	270
+openapi3.Paths.Len	none	-	-	unlikely	6	none	openapi3/maplike.go	292
+openapi3.Paths.Map	none	-	-	unlikely	6	none	openapi3/maplike.go	308
+openapi3.Paths.MarshalJSON	none	-	-	unlikely	6	none	openapi3/maplike.go	345
+openapi3.Paths.MarshalYAML	none	-	-	unlikely	6	none	openapi3/maplike.go	332
+openapi3.Paths.Set	none	-	-	plausible	5	key:string; value:*PathItem	openapi3/maplike.go	284
+openapi3.Paths.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/maplike.go	354
+openapi3.Paths.UnmarshalJSONFrom	none	-	-	plausible	5	dec:*jsontext.Decoder	openapi3/maplike_jsonv2.go	115
+openapi3.Paths.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	61
+openapi3.Paths.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/paths.go	42
+openapi3.Paths.Value	none	-	-	plausible	5	key:string	openapi3/maplike.go	275
+openapi3.PathsRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	803
+openapi3.PathsRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	139
+openapi3.PatternPropertiesFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1140
+openapi3.PatternPropertiesFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	140
+openapi3.PrefixItemsFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1116
+openapi3.PrefixItemsFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	143
+openapi3.PropertyNamesFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1152
+openapi3.PropertyNamesFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	144
+openapi3.QueryFieldFor32Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1751
+openapi3.QueryFieldFor32Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	145
+openapi3.Ref.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/ref.go	48
+openapi3.RequestBody.GetMediaType	none	-	-	plausible	5	mediaType:string	openapi3/request_body.go	69
+openapi3.RequestBody.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/request_body.go	107
+openapi3.RequestBody.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	184
+openapi3.RequestBody.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/request_body.go	127
+openapi3.RequestBody.WithContent	none	-	-	unlikely	6	content:Content	openapi3/request_body.go	34
+openapi3.RequestBody.WithDescription	none	-	-	plausible	5	value:string	openapi3/request_body.go	24
+openapi3.RequestBody.WithFormDataSchema	none	-	-	unlikely	6	value:*Schema	openapi3/request_body.go	64
+openapi3.RequestBody.WithFormDataSchemaRef	none	-	-	unlikely	6	value:*SchemaRef	openapi3/request_body.go	59
+openapi3.RequestBody.WithJSONSchema	none	-	-	unlikely	6	value:*Schema	openapi3/request_body.go	54
+openapi3.RequestBody.WithJSONSchemaRef	none	-	-	unlikely	6	value:*SchemaRef	openapi3/request_body.go	49
+openapi3.RequestBody.WithRequired	none	-	-	unlikely	6	value:bool	openapi3/request_body.go	29
+openapi3.RequestBody.WithSchema	none	-	-	plausible	5	value:*Schema; consumes:strings	openapi3/request_body.go	44
+openapi3.RequestBody.WithSchemaRef	none	-	-	plausible	5	value:*SchemaRef; consumes:strings	openapi3/request_body.go	39
+openapi3.RequestBodyContentRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	933
+openapi3.RequestBodyContentRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	146
+openapi3.RequestBodyRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	945
+openapi3.RequestBodyRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	1082
+openapi3.RequestBodyRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	948
+openapi3.RequestBodyRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	942
+openapi3.RequestBodyRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	1006
+openapi3.RequestBodyRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	993
+openapi3.RequestBodyRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	1065
+openapi3.RequiredFieldError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	96
+openapi3.RequiredFieldError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	97
+openapi3.Response.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/response.go	169
+openapi3.Response.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	196
+openapi3.Response.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/response.go	190
+openapi3.Response.WithContent	none	-	-	unlikely	6	content:Content	openapi3/response.go	125
+openapi3.Response.WithDescription	none	-	-	plausible	5	value:string	openapi3/response.go	120
+openapi3.Response.WithJSONSchema	none	-	-	unlikely	6	schema:*Schema	openapi3/response.go	130
+openapi3.Response.WithJSONSchemaRef	none	-	-	unlikely	6	schema:*SchemaRef	openapi3/response.go	135
+openapi3.ResponseDescriptionRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	939
+openapi3.ResponseDescriptionRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	147
+openapi3.ResponseRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	1125
+openapi3.ResponseRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	1262
+openapi3.ResponseRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	1128
+openapi3.ResponseRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	1122
+openapi3.ResponseRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	1186
+openapi3.ResponseRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	1173
+openapi3.ResponseRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	1245
+openapi3.Responses.Default	none	-	-	unlikely	6	none	openapi3/response.go	58
+openapi3.Responses.Delete	none	-	-	plausible	5	key:string	openapi3/maplike.go	50
+openapi3.Responses.Keys	none	-	-	unlikely	6	none	openapi3/maplike.go	20
+openapi3.Responses.Len	none	-	-	unlikely	6	none	openapi3/maplike.go	42
+openapi3.Responses.Map	none	-	-	unlikely	6	none	openapi3/maplike.go	58
+openapi3.Responses.MarshalJSON	none	-	-	unlikely	6	none	openapi3/maplike.go	95
+openapi3.Responses.MarshalYAML	none	-	-	unlikely	6	none	openapi3/maplike.go	82
+openapi3.Responses.Set	none	-	-	plausible	5	key:string; value:*ResponseRef	openapi3/maplike.go	34
+openapi3.Responses.Status	none	-	-	unlikely	6	status:int	openapi3/response.go	66
+openapi3.Responses.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/maplike.go	104
+openapi3.Responses.UnmarshalJSONFrom	none	-	-	plausible	5	dec:*jsontext.Decoder	openapi3/maplike_jsonv2.go	19
+openapi3.Responses.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	43
+openapi3.Responses.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/response.go	82
+openapi3.Responses.Value	none	-	-	plausible	5	key:string	openapi3/maplike.go	25
+openapi3.ResponsesNonEmptyRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	969
+openapi3.ResponsesNonEmptyRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	148
+openapi3.Schema.IsEmpty	none	-	-	unlikely	6	none	openapi3/schema.go	1393
+openapi3.Schema.IsMatching	none	-	-	plausible	5	value:any value	openapi3/schema_3point0_validator.go	15
+openapi3.Schema.IsMatchingJSONArray	none	-	-	plausible	5	value:[]any	openapi3/schema_3point0_validator.go	35
+openapi3.Schema.IsMatchingJSONBoolean	none	-	-	plausible	5	value:bool	openapi3/schema_3point0_validator.go	20
+openapi3.Schema.IsMatchingJSONNumber	none	-	-	plausible	5	value:float64	openapi3/schema_3point0_validator.go	25
+openapi3.Schema.IsMatchingJSONObject	none	-	-	plausible	5	value:map	openapi3/schema_3point0_validator.go	40
+openapi3.Schema.IsMatchingJSONString	none	-	-	plausible	5	value:string	openapi3/schema_3point0_validator.go	30
+openapi3.Schema.NewRef	none	-	-	unlikely	6	none	openapi3/schema.go	1072
+openapi3.Schema.PermitsNull	none	-	-	unlikely	6	opts:variadic SchemaValidationOption	openapi3/schema.go	1380
+openapi3.Schema.UnmarshalJSON	test-only	K3,K4,K5	K3: crash+bounded-work+round-trip idempotence | K4: differential (verdict vs santhosh-tekuri/jsonschema/v6) | K5: differential (verdict vs santhosh-tekuri/jsonschema/v6, fixed schemas)	plausible	3	data:bytes	openapi3/schema.go	772
+openapi3.Schema.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	129
+openapi3.Schema.Validate	test-only	K4,C3	K4: differential (verdict vs santhosh-tekuri/jsonschema/v6) | C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation	plausible	3	opts:variadic ValidationOption	openapi3/schema.go	1528
+openapi3.Schema.VisitJSON	test-only	K3,K4,C2,C3,C4	K3: crash+bounded-work+round-trip idempotence | K4: differential (verdict vs santhosh-tekuri/jsonschema/v6) | C2: crash only (panic and hang per iteration) | C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation | C4: property (CPU growth of VisitJSON)	plausible	3	value:any value; opts:variadic SchemaValidationOption	openapi3/schema.go	2095
+openapi3.Schema.VisitJSONArray	none	-	-	plausible	5	value:[]any	openapi3/schema_3point0_validator.go	828
+openapi3.Schema.VisitJSONBoolean	none	-	-	plausible	5	value:bool	openapi3/schema_3point0_validator.go	436
+openapi3.Schema.VisitJSONNumber	none	-	-	plausible	5	value:float64	openapi3/schema_3point0_validator.go	522
+openapi3.Schema.VisitJSONObject	none	-	-	plausible	5	value:map	openapi3/schema_3point0_validator.go	915
+openapi3.Schema.VisitJSONString	none	-	-	plausible	5	value:string	openapi3/schema_3point0_validator.go	715
+openapi3.Schema.WithAdditionalProperties	none	-	-	unlikely	6	v:*Schema	openapi3/schema.go	1367
+openapi3.Schema.WithAnyAdditionalProperties	none	-	-	unlikely	6	none	openapi3/schema.go	1357
+openapi3.Schema.WithDefault	none	-	-	plausible	5	defaultValue:any value	openapi3/schema.go	1236
+openapi3.Schema.WithEnum	none	-	-	plausible	5	values:any values	openapi3/schema.go	1231
+openapi3.Schema.WithExclusiveMax	none	-	-	unlikely	6	value:bool	openapi3/schema.go	1214
+openapi3.Schema.WithExclusiveMaxValue	none	-	-	unlikely	6	value:float64	openapi3/schema.go	1226
+openapi3.Schema.WithExclusiveMin	none	-	-	unlikely	6	value:bool	openapi3/schema.go	1208
+openapi3.Schema.WithExclusiveMinValue	none	-	-	unlikely	6	value:float64	openapi3/schema.go	1220
+openapi3.Schema.WithFormat	none	-	-	plausible	5	value:string	openapi3/schema.go	1241
+openapi3.Schema.WithItems	none	-	-	unlikely	6	value:*Schema	openapi3/schema.go	1291
+openapi3.Schema.WithLength	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1246
+openapi3.Schema.WithLengthDecodedBase64	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1265
+openapi3.Schema.WithMax	none	-	-	unlikely	6	value:float64	openapi3/schema.go	1202
+openapi3.Schema.WithMaxItems	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1304
+openapi3.Schema.WithMaxLength	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1259
+openapi3.Schema.WithMaxLengthDecodedBase64	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1279
+openapi3.Schema.WithMaxProperties	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1351
+openapi3.Schema.WithMin	none	-	-	unlikely	6	value:float64	openapi3/schema.go	1197
+openapi3.Schema.WithMinItems	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1298
+openapi3.Schema.WithMinLength	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1253
+openapi3.Schema.WithMinLengthDecodedBase64	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1273
+openapi3.Schema.WithMinProperties	none	-	-	unlikely	6	i:int64	openapi3/schema.go	1345
+openapi3.Schema.WithNullable	none	-	-	unlikely	6	none	openapi3/schema.go	1182
+openapi3.Schema.WithPattern	none	-	-	plausible	5	pattern:string	openapi3/schema.go	1286
+openapi3.Schema.WithProperties	none	-	-	plausible	5	properties:map	openapi3/schema.go	1329
+openapi3.Schema.WithProperty	test-only	-	-	plausible	1	name:string; propertySchema:*Schema	openapi3/schema.go	1315
+openapi3.Schema.WithPropertyRef	none	-	-	plausible	5	name:string; ref:*SchemaRef	openapi3/schema.go	1321
+openapi3.Schema.WithRequired	none	-	-	plausible	5	required:strings	openapi3/schema.go	1340
+openapi3.Schema.WithTypes	none	-	-	plausible	5	typs:variadic string	openapi3/schema.go	1189
+openapi3.Schema.WithUniqueItems	none	-	-	unlikely	6	unique:bool	openapi3/schema.go	1310
+openapi3.Schema.WithoutAdditionalProperties	none	-	-	unlikely	6	none	openapi3/schema.go	1362
+openapi3.SchemaAdditionalPropertiesBothForms.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	817
+openapi3.SchemaAdditionalPropertiesBothForms.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	149
+openapi3.SchemaBooleanFieldsExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1013
+openapi3.SchemaBooleanFieldsExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	161
+openapi3.SchemaBothFormsExclusive.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	228
+openapi3.SchemaBothFormsExclusive.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	229
+openapi3.SchemaCombinatorElementValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	282
+openapi3.SchemaCombinatorElementValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	300
+openapi3.SchemaError.Error	none	-	-	unlikely	6	none	openapi3/schema_error.go	79
+openapi3.SchemaError.JSONPointer	none	-	-	unlikely	6	none	openapi3/schema_error.go	70
+openapi3.SchemaFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1224
+openapi3.SchemaFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	152
+openapi3.SchemaItemsRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	777
+openapi3.SchemaItemsRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	153
+openapi3.SchemaMultipleOfNotPositiveError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	155
+openapi3.SchemaMultipleOfNotPositiveError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	667
+openapi3.SchemaPatternRegexError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	154
+openapi3.SchemaPatternRegexError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	421
+openapi3.SchemaPatternRegexError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	423
+openapi3.SchemaReadOnlyWriteOnlyExclusive.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1007
+openapi3.SchemaReadOnlyWriteOnlyExclusive.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	158
+openapi3.SchemaRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	1311
+openapi3.SchemaRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	1495
+openapi3.SchemaRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	1314
+openapi3.SchemaRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	1308
+openapi3.SchemaRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	1405
+openapi3.SchemaRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	1374
+openapi3.SchemaRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	1478
+openapi3.SchemaRef.WalkSubtree	none	-	-	unlikely	6	fn:WalkSchemasFunc	openapi3/walk_schemas.go	62
+openapi3.SchemaTypeError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	164
+openapi3.SchemaTypeError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	381
+openapi3.SchemaUnevaluatedItemsBothForms.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	823
+openapi3.SchemaUnevaluatedItemsBothForms.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	165
+openapi3.SchemaUnevaluatedPropertiesBothForms.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	829
+openapi3.SchemaUnevaluatedPropertiesBothForms.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	168
+openapi3.SchemaValueError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	127
+openapi3.SchemaValueError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	131
+openapi3.SectionValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	65
+openapi3.SectionValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	69
+openapi3.SecurityRequirement.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	213
+openapi3.SecurityRequirement.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/security_requirements.go	65
+openapi3.SecurityRequirementSchemeUndefinedError.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	438
+openapi3.SecurityRequirementSchemeUndefinedError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	171
+openapi3.SecurityRequirements.With	none	-	-	unlikely	6	securityRequirement:SecurityRequirement	openapi3/security_requirements.go	13
+openapi3.SecurityScheme.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/security_scheme.go	98
+openapi3.SecurityScheme.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	208
+openapi3.SecurityScheme.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/security_scheme.go	153
+openapi3.SecurityScheme.WithBearerFormat	none	-	-	plausible	5	value:string	openapi3/security_scheme.go	147
+openapi3.SecurityScheme.WithDescription	none	-	-	plausible	5	value:string	openapi3/security_scheme.go	127
+openapi3.SecurityScheme.WithIn	none	-	-	plausible	5	value:string	openapi3/security_scheme.go	137
+openapi3.SecurityScheme.WithName	none	-	-	plausible	5	value:string	openapi3/security_scheme.go	132
+openapi3.SecurityScheme.WithScheme	none	-	-	plausible	5	value:string	openapi3/security_scheme.go	142
+openapi3.SecurityScheme.WithType	none	-	-	plausible	5	value:string	openapi3/security_scheme.go	122
+openapi3.SecuritySchemeBearerFormatForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	897
+openapi3.SecuritySchemeBearerFormatForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	174
+openapi3.SecuritySchemeFlowValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	233
+openapi3.SecuritySchemeFlowValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	237
+openapi3.SecuritySchemeFlowsForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	903
+openapi3.SecuritySchemeFlowsForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	175
+openapi3.SecuritySchemeFlowsRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	879
+openapi3.SecuritySchemeFlowsRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	176
+openapi3.SecuritySchemeInForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	885
+openapi3.SecuritySchemeInForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	177
+openapi3.SecuritySchemeNameForbidden.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	891
+openapi3.SecuritySchemeNameForbidden.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	178
+openapi3.SecuritySchemeRef.CollectionName	none	-	-	unlikely	6	none	openapi3/refs.go	1538
+openapi3.SecuritySchemeRef.JSONLookup	none	-	-	plausible	5	token:string	openapi3/refs.go	1675
+openapi3.SecuritySchemeRef.RefPath	none	-	-	unlikely	6	none	openapi3/refs.go	1541
+openapi3.SecuritySchemeRef.RefString	none	-	-	unlikely	6	none	openapi3/refs.go	1535
+openapi3.SecuritySchemeRef.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/refs.go	1599
+openapi3.SecuritySchemeRef.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/refs.go	1586
+openapi3.SecuritySchemeRef.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/refs.go	1658
+openapi3.Server.BasePath	none	-	-	unlikely	6	none	openapi3/server.go	71
+openapi3.Server.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/server.go	117
+openapi3.Server.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	220
+openapi3.Server.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/server.go	234
+openapi3.ServerURLMismatchedBraces.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	759
+openapi3.ServerURLRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	751
+openapi3.ServerURLRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	179
+openapi3.ServerURLTemplateError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	180
+openapi3.ServerURLTemplateError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	194
+openapi3.ServerURLTemplateError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	195
+openapi3.ServerURLUndeclaredVariables.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	765
+openapi3.ServerURLUnusedVariables.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	771
+openapi3.ServerVariable.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/server.go	327
+openapi3.ServerVariable.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	232
+openapi3.ServerVariable.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/server.go	347
+openapi3.ServerVariableDefaultRequired.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	915
+openapi3.ServerVariableDefaultRequired.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	181
+openapi3.SingleEntryContentError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	261
+openapi3.SingleEntryContentError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	262
+openapi3.T.AddOperation	none	-	-	plausible	5	path:string; method:string; operation:*Operation	openapi3/openapi3.go	186
+openapi3.T.AddServer	none	-	-	unlikely	6	server:*Server	openapi3/openapi3.go	198
+openapi3.T.AddServers	none	-	-	unlikely	6	servers:variadic *Server	openapi3/openapi3.go	202
+openapi3.T.GetSchemaValidationOptions	none	-	-	unlikely	6	none	openapi3/openapi3.go	250
+openapi3.T.InternalizeRefs	none	-	-	unlikely	6	refNameResolver:callback	openapi3/internalize_refs.go	563
+openapi3.T.IsOpenAPI30	none	-	-	unlikely	6	none	openapi3/openapi3.go	45
+openapi3.T.IsOpenAPI31OrLater	none	-	-	unlikely	6	none	openapi3/openapi3.go	52
+openapi3.T.IsOpenAPI32OrLater	none	-	-	unlikely	6	none	openapi3/openapi3.go	59
+openapi3.T.JSONLookup	none	-	-	plausible	5	token:string	openapi3/openapi3.go	88
+openapi3.T.MarshalJSON	test-only	K1	K1: crash+bounded-work+differential (resolved marshal vs plain-json round trip)	unlikely	4	none	openapi3/openapi3.go	117
+openapi3.T.MarshalYAML	none	-	-	unlikely	6	none	openapi3/openapi3.go	126
+openapi3.T.OpenAPIMajorMinor	none	-	-	plausible	5	none	openapi3/openapi3.go	69
+openapi3.T.SetIntegerFormatValidator	none	-	-	plausible	5	name:string; validator:IntegerFormatValidator	openapi3/openapi3.go	241
+openapi3.T.SetIntegerFormatValidators	none	-	-	plausible	5	validators:map	openapi3/openapi3.go	236
+openapi3.T.SetNumberFormatValidator	none	-	-	plausible	5	name:string; validator:NumberFormatValidator	openapi3/openapi3.go	227
+openapi3.T.SetNumberFormatValidators	none	-	-	plausible	5	validators:map	openapi3/openapi3.go	222
+openapi3.T.SetStringFormatValidator	none	-	-	plausible	5	name:string; validator:StringFormatValidator	openapi3/openapi3.go	213
+openapi3.T.SetStringFormatValidators	none	-	-	plausible	5	validators:map	openapi3/openapi3.go	208
+openapi3.T.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/openapi3.go	160
+openapi3.T.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	188
+openapi3.T.Validate	non-test-file	K1,K6,C1,C3	K1: crash+bounded-work+differential (resolved marshal vs plain-json round trip) | K6: differential ($ref/$defs verdict vs santhosh-tekuri/jsonschema/v6) | C1: crash only (panic and hang per iteration) | C3: differential (sibling entry points; legacy vs 2020 validator) + bounded allocation	plausible	3	opts:variadic ValidationOption	openapi3/openapi3.go	269
+openapi3.T.ValidateSchemaJSON	none	-	-	plausible	5	schema:*Schema; value:any value; opts:variadic SchemaValidationOption	openapi3/openapi3.go	397
+openapi3.T.WalkParameters	none	-	-	unlikely	6	fn:WalkParametersFunc	openapi3/walk_parameters.go	35
+openapi3.T.WalkSchemas	none	-	-	unlikely	6	fn:WalkSchemasFunc	openapi3/walk_schemas.go	50
+openapi3.Tag.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/tag.go	87
+openapi3.Tag.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	244
+openapi3.Tag.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/tag.go	107
+openapi3.TagValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	311
+openapi3.TagValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	315
+openapi3.ThenFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1176
+openapi3.ThenFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	183
+openapi3.TypeArrayFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1182
+openapi3.TypeArrayFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	182
+openapi3.Types.Clone	none	-	-	unlikely	6	none	openapi3/schema.go	321
+openapi3.Types.Includes	none	-	-	plausible	5	typ:string	openapi3/schema.go	230
+openapi3.Types.IncludesNull	none	-	-	unlikely	6	none	openapi3/schema.go	265
+openapi3.Types.Is	none	-	-	plausible	5	typ:string	openapi3/schema.go	203
+openapi3.Types.IsEmpty	none	-	-	unlikely	6	none	openapi3/schema.go	309
+openapi3.Types.IsMultiple	none	-	-	unlikely	6	none	openapi3/schema.go	279
+openapi3.Types.IsSingle	none	-	-	unlikely	6	none	openapi3/schema.go	292
+openapi3.Types.MarshalJSON	none	-	-	unlikely	6	none	openapi3/schema.go	369
+openapi3.Types.MarshalYAML	none	-	-	unlikely	6	none	openapi3/schema.go	377
+openapi3.Types.Permits	none	-	-	plausible	5	typ:string	openapi3/schema.go	248
+openapi3.Types.Slice	none	-	-	unlikely	6	none	openapi3/schema.go	214
+openapi3.Types.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/schema.go	392
+openapi3.Types.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_special.go	78
+openapi3.Types.With	none	-	-	plausible	5	typs:variadic string	openapi3/schema.go	336
+openapi3.Types.Without	none	-	-	plausible	5	typs:variadic string	openapi3/schema.go	348
+openapi3.UnevaluatedItemsFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1158
+openapi3.UnevaluatedItemsFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	184
+openapi3.UnevaluatedPropertiesFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1164
+openapi3.UnevaluatedPropertiesFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	185
+openapi3.UnresolvedRefError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	188
+openapi3.UnresolvedRefError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	520
+openapi3.ValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	55
+openapi3.WebhookNil.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	865
+openapi3.WebhookNilError.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	189
+openapi3.WebhookNilError.Error	none	-	-	unlikely	6	none	openapi3/validation_error.go	274
+openapi3.WebhookNilError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error.go	275
+openapi3.WebhookValidationError.Error	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	191
+openapi3.WebhookValidationError.Unwrap	none	-	-	unlikely	6	none	openapi3/validation_error_context.go	195
+openapi3.WebhooksFieldFor31Plus.As	none	-	-	plausible	5	target:any value	openapi3/validation_error.go	1071
+openapi3.WebhooksFieldFor31Plus.Code	none	-	-	unlikely	6	none	openapi3/validation_code.go	190
+openapi3.XML.UnmarshalJSON	none	-	-	plausible	5	data:bytes	openapi3/xml.go	54
+openapi3.XML.UnmarshalYAML	none	-	-	plausible	5	node:*yaml.Node	openapi3/native_yaml_shadow.go	256
+openapi3.XML.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/xml.go	76
+openapi3.BoolSchema.MarshalJSON	none	-	-	unlikely	6	none	openapi3/schema.go	430
+openapi3.BoolSchema.MarshalYAML	none	-	-	unlikely	6	none	openapi3/schema.go	416
+openapi3.Callback.JSONLookup	none	-	-	plausible	5	token:string	openapi3/maplike.go	195
+openapi3.CallbackRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	84
+openapi3.CallbackRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	61
+openapi3.Callbacks.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	302
+openapi3.Components.MarshalJSON	none	-	-	unlikely	6	none	openapi3/components.go	44
+openapi3.Components.MarshalYAML	none	-	-	unlikely	6	none	openapi3/components.go	53
+openapi3.Contact.MarshalJSON	none	-	-	unlikely	6	none	openapi3/contact.go	21
+openapi3.Contact.MarshalYAML	none	-	-	unlikely	6	none	openapi3/contact.go	30
+openapi3.Content.Get	none	-	-	plausible	5	mime:string	openapi3/content.go	78
+openapi3.Content.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/content.go	136
+openapi3.Discriminator.MarshalJSON	none	-	-	unlikely	6	none	openapi3/discriminator.go	34
+openapi3.Discriminator.MarshalYAML	none	-	-	unlikely	6	none	openapi3/discriminator.go	43
+openapi3.Encoding.MarshalJSON	none	-	-	unlikely	6	none	openapi3/encoding.go	48
+openapi3.Encoding.MarshalYAML	none	-	-	unlikely	6	none	openapi3/encoding.go	57
+openapi3.Example.MarshalJSON	none	-	-	unlikely	6	none	openapi3/example.go	26
+openapi3.Example.MarshalYAML	none	-	-	unlikely	6	none	openapi3/example.go	35
+openapi3.ExampleRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	264
+openapi3.ExampleRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	241
+openapi3.Examples.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	276
+openapi3.ExclusiveBound.IsSet	none	-	-	unlikely	6	none	openapi3/schema.go	473
+openapi3.ExclusiveBound.IsTrue	none	-	-	unlikely	6	none	openapi3/schema.go	478
+openapi3.ExclusiveBound.MarshalJSON	none	-	-	unlikely	6	none	openapi3/schema.go	494
+openapi3.ExclusiveBound.MarshalYAML	none	-	-	unlikely	6	none	openapi3/schema.go	483
+openapi3.ExternalDocs.MarshalJSON	none	-	-	unlikely	6	none	openapi3/external_docs.go	21
+openapi3.ExternalDocs.MarshalYAML	none	-	-	unlikely	6	none	openapi3/external_docs.go	30
+openapi3.FieldLocations.Get	none	-	-	plausible	5	name:string	openapi3/origin.go	57
+openapi3.FieldLocations.Lookup	none	-	-	plausible	5	name:string	openapi3/origin.go	70
+openapi3.FieldLocations.MarshalJSON	none	-	-	unlikely	6	none	openapi3/origin.go	81
+openapi3.Header.JSONLookup	none	-	-	plausible	5	token:string	openapi3/header.go	18
+openapi3.Header.MarshalJSON	none	-	-	unlikely	6	none	openapi3/header.go	23
+openapi3.Header.MarshalYAML	none	-	-	unlikely	6	none	openapi3/header.go	33
+openapi3.HeaderRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	444
+openapi3.HeaderRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	421
+openapi3.Headers.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	224
+openapi3.Info.MarshalJSON	none	-	-	unlikely	6	none	openapi3/info.go	26
+openapi3.License.MarshalJSON	none	-	-	unlikely	6	none	openapi3/license.go	25
+openapi3.License.MarshalYAML	none	-	-	unlikely	6	none	openapi3/license.go	34
+openapi3.Link.MarshalJSON	none	-	-	unlikely	6	none	openapi3/link.go	24
+openapi3.Link.MarshalYAML	none	-	-	unlikely	6	none	openapi3/link.go	33
+openapi3.LinkRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	624
+openapi3.LinkRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	601
+openapi3.Links.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	289
+openapi3.MappingRef.MarshalText	none	-	-	unlikely	6	none	openapi3/discriminator.go	29
+openapi3.MediaType.JSONLookup	none	-	-	plausible	5	token:string	openapi3/media_type.go	183
+openapi3.MediaType.MarshalJSON	none	-	-	unlikely	6	none	openapi3/media_type.go	67
+openapi3.MediaType.MarshalYAML	none	-	-	unlikely	6	none	openapi3/media_type.go	76
+openapi3.MultiError.As	none	-	-	plausible	5	target:any value	openapi3/errors.go	42
+openapi3.MultiError.Error	none	-	-	unlikely	6	none	openapi3/errors.go	12
+openapi3.MultiError.Is	none	-	-	unlikely	6	target:error	openapi3/errors.go	29
+openapi3.OAuthFlow.MarshalJSON	none	-	-	unlikely	6	none	openapi3/security_scheme.go	353
+openapi3.OAuthFlow.MarshalYAML	none	-	-	unlikely	6	none	openapi3/security_scheme.go	362
+openapi3.OAuthFlows.MarshalJSON	none	-	-	unlikely	6	none	openapi3/security_scheme.go	261
+openapi3.OAuthFlows.MarshalYAML	none	-	-	unlikely	6	none	openapi3/security_scheme.go	270
+openapi3.Operation.JSONLookup	none	-	-	plausible	5	token:string	openapi3/operation.go	147
+openapi3.Operation.MarshalJSON	none	-	-	unlikely	6	none	openapi3/operation.go	60
+openapi3.Operation.MarshalYAML	none	-	-	unlikely	6	none	openapi3/operation.go	69
+openapi3.Parameter.JSONLookup	none	-	-	plausible	5	token:string	openapi3/parameter.go	241
+openapi3.Parameter.MarshalJSON	none	-	-	unlikely	6	none	openapi3/parameter.go	152
+openapi3.Parameter.MarshalYAML	none	-	-	unlikely	6	none	openapi3/parameter.go	161
+openapi3.ParameterRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	804
+openapi3.ParameterRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	781
+openapi3.Parameters.GetByInAndName	none	-	-	plausible	5	in:string; name:string	openapi3/parameter.go	39
+openapi3.Parameters.JSONLookup	none	-	-	plausible	5	token:string	openapi3/parameter.go	19
+openapi3.Parameters.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/parameter.go	51
+openapi3.ParametersMap.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	211
+openapi3.PathItem.MarshalJSON	none	-	-	unlikely	6	none	openapi3/path_item.go	80
+openapi3.PathItem.MarshalYAML	none	-	-	unlikely	6	none	openapi3/path_item.go	89
+openapi3.Paths.JSONLookup	none	-	-	plausible	5	token:string	openapi3/maplike.go	320
+openapi3.Ref.MarshalJSON	none	-	-	unlikely	6	none	openapi3/ref.go	39
+openapi3.Ref.MarshalYAML	none	-	-	unlikely	6	none	openapi3/ref.go	23
+openapi3.RequestBodies.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	237
+openapi3.RequestBody.MarshalJSON	none	-	-	unlikely	6	none	openapi3/request_body.go	78
+openapi3.RequestBody.MarshalYAML	none	-	-	unlikely	6	none	openapi3/request_body.go	87
+openapi3.RequestBodyRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	984
+openapi3.RequestBodyRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	961
+openapi3.Response.MarshalJSON	none	-	-	unlikely	6	none	openapi3/response.go	141
+openapi3.Response.MarshalYAML	none	-	-	unlikely	6	none	openapi3/response.go	150
+openapi3.ResponseBodies.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	250
+openapi3.ResponseRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	1164
+openapi3.ResponseRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	1141
+openapi3.Responses.JSONLookup	none	-	-	plausible	5	token:string	openapi3/maplike.go	70
+openapi3.Schema.JSONLookup	none	-	-	plausible	5	token:string	openapi3/schema.go	876
+openapi3.Schema.MarshalJSON	test-only	K3	K3: crash+bounded-work+round-trip idempotence	unlikely	4	none	openapi3/schema.go	531
+openapi3.Schema.MarshalYAML	none	-	-	unlikely	6	none	openapi3/schema.go	541
+openapi3.SchemaError.Unwrap	none	-	-	unlikely	6	none	openapi3/schema_error.go	131
+openapi3.SchemaRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	1365
+openapi3.SchemaRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	1327
+openapi3.SchemaRefs.JSONLookup	none	-	-	plausible	5	token:string	openapi3/schema.go	54
+openapi3.Schemas.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	198
+openapi3.SecurityRequirement.Authenticate	none	-	-	plausible	5	provider:string; scopes:variadic string	openapi3/security_requirements.go	38
+openapi3.SecurityRequirement.MarshalYAML	none	-	-	unlikely	6	none	openapi3/security_requirements.go	49
+openapi3.SecurityRequirements.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/security_requirements.go	19
+openapi3.SecurityScheme.MarshalJSON	none	-	-	unlikely	6	none	openapi3/security_scheme.go	58
+openapi3.SecurityScheme.MarshalYAML	none	-	-	unlikely	6	none	openapi3/security_scheme.go	67
+openapi3.SecuritySchemeRef.MarshalJSON	none	-	-	unlikely	6	none	openapi3/refs.go	1577
+openapi3.SecuritySchemeRef.MarshalYAML	none	-	-	unlikely	6	none	openapi3/refs.go	1554
+openapi3.SecuritySchemes.JSONLookup	none	-	-	plausible	5	token:string	openapi3/components.go	263
+openapi3.Server.MarshalJSON	none	-	-	unlikely	6	none	openapi3/server.go	94
+openapi3.Server.MarshalYAML	none	-	-	unlikely	6	none	openapi3/server.go	103
+openapi3.Server.MatchRawURL	none	-	-	plausible	5	input:string	openapi3/server.go	155
+openapi3.Server.ParameterNames	none	-	-	unlikely	6	none	openapi3/server.go	136
+openapi3.ServerVariable.MarshalJSON	none	-	-	unlikely	6	none	openapi3/server.go	302
+openapi3.ServerVariable.MarshalYAML	none	-	-	unlikely	6	none	openapi3/server.go	311
+openapi3.Servers.BasePath	none	-	-	unlikely	6	none	openapi3/server.go	29
+openapi3.Servers.MatchURL	none	-	-	plausible	5	parsedURL:URL	openapi3/server.go	36
+openapi3.Servers.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/server.go	16
+openapi3.Tag.MarshalJSON	none	-	-	unlikely	6	none	openapi3/tag.go	62
+openapi3.Tag.MarshalYAML	none	-	-	unlikely	6	none	openapi3/tag.go	71
+openapi3.Tags.Get	none	-	-	plausible	5	name:string	openapi3/tag.go	12
+openapi3.Tags.Validate	none	-	-	plausible	5	opts:variadic ValidationOption	openapi3/tag.go	22
+openapi3.XML.MarshalJSON	none	-	-	unlikely	6	none	openapi3/xml.go	23
+openapi3.XML.MarshalYAML	none	-	-	unlikely	6	none	openapi3/xml.go	32
+openapi3conv.Upgrade	none	-	-	unlikely	6	doc:*openapi3.T; opts:variadic Option	openapi3conv/openapi3_conv.go	44
+openapi3conv.UpgradeSchema	none	-	-	unlikely	6	s:*openapi3.Schema	openapi3conv/openapi3_conv.go	69
+openapi3conv.WithWriter	none	-	-	unlikely	6	w:io.Writer	openapi3conv/openapi3_conv.go	28
+openapi3filter.ConvertErrors	none	-	-	plausible	5	err:error	openapi3filter/validation_error_encoder.go	24
+openapi3filter.CsvBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1925
+openapi3filter.DefaultErrorEncoder	none	-	-	unlikely	6	err:error; w:HTTP response	openapi3filter/validation_kit.go	64
+openapi3filter.FileBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1856
+openapi3filter.JSONBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1529
+openapi3filter.MultipartBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1729
+openapi3filter.NewValidator	none	-	-	unlikely	6	router:routers.Router; options:variadic ValidatorOption	openapi3filter/middleware.go	62
+openapi3filter.NoopAuthenticationFunc	none	-	-	unlikely	6	*AuthenticationInput	openapi3filter/validation_handler.go	19
+openapi3filter.OnErr	none	-	-	unlikely	6	f:ErrFunc	openapi3filter/middleware.go	86
+openapi3filter.OnLog	none	-	-	unlikely	6	f:LogFunc	openapi3filter/middleware.go	95
+openapi3filter.PlainBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1519
+openapi3filter.RegisterBodyDecoder	none	-	-	plausible	5	contentType:string; decoder:BodyDecoder	openapi3filter/req_resp_decoder.go	1396
+openapi3filter.RegisterBodyEncoder	none	-	-	plausible	5	contentType:string; encoder:BodyEncoder	openapi3filter/req_resp_encoder.go	35
+openapi3filter.RegisteredBodyDecoder	none	-	-	plausible	5	contentType:string	openapi3filter/req_resp_decoder.go	1382
+openapi3filter.RegisteredBodyEncoder	none	-	-	plausible	5	contentType:string	openapi3filter/req_resp_encoder.go	60
+openapi3filter.Strict	none	-	-	unlikely	6	strict:bool	openapi3filter/middleware.go	104
+openapi3filter.TrimJSONPrefix	none	-	-	plausible	5	data:bytes	openapi3filter/validate_response_input.go	27
+openapi3filter.UnregisterBodyDecoder	none	-	-	plausible	5	contentType:string	openapi3filter/req_resp_decoder.go	1411
+openapi3filter.UnregisterBodyEncoder	none	-	-	plausible	5	contentType:string	openapi3filter/req_resp_encoder.go	48
+openapi3filter.UrlencodedBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1612
+openapi3filter.ValidateParameter	none	-	-	plausible	5	input:*RequestValidationInput; parameter:*openapi3.Parameter	openapi3filter/validate_request.go	197
+openapi3filter.ValidateRequest	none	-	-	plausible	5	input:*RequestValidationInput	openapi3filter/validate_request.go	33
+openapi3filter.ValidateRequestBody	none	-	-	plausible	5	input:*RequestValidationInput; requestBody:*openapi3.RequestBody	openapi3filter/validate_request.go	313
+openapi3filter.ValidateResponse	non-test-file	K7	K7: property (system oracles on the Keyorix server; kin-openapi is the oracle, not the system under test)	plausible	3	input:*ResponseValidationInput	openapi3filter/validate_response.go	22
+openapi3filter.ValidateSecurityRequirements	none	-	-	plausible	5	input:*RequestValidationInput; srs:openapi3.SecurityRequirements	openapi3filter/validate_request.go	472
+openapi3filter.ValidationOptions	none	-	-	unlikely	6	options:Options	openapi3filter/middleware.go	111
+openapi3filter.YamlBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1537
+openapi3filter.ZipFileBodyDecoder	none	-	-	plausible	5	body:stream; header:http.Header; schema:*openapi3.SchemaRef; encFn:EncodingFn	openapi3filter/req_resp_decoder.go	1875
+openapi3filter.AuthenticationInput.NewError	none	-	-	unlikely	6	err:error	openapi3filter/authentication_input.go	16
+openapi3filter.Options.WithCustomSchemaErrorFunc	none	-	-	unlikely	6	f:CustomSchemaErrorFunc	openapi3filter/options.go	59
+openapi3filter.ParseError.Error	none	-	-	unlikely	6	none	openapi3filter/req_resp_decoder.go	56
+openapi3filter.ParseError.Path	none	-	-	unlikely	6	none	openapi3filter/req_resp_decoder.go	100
+openapi3filter.ParseError.RootCause	none	-	-	unlikely	6	none	openapi3filter/req_resp_decoder.go	88
+openapi3filter.RequestError.Error	none	-	-	unlikely	6	none	openapi3filter/errors.go	23
+openapi3filter.RequestValidationInput.GetQueryParams	none	-	-	unlikely	6	none	openapi3filter/validate_request_input.go	31
+openapi3filter.ResponseError.Error	none	-	-	unlikely	6	none	openapi3filter/errors.go	55
+openapi3filter.ResponseValidationInput.SetBodyBytes	non-test-file	-	-	plausible	1	value:bytes	openapi3filter/validate_response_input.go	17
+openapi3filter.SecurityRequirementsError.Error	none	-	-	unlikely	6	none	openapi3filter/errors.go	80
+openapi3filter.ValidationError.Error	none	-	-	unlikely	6	none	openapi3filter/validation_error.go	37
+openapi3filter.ValidationError.StatusCode	none	-	-	unlikely	6	none	openapi3filter/validation_error.go	82
+openapi3filter.ValidationErrorEncoder.Encode	none	-	-	unlikely	6	err:error; w:HTTP response	openapi3filter/validation_error_encoder.go	19
+openapi3filter.ValidationHandler.Load	none	-	-	plausible	5	none	openapi3filter/validation_handler.go	31
+openapi3filter.ValidationHandler.Middleware	none	-	-	unlikely	6	next:http.Handler	openapi3filter/validation_handler.go	65
+openapi3filter.ValidationHandler.ServeHTTP	none	-	-	plausible	5	w:HTTP response; r:HTTP request	openapi3filter/validation_handler.go	56
+openapi3filter.Validator.Middleware	none	-	-	unlikely	6	h:http.Handler	openapi3filter/middleware.go	119
+openapi3filter.ParseError.Unwrap	none	-	-	unlikely	6	none	openapi3filter/req_resp_decoder.go	95
+openapi3filter.RequestError.Unwrap	none	-	-	unlikely	6	none	openapi3filter/errors.go	40
+openapi3filter.ResponseError.Unwrap	none	-	-	unlikely	6	none	openapi3filter/errors.go	67
+openapi3filter.SecurityRequirementsError.Unwrap	none	-	-	unlikely	6	none	openapi3filter/errors.go	94
+openapi3gen.CreateComponentSchemas	none	-	-	unlikely	6	exso:ExportComponentSchemasOptions	openapi3gen/openapi3gen.go	100
+openapi3gen.CreateFieldNameGenerator	none	-	-	unlikely	6	fngnrt:FieldNameGenerator	openapi3gen/openapi3gen.go	81
+openapi3gen.CreateTypeNameGenerator	none	-	-	unlikely	6	tngnrt:TypeNameGenerator	openapi3gen/openapi3gen.go	77
+openapi3gen.NewGenerator	none	-	-	unlikely	6	opts:variadic Option	openapi3gen/openapi3gen.go	129
+openapi3gen.NewSchemaRefForValue	none	-	-	plausible	5	value:any value; schemas:openapi3.Schemas; opts:variadic Option	openapi3gen/openapi3gen.go	105
+openapi3gen.SchemaCustomizer	none	-	-	unlikely	6	sc:SchemaCustomizerFn	openapi3gen/openapi3gen.go	93
+openapi3gen.ThrowErrorOnCycle	none	-	-	unlikely	6	none	openapi3gen/openapi3gen.go	87
+openapi3gen.UseAllExportedFields	none	-	-	unlikely	6	none	openapi3gen/openapi3gen.go	73
+openapi3gen.CycleError.Error	none	-	-	unlikely	6	none	openapi3gen/openapi3gen.go	21
+openapi3gen.ExcludeSchemaSentinel.Error	none	-	-	unlikely	6	none	openapi3gen/openapi3gen.go	26
+openapi3gen.Generator.GenerateSchemaRef	none	-	-	unlikely	6	t:reflect.Type	openapi3gen/openapi3gen.go	150
+openapi3gen.Generator.NewSchemaRefForValue	none	-	-	plausible	5	value:any value; schemas:openapi3.Schemas	openapi3gen/openapi3gen.go	156
+routers.RouteError.Error	none	-	-	unlikely	6	none	routers/types.go	42
+gorillamux.NewRouter	non-test-file	K7	K7: property (system oracles on the Keyorix server; kin-openapi is the oracle, not the system under test)	unlikely	4	doc:*openapi3.T	routers/gorillamux/router.go	52
+gorillamux.NewRouterWithLiteralPrefixPriority	none	-	-	unlikely	6	doc:*openapi3.T	routers/gorillamux/router.go	59
+gorillamux.Router.FindRoute	test-only	K7	K7: property (system oracles on the Keyorix server; kin-openapi is the oracle, not the system under test)	plausible	3	req:HTTP request	routers/gorillamux/router.go	127
+legacy.NewRouter	none	-	-	unlikely	6	doc:*openapi3.T; opts:variadic openapi3.ValidationOption	routers/legacy/router.go	61
+legacy.Router.AddRoute	none	-	-	unlikely	6	route:*routers.Route	routers/legacy/router.go	87
+legacy.Router.FindRoute	none	-	-	plausible	5	req:HTTP request	routers/legacy/router.go	110
+legacy.Routers.FindRoute	none	-	-	plausible	5	req:HTTP request	routers/legacy/router.go	25
+pathpattern.EqualSuffix	none	-	-	unlikely	6	a:Suffix; b:Suffix	routers/legacy/pathpattern/node.go	118
+pathpattern.PathFromHost	none	-	-	plausible	5	host:string; specialDashes:bool	routers/legacy/pathpattern/node.go	34
+pathpattern.Node.Add	none	-	-	plausible	5	path:string; value:any value; options:*Options	routers/legacy/pathpattern/node.go	155
+pathpattern.Node.CreateNode	none	-	-	plausible	5	path:string; options:*Options	routers/legacy/pathpattern/node.go	164
+pathpattern.Node.Match	none	-	-	plausible	5	path:string	routers/legacy/pathpattern/node.go	256
+pathpattern.Node.MustAdd	none	-	-	plausible	5	path:string; value:any value; options:*Options	routers/legacy/pathpattern/node.go	147
+pathpattern.Node.String	none	-	-	unlikely	6	none	routers/legacy/pathpattern/node.go	63
+pathpattern.Suffix.String	none	-	-	unlikely	6	none	routers/legacy/pathpattern/node.go	122

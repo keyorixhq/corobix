@@ -1,0 +1,14 @@
+go_id	primary_symbol	defect_class	go_fuzz_reachable	oracle_needed
+GO-2026-6095	openapi3filter.ValidationHandler.Load	authentication logic (default authenticator accepts)	no, not with a crash oracle	stronger: policy oracle (a request without credentials to an operation with a security requirement must be rejected); needs a spec with security schemes and a handler built with default options
+GO-2026-6112	openapi3filter.ValidateParameter	nil dereference (content parameter without schema)	yes	crash; input must be a spec document plus request, not bytes alone
+GO-2026-6274	openapi3filter.ConvertErrors	nil dereference (malformed multipart body)	yes	crash; needs a request generator with a multipart content type and a spec that declares it
+GO-2026-6275	openapi3filter.ValidateRequest	resource exhaustion (deepObject query decoding)	partly	bounded-work oracle (time or allocation growth against input size); a crash oracle only fires on out-of-memory
+GO-2026-6769	openapi3filter.ValidationHandler.ServeHTTP	authorization logic (encoded-path confusion)	no, not with a crash oracle	stronger: differential or metamorphic (the operation and security requirement chosen for a path must not change under percent-encoding variants of the same path)
+GO-2026-6783	routers/gorillamux.Router.FindRoute	panic (non-canonical or unsupported HTTP method)	yes	crash; small input space (method string, path), cheapest target
+GO-2026-6785	openapi3.Schema.VisitJSON	unbounded recursion (circular schemas), fatal stack overflow	yes	crash (fatal error aborts the fuzz worker); needs a generator that builds cyclic $ref graphs, random bytes rarely do
+GO-2026-6787	openapi3filter.ValidateRequest	repeated work (regexp compiled per call)	partly	cost oracle (CPU growth with input size or repeat count); not a crash
+GO-2026-6789	openapi3.Loader.LoadFromData	panic (self-referential additionalProperties $ref)	yes	crash; document-level input
+GO-2026-6790	openapi3filter.ValidateRequest	nil dereference (OpenAPI 3.1 array schema without items)	yes	crash; needs a 3.1 document plus a request
+GO-2026-6795	openapi3.T.Validate	panic on YAML NaN/Inf values (OpenAPI 3.1 validation)	yes, if the input is YAML	crash; input must go through the YAML path, a JSON-only generator cannot produce the value
+GO-2026-6800	openapi3filter.ValidateRequest	nil dereference (array schema without items)	yes	crash; same shape of input as GO-2026-6790
+GO-2026-6804	openapi3filter.ValidateResponse	nil dereference (header declared with content)	yes	crash; needs a spec plus a response

@@ -1,0 +1,2 @@
+symbol	reach	reason
+gorillamux.Router.FindRoute	test-only	reached through the routers.Router interface (contracttest/harness.go:82 in the helper package imported only by tests; server/http/openapi_stateful_fuzz_test.go); the AST walk cannot resolve interface dispatch

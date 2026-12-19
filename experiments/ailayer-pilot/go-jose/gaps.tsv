@@ -1,0 +1,111 @@
+symbol	keyorix_reach	targets	oracle_kinds	fuzz_class	priority	consumes	file	line
+jose.NewEncrypter	none	-	-	unlikely	6	enc:ContentEncryption; rcpt:Recipient; opts:*EncrypterOptions	crypter.go	141
+jose.NewMultiEncrypter	none	-	-	unlikely	6	enc:ContentEncryption; rcpts:[]Recipient; opts:*EncrypterOptions	crypter.go	218
+jose.NewMultiSigner	none	-	-	unlikely	6	sigs:[]SigningKey; opts:*SignerOptions	signing.go	158
+jose.NewSigner	none	-	-	unlikely	6	sig:SigningKey; opts:*SignerOptions	signing.go	153
+jose.ParseDetached	none	-	-	plausible	5	signature:string; payload:bytes; signatureAlgorithms:[]SignatureAlgorithm	jws.go	127
+jose.ParseEncrypted	none	-	-	plausible	5	input:string; keyEncryptionAlgorithms:[]KeyAlgorithm; contentEncryption:[]ContentEncryption	jwe.go	136
+jose.ParseEncryptedCompact	none	-	-	plausible	5	input:string; keyAlgorithms:[]KeyAlgorithm; contentEncryption:[]ContentEncryption	jwe.go	286
+jose.ParseEncryptedJSON	none	-	-	plausible	5	input:string; keyEncryptionAlgorithms:[]KeyAlgorithm; contentEncryption:[]ContentEncryption	jwe.go	151
+jose.ParseSigned	none	J2	J2: crash only (engine default); row notes a stack-depth oracle and size-aware input are needed	plausible	5	signature:string; signatureAlgorithms:[]SignatureAlgorithm	jws.go	88
+jose.ParseSignedCompact	none	J1	J1: crash only (engine default); row notes a cost oracle is needed	plausible	5	signature:string; signatureAlgorithms:[]SignatureAlgorithm	jws.go	110
+jose.ParseSignedJSON	none	-	-	plausible	5	input:string; signatureAlgorithms:[]SignatureAlgorithm	jws.go	185
+jose.EncrypterOptions.WithContentType	none	-	-	unlikely	6	contentType:ContentType	crypter.go	106
+jose.EncrypterOptions.WithHeader	none	-	-	plausible	5	k:HeaderKey; v:any value	crypter.go	96
+jose.EncrypterOptions.WithType	none	-	-	unlikely	6	typ:ContentType	crypter.go	111
+jose.ErrUnexpectedSignatureAlgorithm.Error	none	-	-	unlikely	6	none	jws.go	215
+jose.JSONWebKey.IsPublic	none	-	-	unlikely	6	none	jwk.go	432
+jose.JSONWebKey.Public	none	-	-	unlikely	6	none	jwk.go	442
+jose.JSONWebKey.Thumbprint	none	-	-	unlikely	6	hash:crypto.Hash	jwk.go	400
+jose.JSONWebKey.UnmarshalJSON	none	-	-	plausible	5	data:bytes	jwk.go	180
+jose.JSONWebKey.Valid	none	-	-	unlikely	6	none	jwk.go	461
+jose.JSONWebKeySet.Key	none	-	-	plausible	5	kid:string	jwk.go	352
+jose.SignerOptions.WithBase64	none	-	-	unlikely	6	b64:bool	signing.go	117
+jose.SignerOptions.WithContentType	none	-	-	unlikely	6	contentType:ContentType	signing.go	95
+jose.SignerOptions.WithCritical	none	-	-	plausible	5	names:variadic string	signing.go	106
+jose.SignerOptions.WithHeader	none	-	-	plausible	5	k:HeaderKey; v:any value	signing.go	85
+jose.SignerOptions.WithType	none	-	-	unlikely	6	typ:ContentType	signing.go	100
+jose.Header.Certificates	none	-	-	unlikely	6	opts:x509.VerifyOptions	shared.go	209
+jose.JSONWebEncryption.CompactSerialize	none	-	-	plausible	5	none	jwe.go	343
+jose.JSONWebEncryption.Decrypt	none	-	-	plausible	5	decryptionKey:any value	crypter.go	450
+jose.JSONWebEncryption.DecryptMulti	none	-	-	plausible	5	decryptionKey:any value	crypter.go	523
+jose.JSONWebEncryption.FullSerialize	none	-	-	unlikely	6	none	jwe.go	361
+jose.JSONWebEncryption.GetAuthData	none	-	-	unlikely	6	none	jwe.go	63
+jose.JSONWebKey.MarshalJSON	none	-	-	unlikely	6	none	jwk.go	104
+jose.JSONWebSignature.CompactSerialize	none	-	-	plausible	5	none	jws.go	433
+jose.JSONWebSignature.DetachedCompactSerialize	none	-	-	unlikely	6	none	jws.go	438
+jose.JSONWebSignature.DetachedVerify	none	-	-	plausible	5	payload:bytes; verificationKey:any value	signing.go	392
+jose.JSONWebSignature.DetachedVerifyMulti	none	-	-	plausible	5	payload:bytes; verificationKey:any value	signing.go	469
+jose.JSONWebSignature.FullSerialize	none	-	-	unlikely	6	none	jws.go	443
+jose.JSONWebSignature.UnsafePayloadWithoutVerification	none	-	-	unlikely	6	none	signing.go	381
+jose.JSONWebSignature.Verify	none	-	-	plausible	5	verificationKey:any value	signing.go	370
+jose.JSONWebSignature.VerifyMulti	none	-	-	plausible	5	verificationKey:any value	signing.go	449
+cipher.DeriveECDHES	none	-	-	plausible	5	alg:string; apuData:bytes; apvData:bytes; priv:*ecdsa.PrivateKey; pub:*ecdsa.PublicKey; size:int	cipher/ecdh_es.go	31
+cipher.KeyUnwrap	none	-	-	plausible	5	block:cipher.Block; ciphertext:bytes	cipher/key_wrap.go	73
+cipher.KeyWrap	none	-	-	plausible	5	block:cipher.Block; cek:bytes	cipher/key_wrap.go	29
+cipher.NewCBCHMAC	none	-	-	plausible	5	key:bytes; newBlockCipher:callback	cipher/cbc_hmac.go	36
+cipher.NewConcatKDF	none	-	-	plausible	5	hash:crypto.Hash; z:bytes; algID:bytes; ptyUInfo:bytes; ptyVInfo:bytes; supPubInfo:bytes; supPrivInfo:bytes	cipher/concat_kdf.go	34
+cryptosigner.Opaque	none	-	-	unlikely	6	s:crypto.Signer	cryptosigner/cryptosigner.go	37
+generator.LoadJSONWebKey	none	-	-	plausible	5	json:bytes; pub:bool	jose-util/generator/utils.go	27
+generator.LoadPrivateKey	none	-	-	plausible	5	data:bytes	jose-util/generator/utils.go	71
+generator.LoadPublicKey	none	-	-	plausible	5	data:bytes	jose-util/generator/utils.go	43
+generator.NewEncryptionKey	none	-	-	unlikely	6	alg:jose.KeyAlgorithm; bits:int	jose-util/generator/generate.go	87
+generator.NewSigningKey	none	-	-	unlikely	6	alg:jose.SignatureAlgorithm; bits:int	jose-util/generator/generate.go	33
+generator.Base64Reader.Read	none	-	-	plausible	5	p:bytes	jose-util/generator/encoding.go	29
+json.Compact	none	-	-	plausible	5	dst:*bytes.Buffer; src:bytes	json/indent.go	11
+json.HTMLEscape	none	-	-	plausible	5	dst:*bytes.Buffer; src:bytes	json/encode.go	166
+json.Indent	none	-	-	plausible	5	dst:*bytes.Buffer; src:bytes; prefix:string; indent:string	json/indent.go	79
+json.Marshal	none	-	-	plausible	5	v:any value	json/encode.go	137
+json.MarshalIndent	none	-	-	plausible	5	v:any value; prefix:string; indent:string	json/encode.go	147
+json.NewDecoder	none	-	-	plausible	5	r:stream	json/stream.go	30
+json.NewEncoder	none	-	-	unlikely	6	w:io.Writer	json/stream.go	179
+json.Unmarshal	none	-	-	plausible	5	data:bytes; v:any value	json/decode.go	85
+json.Decoder.Buffered	none	-	-	unlikely	6	none	json/stream.go	82
+json.Decoder.Decode	none	-	-	plausible	5	v:any value	json/stream.go	48
+json.Decoder.More	none	-	-	unlikely	6	none	json/stream.go	445
+json.Decoder.SetNumberType	none	-	-	unlikely	6	t:NumberUnmarshalType	json/stream.go	41
+json.Decoder.Token	none	-	-	unlikely	6	none	json/stream.go	322
+json.Decoder.UseNumber	none	-	-	unlikely	6	none	json/stream.go	37
+json.Encoder.Encode	none	-	-	plausible	5	v:any value	json/stream.go	188
+json.InvalidUTF8Error.Error	none	-	-	unlikely	6	none	json/encode.go	230
+json.InvalidUnmarshalError.Error	none	-	-	unlikely	6	none	json/decode.go	139
+json.MarshalerError.Error	none	-	-	unlikely	6	none	json/encode.go	239
+json.RawMessage.MarshalJSON	none	-	-	unlikely	6	none	json/stream.go	219
+json.RawMessage.UnmarshalJSON	none	-	-	plausible	5	data:bytes	json/stream.go	224
+json.SyntaxError.Error	none	-	-	unlikely	6	none	json/scanner.go	69
+json.UnmarshalFieldError.Error	none	-	-	unlikely	6	none	json/decode.go	129
+json.UnmarshalTypeError.Error	none	-	-	unlikely	6	none	json/decode.go	116
+json.UnsupportedTypeError.Error	none	-	-	unlikely	6	none	json/encode.go	207
+json.UnsupportedValueError.Error	none	-	-	unlikely	6	none	json/encode.go	216
+json.Delim.String	none	-	-	unlikely	6	none	json/stream.go	307
+json.Number.Float64	none	-	-	unlikely	6	none	json/decode.go	179
+json.Number.Int64	none	-	-	unlikely	6	none	json/decode.go	184
+json.Number.String	none	-	-	unlikely	6	none	json/decode.go	176
+jwt.Encrypted	none	-	-	plausible	5	enc:jose.Encrypter	jwt/builder.go	87
+jwt.NewNumericDate	none	-	-	unlikely	6	t:time.Time	jwt/claims.go	45
+jwt.ParseEncrypted	none	-	-	plausible	5	s:string; keyAlgorithms:[]jose.KeyAlgorithm; contentEncryption:[]jose.ContentEncryption	jwt/jwt.go	152
+jwt.ParseSigned	none	-	-	plausible	5	s:string; signatureAlgorithms:[]jose.SignatureAlgorithm	jwt/jwt.go	89
+jwt.ParseSignedAndEncrypted	none	-	-	plausible	5	s:string; encryptionKeyAlgorithms:[]jose.KeyAlgorithm; contentEncryption:[]jose.ContentEncryption; signatureAlgorithms:[]jose.SignatureAlgorithm	jwt/jwt.go	178
+jwt.Signed	none	-	-	unlikely	6	sig:jose.Signer	jwt/builder.go	80
+jwt.SignedAndEncrypted	none	-	-	unlikely	6	sig:jose.Signer; enc:jose.Encrypter	jwt/builder.go	95
+jwt.Audience.UnmarshalJSON	none	-	-	plausible	5	b:bytes	jwt/claims.go	88
+jwt.JSONWebToken.Claims	none	-	-	plausible	5	key:any value; dest:any values	jwt/jwt.go	43
+jwt.JSONWebToken.UnsafeClaimsWithoutVerification	none	-	-	plausible	5	dest:any values	jwt/jwt.go	61
+jwt.NestedJSONWebToken.Decrypt	none	-	-	plausible	5	decryptionKey:any value	jwt/jwt.go	74
+jwt.NumericDate.Time	none	-	-	unlikely	6	none	jwt/claims.go	77
+jwt.NumericDate.UnmarshalJSON	none	-	-	plausible	5	b:bytes	jwt/claims.go	64
+jwt.Audience.Contains	none	-	-	plausible	5	v:string	jwt/claims.go	123
+jwt.Audience.MarshalJSON	none	-	-	unlikely	6	none	jwt/claims.go	115
+jwt.Claims.Validate	none	-	-	plausible	5	e:Expected	jwt/validation.go	61
+jwt.Claims.ValidateWithLeeway	none	-	-	plausible	5	e:Expected; leeway:time.Duration	jwt/validation.go	79
+jwt.Expected.WithTime	none	-	-	unlikely	6	t:time.Time	jwt/validation.go	46
+jwt.NumericDate.MarshalJSON	none	-	-	unlikely	6	none	jwt/claims.go	59
+assert.Equal	none	-	-	unlikely	6	t:TInterface; actual:T; expected:T	testutils/assert/equal.go	16
+assert.EqualJSON	none	-	-	plausible	5	t:TInterface; actual:map[K]V; expected:map[K]V	testutils/assert/equal.go	34
+assert.EqualSlice	none	-	-	unlikely	6	t:TInterface; actual:[]T; expected:[]T	testutils/assert/equal.go	25
+assert.Error	none	-	-	plausible	5	t:TInterface; err:error; errMsg:any values	testutils/assert/equal.go	65
+assert.ErrorIs	none	-	-	unlikely	6	t:TInterface; actual:error; expected:error	testutils/assert/equal.go	74
+assert.Len	none	-	-	unlikely	6	t:TInterface; expected:[]T; length:int	testutils/assert/equal.go	83
+assert.NoError	none	-	-	plausible	5	t:TInterface; err:error; errMsg:any values	testutils/assert/equal.go	56
+require.Equal	none	-	-	unlikely	6	t:TInterface; actual:T; expected:T	testutils/require/equal.go	20
+require.NoError	none	-	-	plausible	5	t:TInterface; err:error; errMsg:any values	testutils/require/equal.go	13

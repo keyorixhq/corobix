@@ -1,0 +1,3 @@
+role	version	source
+keyorix	v0.154.0	go.mod of keyorixhq/keyorix main (direct require); same as latest release at 2026-12-19
+latest	v0.154.0	go list -m github.com/getkin/kin-openapi@latest on 2026-12-19 (released 2026-12-08)

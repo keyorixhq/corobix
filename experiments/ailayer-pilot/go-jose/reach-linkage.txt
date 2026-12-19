@@ -1,0 +1,20 @@
+keyorix commit: 4e41c8a265ee111be0bbdbd7d562a5d5a23daa29
+library: github.com/go-jose/go-jose/v4 (keyorix version column: v4.1.4)
+
+== module dir '.' ==
+main packages: 41
+library packages linked into main packages (non-test build): 0
+library packages needed by tests of the module: 0
+non-test packages that import the library directly: 0
+
+== module dir 'cli' ==
+main packages: 2
+library packages linked into main packages (non-test build): 0
+library packages needed by tests of the module: 0
+non-test packages that import the library directly: 0
+
+== module dir 'operator' ==
+main packages: 1
+library packages linked into main packages (non-test build): 0
+library packages needed by tests of the module: 0
+non-test packages that import the library directly: 0

@@ -1,0 +1,245 @@
+file	line	kind	symbol	resolution
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	166	test	?.Add (Node)	candidate
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	59	test	?.Add (Node)	candidate
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	183	test	?.Add (Node)	candidate
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	185	test	?.Add (Node)	candidate
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	186	test	?.Add (Node)	candidate
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	61	test	?.Add (Node)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	138	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_ref_differential_fuzz_test.go	426	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	128	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	129	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	130	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	131	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	132	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	133	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	134	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	135	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	136	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	137	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	138	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	139	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	140	test	?.Add (Node)	candidate
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	141	test	?.Add (Node)	candidate
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	407	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1431	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1432	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1433	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1434	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1435	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1436	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1437	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1440	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1441	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1442	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1443	test	?.Add (Node)	candidate
+server/http/openapi_stateful_fuzz_test.go	1444	test	?.Add (Node)	candidate
+server/http/handlers/openapi_contract_posture_test.go	73	test	?.Clone (Types)	candidate
+server/http/handlers/openapi_contract_posture_test.go	152	test	?.Clone (Types)	candidate
+server/http/openapi_stateful_fuzz_test.go	728	test	?.Encode (ValidationErrorEncoder)	candidate
+server/http/generic_oracles_uncovered_test.go	154	test	?.Get (Content|FieldLocations|Tags)	candidate
+server/http/handlers/openapi_declared_statuses_test.go	39	test	?.GetOperation (PathItem)	candidate
+server/http/openapi_stateful_fuzz_test.go	167	test	?.GetOperation (PathItem)	candidate
+server/http/handlers/contracttest/checks_internal_test.go	380	test	?.Is (MultiError|Types)	candidate
+server/http/handlers/contracttest/checks_internal_test.go	484	test	?.Is (MultiError|Types)	candidate
+server/http/handlers/openapi_contract_posture_test.go	76	test	?.Len (Callback|Paths|Responses)	candidate
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	75	test	?.Load (ValidationHandler)	candidate
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	79	test	?.Load (ValidationHandler)	candidate
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	89	test	?.Load (ValidationHandler)	candidate
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	93	test	?.Load (ValidationHandler)	candidate
+server/http/handlers/contracttest/checks_internal_test.go	24	test	?.Lookup (FieldLocations)	candidate
+server/http/openapi_stateful_fuzz_test.go	829	test	?.Map (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	1037	test	?.Map (Callback|Paths|Responses)	candidate
+server/authzdiff/handler_oracle_coverage_test.go	115	test	?.Operations (PathItem)	candidate
+server/http/handlers/secret_not_found_spec_test.go	26	test	?.Operations (PathItem)	candidate
+server/http/generic_oracles_uncovered_test.go	412	test	?.ServeHTTP (ValidationHandler)	candidate
+server/http/generic_oracles_uncovered_test.go	416	test	?.ServeHTTP (ValidationHandler)	candidate
+server/http/generic_oracles_uncovered_test.go	254	test	?.Set (Callback|Paths|Responses)	candidate
+server/http/generic_oracles_uncovered_test.go	258	test	?.Set (Callback|Paths|Responses)	candidate
+server/http/generic_oracles_uncovered_test.go	321	test	?.Set (Callback|Paths|Responses)	candidate
+server/http/generic_oracles_uncovered_test.go	322	test	?.Set (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	723	test	?.Set (Callback|Paths|Responses)	candidate
+server/authzdiff/handler_oracle_coverage_test.go	125	test	?.Slice (Types)	candidate
+server/http/handlers/openapi_contract_posture_test.go	107	test	?.Slice (Types)	candidate
+server/http/openapi_stateful_fuzz_test.go	215	test	?.Slice (Types)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	30	test	?.String (Node|Suffix)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	45	test	?.String (Node|Suffix)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	57	test	?.String (Node|Suffix)	candidate
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	235	test	?.String (Node|Suffix)	candidate
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	271	test	?.String (Node|Suffix)	candidate
+server/authzdiff/handler_oracle_coverage_test.go	195	test	?.String (Node|Suffix)	candidate
+server/http/handlers/openapi_contract_posture_test.go	114	test	?.String (Node|Suffix)	candidate
+internal/libconformance/jsonschema_ref_differential_fuzz_test.go	213	test	?.Value (Callback|Paths|Responses)	candidate
+internal/libconformance/jsonschema_ref_differential_fuzz_test.go	220	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/checks_internal_test.go	28	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/checks_internal_test.go	29	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/checks_internal_test.go	33	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	200	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	200	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	200	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	201	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	208	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	208	test	?.Value (Callback|Paths|Responses)	candidate
+server/http/openapi_stateful_fuzz_test.go	209	test	?.Value (Callback|Paths|Responses)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	142	test	?.VisitJSON (Schema)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	158	test	?.VisitJSON (Schema)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	161	test	?.VisitJSON (Schema)	candidate
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	220	test	?.VisitJSON (Schema)	candidate
+server/http/generic_oracles_uncovered_test.go	175	test	?.VisitJSON (Schema)	candidate
+server/http/generic_oracles_uncovered_test.go	192	test	?.VisitJSON (Schema)	candidate
+server/http/handlers/openapi_evidence_verify_request_test.go	45	test	?.VisitJSON (Schema)	candidate
+server/http/handlers/openapi_evidence_verify_request_test.go	49	test	?.VisitJSON (Schema)	candidate
+server/http/handlers/contracttest/harness_test.go	60	test	gorillamux.NewRouter	exact
+server/http/handlers/contracttest/harness_test.go	157	test	gorillamux.NewRouter	exact
+server/http/openapi_stateful_fuzz_test.go	134	test	gorillamux.NewRouter	exact
+server/http/openapi_stateful_fuzz_test.go	1184	test	openapi3.DisableSchemaErrorDetails	exact
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	56	test	openapi3.Loader	exact
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	61	test	openapi3.Loader	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	205	test	openapi3.Loader.LoadFromData	inferred
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	78	test	openapi3.Loader.LoadFromData	inferred
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	92	test	openapi3.Loader.LoadFromData	inferred
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	118	test	openapi3.Loader.LoadFromData	inferred
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	127	test	openapi3.Loader.LoadFromData	inferred
+internal/libconformance/jsonschema_ref_differential_fuzz_test.go	205	test	openapi3.Loader.LoadFromData	inferred
+server/http/handlers/contracttest/checks_internal_test.go	315	test	openapi3.Loader.LoadFromData	inferred
+server/http/handlers/contracttest/harness_test.go	53	test	openapi3.Loader.LoadFromData	inferred
+server/http/handlers/contracttest/harness_test.go	153	test	openapi3.Loader.LoadFromData	inferred
+server/authzdiff/handler_oracle_coverage_test.go	109	test	openapi3.Loader.LoadFromFile	inferred
+server/http/handlers/openapi_contract_posture_test.go	45	test	openapi3.Loader.LoadFromFile	inferred
+server/http/handlers/openapi_declared_statuses_test.go	35	test	openapi3.Loader.LoadFromFile	inferred
+server/http/handlers/openapi_evidence_verify_request_test.go	15	test	openapi3.Loader.LoadFromFile	inferred
+server/http/handlers/secret_not_found_spec_test.go	21	test	openapi3.Loader.LoadFromFile	inferred
+server/http/openapi_stateful_fuzz_test.go	125	test	openapi3.Loader.LoadFromFile	inferred
+server/http/generic_oracles_uncovered_test.go	81	test	openapi3.NewBoolSchema	exact
+server/http/generic_oracles_uncovered_test.go	84	test	openapi3.NewBoolSchema	exact
+server/http/generic_oracles_uncovered_test.go	95	test	openapi3.NewBoolSchema	exact
+server/http/generic_oracles_uncovered_test.go	96	test	openapi3.NewBoolSchema	exact
+server/http/generic_oracles_uncovered_test.go	96	test	openapi3.NewBoolSchema	exact
+server/http/generic_oracles_uncovered_test.go	107	test	openapi3.NewBoolSchema	exact
+server/http/generic_oracles_uncovered_test.go	82	test	openapi3.NewIntegerSchema	exact
+server/http/generic_oracles_uncovered_test.go	85	test	openapi3.NewIntegerSchema	exact
+server/http/generic_oracles_uncovered_test.go	105	test	openapi3.NewIntegerSchema	exact
+server/http/generic_oracles_uncovered_test.go	107	test	openapi3.NewIntegerSchema	exact
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	57	test	openapi3.NewLoader	exact
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	97	test	openapi3.NewLoader	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	203	test	openapi3.NewLoader	exact
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	76	test	openapi3.NewLoader	exact
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	90	test	openapi3.NewLoader	exact
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	116	test	openapi3.NewLoader	exact
+fuzz/thirdparty/kinopenapi/loader_redgreen_test.go	125	test	openapi3.NewLoader	exact
+internal/libconformance/jsonschema_ref_differential_fuzz_test.go	205	test	openapi3.NewLoader	exact
+server/authzdiff/handler_oracle_coverage_test.go	109	test	openapi3.NewLoader	exact
+server/http/handlers/contracttest/checks_internal_test.go	314	test	openapi3.NewLoader	exact
+server/http/handlers/contracttest/harness_test.go	52	test	openapi3.NewLoader	exact
+server/http/handlers/contracttest/harness_test.go	152	test	openapi3.NewLoader	exact
+server/http/handlers/openapi_contract_posture_test.go	45	test	openapi3.NewLoader	exact
+server/http/handlers/openapi_declared_statuses_test.go	35	test	openapi3.NewLoader	exact
+server/http/handlers/openapi_evidence_verify_request_test.go	14	test	openapi3.NewLoader	exact
+server/http/handlers/secret_not_found_spec_test.go	21	test	openapi3.NewLoader	exact
+server/http/openapi_stateful_fuzz_test.go	124	test	openapi3.NewLoader	exact
+server/http/generic_oracles_uncovered_test.go	66	test	openapi3.NewObjectSchema	exact
+server/http/generic_oracles_uncovered_test.go	101	test	openapi3.NewObjectSchema	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	58	test	openapi3.NewSchema	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	89	test	openapi3.NewSchema	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_seed_test.go	251	test	openapi3.NewSchema	exact
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	89	test	openapi3.NewSchema	exact
+server/http/generic_oracles_uncovered_test.go	81	test	openapi3.NewStringSchema	exact
+server/http/generic_oracles_uncovered_test.go	82	test	openapi3.NewStringSchema	exact
+server/http/generic_oracles_uncovered_test.go	100	test	openapi3.NewStringSchema	exact
+server/http/generic_oracles_uncovered_test.go	103	test	openapi3.NewStringSchema	exact
+server/http/generic_oracles_uncovered_test.go	103	test	openapi3.NewStringSchema	exact
+server/http/generic_oracles_uncovered_test.go	105	test	openapi3.NewStringSchema	exact
+server/http/generic_oracles_uncovered_test.go	107	test	openapi3.NewStringSchema	exact
+server/http/handlers/contracttest/checks_internal_test.go	271	test	openapi3.Operation	exact
+server/http/openapi_stateful_fuzz_test.go	98	test	openapi3.Operation	exact
+server/http/openapi_stateful_fuzz_test.go	103	test	openapi3.Parameter	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	57	test	openapi3.Schema	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	81	test	openapi3.Schema	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	120	test	openapi3.Schema	exact
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	56	test	openapi3.Schema	exact
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	54	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	60	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	61	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	65	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	65	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	80	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	84	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	85	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	94	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	95	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	96	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	100	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	103	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	105	test	openapi3.Schema	exact
+server/http/generic_oracles_uncovered_test.go	107	test	openapi3.Schema	exact
+server/http/handlers/openapi_evidence_verify_request_test.go	12	test	openapi3.Schema	exact
+server/http/openapi_stateful_fuzz_test.go	501	test	openapi3.Schema	exact
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	83	test	openapi3.Schema.MarshalJSON	inferred
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	94	test	openapi3.Schema.MarshalJSON	inferred
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	59	test	openapi3.Schema.UnmarshalJSON	inferred
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	90	test	openapi3.Schema.UnmarshalJSON	inferred
+internal/libconformance/jsonschema_validator_differential_fuzz_test.go	90	test	openapi3.Schema.UnmarshalJSON	inferred
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	55	test	openapi3.Schema.UnmarshalJSON	inferred
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	59	test	openapi3.Schema.Validate	inferred
+fuzz/thirdparty/kinopenapi/schema_boundedwork_fuzz_test.go	164	test	openapi3.Schema.VisitJSON	inferred
+internal/libconformance/openapi_vs_jsonschema_fuzz_test.go	67	test	openapi3.Schema.VisitJSON	inferred
+server/http/generic_oracles_uncovered_test.go	73	test	openapi3.Schema.WithProperty	inferred
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	134	test	openapi3.SchemaRef	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	135	test	openapi3.SchemaRef	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	136	test	openapi3.SchemaRef	exact
+server/http/handlers/openapi_contract_posture_test.go	75	test	openapi3.SchemaRef	exact
+server/http/handlers/openapi_contract_posture_test.go	82	test	openapi3.SchemaRef	exact
+server/http/openapi_stateful_fuzz_test.go	109	test	openapi3.SchemaRef	exact
+server/http/openapi_stateful_fuzz_test.go	579	test	openapi3.SchemaRef	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	158	test	openapi3.SchemaRefs	exact
+server/http/openapi_stateful_fuzz_test.go	1184	test	openapi3.SchemaValidationOption	exact
+server/http/handlers/openapi_contract_posture_test.go	67	test	openapi3.Schemas	exact
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	127	test	openapi3.T	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	101	test	openapi3.T	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	129	test	openapi3.T	exact
+fuzz/thirdparty/kinopenapi/loader_noexternalread_fuzz_test.go	195	test	openapi3.T	exact
+server/http/handlers/contracttest/checks_internal_test.go	312	test	openapi3.T	exact
+server/http/handlers/contracttest/checks_internal_test.go	328	test	openapi3.T	exact
+server/http/handlers/openapi_contract_posture_test.go	43	test	openapi3.T	exact
+server/http/openapi_stateful_fuzz_test.go	114	test	openapi3.T	exact
+server/http/openapi_stateful_fuzz_test.go	161	test	openapi3.T	exact
+fuzz/thirdparty/kinopenapi/loader_boundedwork_fuzz_test.go	129	test	openapi3.T.MarshalJSON	inferred
+internal/libconformance/jsonschema_ref_differential_fuzz_test.go	209	test	openapi3.T.Validate	inferred
+server/http/handlers/contracttest/checks_internal_test.go	319	test	openapi3.T.Validate	inferred
+server/http/handlers/contracttest/harness_test.go	57	test	openapi3.T.Validate	inferred
+server/http/openapi_stateful_fuzz_test.go	130	test	openapi3.T.Validate	inferred
+server/http/openapi_stateful_fuzz_test.go	1183	test	openapi3filter.Options	exact
+server/http/openapi_stateful_fuzz_test.go	1176	test	openapi3filter.RequestValidationInput	exact
+server/http/openapi_stateful_fuzz_test.go	1175	test	openapi3filter.ResponseValidationInput	exact
+server/http/openapi_stateful_fuzz_test.go	1187	test	openapi3filter.ResponseValidationInput.SetBodyBytes	inferred
+server/http/openapi_stateful_fuzz_test.go	1188	test	openapi3filter.ValidateResponse	exact
+server/http/openapi_stateful_fuzz_test.go	115	test	routers.Router	exact
+server/http/openapi_stateful_fuzz_test.go	1153	test	routers.Router.FindRoute	inferred
+server/http/handlers/contracttest/checks.go	313	prod	?.Lookup (FieldLocations)	candidate
+server/http/handlers/contracttest/checks.go	322	prod	?.Lookup (FieldLocations)	candidate
+server/http/handlers/contracttest/checks.go	18	prod	?.Operations (PathItem)	candidate
+server/http/handlers/contracttest/checks.go	39	prod	?.Operations (PathItem)	candidate
+server/http/handlers/contracttest/checks.go	59	prod	?.Operations (PathItem)	candidate
+server/http/handlers/contracttest/checks.go	75	prod	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/checks.go	78	prod	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/checks.go	314	prod	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/checks.go	326	prod	?.Value (Callback|Paths|Responses)	candidate
+server/http/handlers/contracttest/spec.go	51	prod	gorillamux.NewRouter	exact
+server/http/handlers/contracttest/harness.go	32	prod	openapi3.DisableSchemaErrorDetails	exact
+server/http/handlers/contracttest/spec.go	44	prod	openapi3.Loader.LoadFromFile	inferred
+server/http/handlers/contracttest/spec.go	43	prod	openapi3.NewLoader	exact
+server/http/handlers/contracttest/checks.go	70	prod	openapi3.Operation	exact
+server/http/handlers/contracttest/checks.go	89	prod	openapi3.Response	exact
+server/http/handlers/contracttest/harness.go	32	prod	openapi3.SchemaValidationOption	exact
+server/http/handlers/contracttest/spec.go	23	prod	openapi3.T	exact
+server/http/handlers/contracttest/spec.go	42	prod	openapi3.T	exact
+server/http/handlers/contracttest/spec.go	48	prod	openapi3.T.Validate	inferred
+server/http/handlers/contracttest/harness.go	31	prod	openapi3filter.Options	exact
+server/http/handlers/contracttest/harness.go	94	prod	openapi3filter.RequestValidationInput	exact
+server/http/handlers/contracttest/harness.go	93	prod	openapi3filter.ResponseValidationInput	exact
+server/http/handlers/contracttest/harness.go	103	prod	openapi3filter.ResponseValidationInput.SetBodyBytes	inferred
+server/http/handlers/contracttest/harness.go	105	prod	openapi3filter.ValidateResponse	exact
+server/http/handlers/contracttest/harness.go	81	prod	routers.Router	exact
+server/http/handlers/contracttest/spec.go	24	prod	routers.Router	exact
+server/http/handlers/contracttest/spec.go	42	prod	routers.Router	exact
+server/http/handlers/contracttest/harness.go	82	prod	routers.Router.FindRoute	inferred
