@@ -1,0 +1,23 @@
+package synth
+
+import "testing"
+
+// Source-only fixture (never compiled or run): a harness over synth.Decode
+// with several argument types, to test seed-format derivation.
+func FuzzDecode(f *testing.F) {
+	f.Add([]byte{0x7f, 0x01}, "name", 3, uint8(7))
+	f.Add([]byte("\x7f\x02x"), "", -1, byte('a'))
+	f.Add(someVar, "dynamic", 0, uint8(0))
+	f.Fuzz(func(t *testing.T, data []byte, name string, n int, flag uint8) {
+		_ = Decode(data)
+	})
+}
+
+func FuzzPair(f *testing.F) {
+	f.Add(1, 2)
+	f.Fuzz(func(t *testing.T, a, b int) {})
+}
+
+func FuzzBad(f *testing.F) {
+	f.Fuzz(func(t *testing.T, xs []string) {})
+}

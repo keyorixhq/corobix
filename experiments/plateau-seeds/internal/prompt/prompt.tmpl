@@ -1,0 +1,75 @@
+# Seed candidates for fuzz target {{.Target}}
+
+You are helping a coverage-guided Go fuzzer that has stopped finding new
+coverage ("plateau"). Below is the code under test, the branches no existing
+input has reached, and the exact condition that guards each one. Write a small
+set of new seed inputs that are likely to reach those branches.
+
+You are not running anything. Your files are untrusted data: they are parsed
+as literals and replayed only in an isolated environment, and anything that is
+not a plain corpus literal is rejected. Do not write prose, code, comments or
+markdown fences into the candidate files.
+
+## 1. What the fuzzer feeds the target
+
+Fuzz function `{{.Harness.Name}}` ({{.HarnessLabel}}). It takes
+{{len .Harness.Types}} argument(s), in this order:
+{{range $i, $t := .Harness.Types}}
+- argument {{inc $i}}: `{{$t}}`{{end}}
+
+```go
+{{.Harness.Source}}
+```
+{{if .Harness.SkippedSeeds}}
+({{.Harness.SkippedSeeds}} existing f.Add seed(s) are built from non-literal expressions and are not shown.)
+{{end}}
+## 2. Seed file format (Go fuzz corpus v1)
+
+A candidate is a text file: the header line `go test fuzz v1`, then exactly
+one line per argument above, in order, each of the form `type(literal)`:
+{{range $i, $t := .Harness.Types}}
+- line {{add $i 2}}: `{{rule $t}}`{{end}}
+
+Rules:
+
+- The file ends with a newline; no blank lines, no comments, no trailing text.
+- `[]byte` and `string` literals are one Go double-quoted string; use `\xNN`
+  for non-printable bytes. Each payload is at most {{.MaxArgBytes}} bytes.
+- Integer literals are plain decimal or `0x` hex and must fit the type.
+- Nothing else is accepted: no function calls, concatenation, variables or
+  repetition.
+{{if .Harness.Seeds}}
+Existing seeds already in the corpus (do not repeat these):
+{{range .ExampleSeeds}}
+```
+{{.}}```
+{{end}}{{end}}
+## 3. Code under test
+
+Lines marked `!` belong to an uncovered block. Line numbers are those of the
+source file.
+{{range .Funcs}}
+### `{{.Name}}` ({{.File}})
+
+```
+{{.Text}}```
+{{end}}
+## 4. Uncovered branches
+
+Each entry lists the conditions that must hold, outermost first, for the
+block to run. `frontier` means the guard is already evaluated by covered code,
+so the branch exists but no input has taken it.
+{{range .Blocks}}
+{{.Rank}}. {{.File}}:{{.Start.Line}}.{{.Start.Col}}-{{.End.Line}}.{{.End.Col}} in `{{.Func}}`, {{.Stmts}} statement(s){{if .Frontier}}, frontier{{end}}{{range .Guards}}
+   - {{.Kind}} at {{.Line}}:{{.Col}}: `{{.Cond}}`{{if .Switch}} (switch on `{{.Switch}}`){{end}}{{end}}
+{{end}}{{if .Omitted}}
+({{.Omitted}} further uncovered block(s) omitted.)
+{{end}}
+## 5. Required output
+
+Write at most {{.NCand}} candidate files into one directory named
+`candidates/`, one candidate per file, named `cand-001`, `cand-002`, ...
+Each file contains exactly the corpus text described in section 2 and nothing
+else. Prefer inputs that satisfy several of the guards above at once, and
+inputs that differ structurally from each other and from the existing seeds.
+Do not try to make the harness fail; aim to reach the uncovered branches.

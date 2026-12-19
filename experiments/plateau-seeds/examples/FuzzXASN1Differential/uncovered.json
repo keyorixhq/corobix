@@ -1,0 +1,753 @@
+{
+  "schema": "plateau-seeds/uncovered/v1",
+  "target": "FuzzXASN1Differential",
+  "ranked": true,
+  "totals": {
+    "blocks": 668,
+    "uncovered": 668,
+    "stmts": 884,
+    "uncovered_stmts": 884
+  },
+  "blocks": [
+    {
+      "rank": 1,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseTagAndLength",
+      "start": {
+        "line": 562,
+        "col": 2
+      },
+      "end": {
+        "line": 567,
+        "col": 1
+      },
+      "stmts": 5,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 558,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 2,
+      "file": "github.com/go-webauthn/x/encoding/asn1/marshal.go",
+      "func": "makeBigInt",
+      "start": {
+        "line": 205,
+        "col": 3
+      },
+      "end": {
+        "line": 208,
+        "col": 24
+      },
+      "stmts": 4,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(n == nil)",
+          "line": 196,
+          "col": 5
+        },
+        {
+          "kind": "if",
+          "cond": "n.Sign() \u003c 0",
+          "line": 200,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 3,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseBigInt",
+      "start": {
+        "line": 148,
+        "col": 3
+      },
+      "end": {
+        "line": 151,
+        "col": 18
+      },
+      "stmts": 4,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(err != nil)",
+          "line": 138,
+          "col": 43
+        },
+        {
+          "kind": "if",
+          "cond": "len(bytes) \u003e 0 \u0026\u0026 bytes[0]\u00260x80 == 0x80",
+          "line": 142,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 4,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseSequenceOf",
+      "start": {
+        "line": 676,
+        "col": 2
+      },
+      "end": {
+        "line": 679,
+        "col": 35
+      },
+      "stmts": 4,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(!ok)",
+          "line": 634,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(safeCap \u003c 0)",
+          "line": 672,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 5,
+      "file": "github.com/go-webauthn/x/encoding/asn1/marshal.go",
+      "func": "appendBase128Int",
+      "start": {
+        "line": 183,
+        "col": 3
+      },
+      "end": {
+        "line": 185,
+        "col": 13
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "for",
+          "cond": "i \u003e= 0",
+          "line": 182,
+          "col": 18
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 6,
+      "file": "github.com/go-webauthn/x/encoding/asn1/marshal.go",
+      "func": "appendTagAndLength",
+      "start": {
+        "line": 254,
+        "col": 3
+      },
+      "end": {
+        "line": 257,
+        "col": 1
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "if",
+          "cond": "t.tag \u003e= 31",
+          "line": 253,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 7,
+      "file": "github.com/go-webauthn/x/encoding/asn1/marshal.go",
+      "func": "appendTagAndLength",
+      "start": {
+        "line": 263,
+        "col": 3
+      },
+      "end": {
+        "line": 266,
+        "col": 1
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "if",
+          "cond": "t.length \u003e= 128",
+          "line": 262,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 8,
+      "file": "github.com/go-webauthn/x/encoding/asn1/marshal.go",
+      "func": "appendTimeCommon",
+      "start": {
+        "line": 424,
+        "col": 2
+      },
+      "end": {
+        "line": 427,
+        "col": 1
+      },
+      "stmts": 3,
+      "guards": null,
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 9,
+      "file": "github.com/go-webauthn/x/encoding/asn1/marshal.go",
+      "func": "MarshalWithParams",
+      "start": {
+        "line": 758,
+        "col": 2
+      },
+      "end": {
+        "line": 760,
+        "col": 15
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(err != nil)",
+          "line": 755,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 10,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseInt64",
+      "start": {
+        "line": 115,
+        "col": 2
+      },
+      "end": {
+        "line": 117,
+        "col": 8
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(err != nil)",
+          "line": 100,
+          "col": 42
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(len(bytes) \u003e 8)",
+          "line": 104,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 11,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "BitString.At",
+      "start": {
+        "line": 173,
+        "col": 2
+      },
+      "end": {
+        "line": 175,
+        "col": 31
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(i \u003c 0 || i \u003e= b.BitLength)",
+          "line": 170,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 12,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "BitString.RightAlign",
+      "start": {
+        "line": 186,
+        "col": 2
+      },
+      "end": {
+        "line": 188,
+        "col": 36
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(shift == 8 || len(b.Bytes) == 0)",
+          "line": 182,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 13,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseBitString",
+      "start": {
+        "line": 209,
+        "col": 2
+      },
+      "end": {
+        "line": 211,
+        "col": 8
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(len(bytes) == 0)",
+          "line": 198,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(paddingBits \u003e 7 || len(bytes) == 1 \u0026\u0026 paddingBits \u003e 0 || bytes[len(bytes)-1]\u0026((1\u003c\u003cbytes[0])-1) != 0)",
+          "line": 203,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 14,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseBase128Int",
+      "start": {
+        "line": 301,
+        "col": 2
+      },
+      "end": {
+        "line": 303,
+        "col": 51
+      },
+      "stmts": 3,
+      "guards": null,
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 15,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseBase128Int",
+      "start": {
+        "line": 318,
+        "col": 3
+      },
+      "end": {
+        "line": 320,
+        "col": 18
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "for",
+          "cond": "offset \u003c len(bytes)",
+          "line": 303,
+          "col": 20
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(shifted == 5)",
+          "line": 306,
+          "col": 6
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(shifted == 0 \u0026\u0026 b == 0x80)",
+          "line": 314,
+          "col": 6
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 16,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseUTCTime",
+      "start": {
+        "line": 338,
+        "col": 2
+      },
+      "end": {
+        "line": 340,
+        "col": 16
+      },
+      "stmts": 3,
+      "guards": null,
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 17,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseTagAndLength",
+      "start": {
+        "line": 585,
+        "col": 2
+      },
+      "end": {
+        "line": 587,
+        "col": 17
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 558,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 581,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 18,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseTagAndLength",
+      "start": {
+        "line": 603,
+        "col": 4
+      },
+      "end": {
+        "line": 605,
+        "col": 27
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 558,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 581,
+          "col": 5
+        },
+        {
+          "kind": "else",
+          "cond": "!(b\u00260x80 == 0)",
+          "line": 587,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(numBytes == 0)",
+          "line": 593,
+          "col": 6
+        },
+        {
+          "kind": "for",
+          "cond": "i \u003c numBytes",
+          "line": 598,
+          "col": 15
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 599,
+          "col": 7
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 19,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseTagAndLength",
+      "start": {
+        "line": 611,
+        "col": 4
+      },
+      "end": {
+        "line": 613,
+        "col": 23
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 558,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 581,
+          "col": 5
+        },
+        {
+          "kind": "else",
+          "cond": "!(b\u00260x80 == 0)",
+          "line": 587,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(numBytes == 0)",
+          "line": 593,
+          "col": 6
+        },
+        {
+          "kind": "for",
+          "cond": "i \u003c numBytes",
+          "line": 598,
+          "col": 15
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset \u003e= len(bytes))",
+          "line": 599,
+          "col": 7
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(ret.length \u003e= 1\u003c\u003c23)",
+          "line": 605,
+          "col": 7
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 20,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseSequenceOf",
+      "start": {
+        "line": 643,
+        "col": 3
+      },
+      "end": {
+        "line": 645,
+        "col": 17
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(!ok)",
+          "line": 634,
+          "col": 5
+        },
+        {
+          "kind": "for",
+          "cond": "offset \u003c len(bytes)",
+          "line": 642,
+          "col": 19
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 21,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseSequenceOf",
+      "start": {
+        "line": 670,
+        "col": 2
+      },
+      "end": {
+        "line": 672,
+        "col": 17
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(!ok)",
+          "line": 634,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 22,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseSequenceOf",
+      "start": {
+        "line": 680,
+        "col": 3
+      },
+      "end": {
+        "line": 682,
+        "col": 17
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(!ok)",
+          "line": 634,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(safeCap \u003c 0)",
+          "line": 672,
+          "col": 5
+        },
+        {
+          "kind": "for",
+          "cond": "i \u003c numElements",
+          "line": 679,
+          "col": 14
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 23,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseField",
+      "start": {
+        "line": 710,
+        "col": 2
+      },
+      "end": {
+        "line": 715,
+        "col": 86
+      },
+      "stmts": 3,
+      "guards": null,
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 24,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseField",
+      "start": {
+        "line": 731,
+        "col": 3
+      },
+      "end": {
+        "line": 733,
+        "col": 17
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(depth \u003e maxDecodeDepth || runtime.GOARCH == \"wasm\" \u0026\u0026 depth \u003e maxDecodeDepthWasm)",
+          "line": 715,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset == len(bytes))",
+          "line": 722,
+          "col": 5
+        },
+        {
+          "kind": "if",
+          "cond": "ifaceType.Kind() == reflect.Interface \u0026\u0026 ifaceType.NumMethod() == 0",
+          "line": 730,
+          "col": 29
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    },
+    {
+      "rank": 25,
+      "file": "github.com/go-webauthn/x/encoding/asn1/unmarshal.go",
+      "func": "parseField",
+      "start": {
+        "line": 869,
+        "col": 2
+      },
+      "end": {
+        "line": 872,
+        "col": 1
+      },
+      "stmts": 3,
+      "guards": [
+        {
+          "kind": "after-exit-if",
+          "cond": "!(depth \u003e maxDecodeDepth || runtime.GOARCH == \"wasm\" \u0026\u0026 depth \u003e maxDecodeDepthWasm)",
+          "line": 715,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(offset == len(bytes))",
+          "line": 722,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(ifaceType.Kind() == reflect.Interface \u0026\u0026 ifaceType.NumMethod() == 0)",
+          "line": 730,
+          "col": 29
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(err != nil)",
+          "line": 789,
+          "col": 5
+        },
+        {
+          "kind": "after-exit-if",
+          "cond": "!(!ok1)",
+          "line": 830,
+          "col": 5
+        }
+      ],
+      "frontier": false,
+      "distance": -1
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+mode: set
+example.com/synth/synth.go:8.2,8.19 1 1
+example.com/synth/synth.go:9.3,10.1 1 1
+example.com/synth/synth.go:11.2,11.21 1 1
+example.com/synth/synth.go:12.3,13.1 1 1
+example.com/synth/synth.go:14.2,14.17 1 1
+example.com/synth/synth.go:16.3,16.15 1 1
+example.com/synth/synth.go:18.3,18.24 1 1
+example.com/synth/synth.go:20.3,20.39 1 1
+example.com/synth/synth.go:21.4,22.1 1 0
+example.com/synth/synth.go:24.2,24.49 1 1
+example.com/synth/synth.go:25.3,25.22 1 1
+example.com/synth/synth.go:26.4,27.1 1 0
+example.com/synth/synth.go:29.2,29.16 1 1
+example.com/synth/synth.go:35.2,35.17 1 1
+example.com/synth/synth.go:36.3,37.1 1 1
+example.com/synth/synth.go:38.2,39.25 2 0
+example.com/synth/synth.go:40.3,41.1 1 0
+example.com/synth/synth.go:42.2,42.14 1 0
+example.com/synth/synth.go:47.2,47.11 1 0
+example.com/synth/synth.go:48.3,49.1 1 0
+example.com/synth/synth.go:50.2,50.11 1 0
