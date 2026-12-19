@@ -1,0 +1,63 @@
+id	class_gap	oracle_needed	oracle_effort	source	module	repo	fix_commit	ref_ids	found_by	pkg	note	release_tag
+GG-101	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	2bba4454b		std-issue		list numbers lost on print	
+GG-102	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	a501383fc		std-issue		Tree.String with custom delims	
+GG-103	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	7e3d2aa69		std-issue		asn1 implicit tags marshal/unmarshal	
+GG-105	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	78f2c18ad		std-issue		mail address format/parse	
+GG-106	1	round-trip	M	golang-go-commit	std	https://github.com/golang/go	3a9c8e1d9		std-issue		zip writer then reader	
+GG-107	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	9711dd2a0		std-issue		gob encode/decode recursive map	
+GG-108	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	fbcaf99ac		std-issue		netip Next on zero Addr	
+GG-109	1	round-trip	S	golang-go-commit	std	https://github.com/golang/go	9a9a007bb		std-issue		json Indent with non-space prefix	
+GG-201	2	differential	S	golang-go-commit	std	https://github.com/golang/go	a92a4e471		std-issue		mime ParseMediaType	
+GG-202	2	differential	M	golang-go-commit	std	https://github.com/golang/go	3aa1b0008		std-issue		regexp fold-case alternates	
+GG-203	2	differential	S	golang-go-commit	std	https://github.com/golang/go	ee4b1b463		std-issue		regexp Split vs strings	
+GG-205	2	differential	S	golang-go-commit	std	https://github.com/golang/go	f6f4e8b3e		std-issue		net/url bracketed IPv6	
+GG-206	2	differential	S	golang-go-commit	std	https://github.com/golang/go	0e2ac8f94		std-issue		url triple-slash path	
+GG-301	3	test-vector	M	vulndb	github.com/square/go-jose	https://github.com/square/go-jose	c7581939a3656bb65e89d64da0a52364a33d2507	GO-2020-0010	report		invalid curve point	
+GG-302	3	test-vector	M	vulndb	github.com/russellhaering/goxmldsig	https://github.com/russellhaering/goxmldsig	f6188febf0c29d7ffe26a0436212b19cb9615e64	GO-2020-0050	report		xml dsig validation bypass	
+GG-303	3	test-vector	M	vulndb	github.com/russellhaering/gosaml2	https://github.com/russellhaering/gosaml2	42606dafba60c58c458f14f75c4c230459672ab9	GO-2021-0060	report		saml signature bypass	
+GG-304	3	test-vector	M	vulndb	gopkg.in/square/go-jose.v1	https://github.com/square/go-jose	2c5656adca9909843c4ff50acf1d2cf8f32da7e6	GO-2022-0945	report		jws signature validation bypass	
+GG-305	3	test-vector	M	vulndb	github.com/lestrrat-go/jwx	https://github.com/lestrrat-go/jwx	6c41e3822485fc7e11dd70b4b0524b075d66b103	GO-2023-1859	report		padding oracle	
+GG-306	3	test-vector	S	vulndb	github.com/ecies/go/v2	https://github.com/ecies/go	c6e775163866d6ea5233eb8ec8530a9122101ebd	GO-2023-2380	report		invalid curve point	
+GG-307	3	test-vector	M	vulndb	github.com/slackhq/nebula	https://github.com/slackhq/nebula	f573e8a26695278f9d71587390fbfe0d0933aa21	GO-2026-4458	report		ecdsa signature malleability	
+GG-308	3	test-vector	M	vulndb	github.com/sylabs/sif/v2	https://github.com/sylabs/sif	07fb86029a12e3210f6131e065570124605daeaa	GO-2022-1045	report		signature hash algorithm validation	
+GG-309	8	property	L	vulndb	github.com/sigstore/cosign	https://github.com/sigstore/cosign	c5fda01a8ff33ca981f45a9f13e7fb6bd2080b94	GO-2022-0758	report		attestation verification fail-open	
+GG-310	3	test-vector	M	golang-go-commit	std	https://github.com/golang/go	2ebb15729		std-issue		x509 email constraints	
+GG-311	3	test-vector	S	golang-go-commit	std	https://github.com/golang/go	b724cdf07		std-issue		x509 trailing data in extension	
+GG-312	3	test-vector	M	vulndb	github.com/ssoready/ssoready	https://github.com/ssoready/ssoready	7f92a0630439972fcbefa8c7eafe8c144bd89915	GO-2024-3185	report		xml signature differential	
+GG-401	4	property	S	vulndb	code.cloudfoundry.org/archiver	https://github.com/cloudfoundry/archiver	09b5706aa9367972c09144a450bb4523049ee840	GO-2020-0025	report		archive extract path	
+GG-402	4	property	S	vulndb	github.com/deislabs/oras	https://github.com/deislabs/oras	96cd90423303f1bb42bd043cb4c36085e6e91e8e	GO-2021-0099	report		zip slip	
+GG-405	4	property	M	vulndb	github.com/stripe/smokescreen	https://github.com/stripe/smokescreen	fafb6ae48c6c40aa011d87b61306abc48db8797b	GO-2022-0429	report		ssrf deny list	
+GG-406	4	property	S	vulndb	github.com/hakobe/paranoidhttp	https://github.com/hakobe/paranoidhttp	07f671da14ce63a80f4e52432b32e8d178d75fd3	GO-2023-1526	report		ssrf ip check	
+GG-407	4	property	S	vulndb	github.com/gookit/goutil	https://github.com/gookit/goutil	d7b94fede71f018f129f7d21feb58c895d28dadc	GO-2023-1611	report		path traversal	
+GG-408	4	property	M	vulndb	helm.sh/helm/v3	https://github.com/helm/helm	0d0f91d1ce277b2c8766cdc4c7aa04dbafbf2503	GO-2024-2554	report		chart path traversal	
+GG-409	4	property	S	golang-go-commit	std	https://github.com/golang/go	cabdf7fdd		std-issue		trailers CRLF	
+GG-410	4	property	S	golang-go-commit	std	https://github.com/golang/go	f1378e215		std-issue		scheme-relative redirect host	
+GG-411	4	property	S	golang-go-commit	std	https://github.com/golang/go	96736b8f5		std-issue		redirect header copy	
+GG-412	4	property	M	vulndb	github.com/pterodactyl/wings	https://github.com/pterodactyl/wings	dac9685298c3c1c49b3109fa4241aa88272b9f14	GO-2023-1542	report		symlink	
+GG-501	5	property	M	golang-go-commit	std	https://github.com/golang/go	ca94e9e22		std-issue		Readdir concurrent	
+GG-502	5	property	M	golang-go-commit	std	https://github.com/golang/go	7181118a8		std-issue		server shutdown vs request	
+GG-503	5	property	M	golang-go-commit	std	https://github.com/golang/go	4c97259b3		std-issue		1xx vs 100-continue race	
+GG-507	5	property	M	vulndb	github.com/ntbosscher/gobase	https://github.com/ntbosscher/gobase	a8d40bce9c429d324122d18c446924dab809e812	GO-2022-0400	report		race	
+GG-508	5	property	M	vulndb	github.com/deis/workflow-manager	https://github.com/deis/workflow-manager	31fe3bccbdde134a185752e53380330d16053f7f	GO-2023-2422	report		race	
+GG-601	6	property	S	golang-go-commit	std	https://github.com/golang/go	00722f832		std-issue		go/token Offset	
+GG-602	6	property	S	golang-go-commit	std	https://github.com/golang/go	29ec01100		std-issue		math Sinh Cosh	
+GG-603	6	property	S	golang-go-commit	std	https://github.com/golang/go	af824cc60		std-issue		go/constant division	
+GG-604	6	property	S	golang-go-commit	std	https://github.com/golang/go	cc740a9f1		std-issue		tar PAX overflow	
+GG-605	6	property	S	golang-go-commit	std	https://github.com/golang/go	86d99fe20		std-issue		net port parse	
+GG-606	6	property	S	golang-go-commit	std	https://github.com/golang/go	8b66a5f51		std-issue		go/types array length	
+GG-607	6	property	S	vulndb	github.com/containerd/containerd	https://github.com/containerd/containerd	05044ec0a9a75232cad458027ca83437aae3f4da	GO-2025-3528	report		uid gid overflow	v1.7.27
+GG-608	6	property	S	vulndb	github.com/corazawaf/coraza/v3	https://github.com/corazawaf/coraza	f9b7afdbcedce7ad814663eaee2e342578ea3bb2	GO-2026-6696	report		jsDecode off by one	
+GG-703	7	property	S	vulndb	github.com/Luzifer/ots	https://github.com/Luzifer/ots	3511bd18a2bec75bd9c6b4d513f2a90ccf4209b7	GO-2026-5413	report		negative expire	
+GG-707	7	property	M	vulndb	github.com/notaryproject/notation-go	https://github.com/notaryproject/notation-go	e99be1954a15673020150c5f8800b8174cd7428d	GO-2025-3381	report		timestamp cert validity	
+GG-708	7	property	S	vulndb	github.com/tinfoil-factory/netfoil	https://github.com/tinfoil-factory/netfoil	ea42977900c864b7b1c42f26c5870c86008118a0	GO-2026-6906	report		ttl not decremented	
+GG-709	7	property	M	vulndb	github.com/zitadel/zitadel	https://github.com/zitadel/zitadel	4925fab849d39a88674485d937b79e54318b48a8	GO-2026-6469	report		exp not validated	v4.15.2
+GG-710	7	property	M	vulndb	github.com/answerdev/answer	https://github.com/answerdev/answer	813ad0b9894673b1bdd489a2e9ab60a44fe990af	GO-2023-1659,GO-2023-1719	report		token replay	
+GG-801	8	property	S	golang-go-commit	std	https://github.com/golang/go	0c8e91d12		std-issue		json Decoder.Token read error	
+GG-802	8	property	S	golang-go-commit	std	https://github.com/golang/go	b66dc1255		std-issue		bzip2 read error	
+GG-803	8	property	S	golang-go-commit	std	https://github.com/golang/go	962ee77f7		std-issue		jsontext read errors	
+GG-804	8	property	S	golang-go-commit	std	https://github.com/golang/go	464dc3f34		std-issue		jsontext numeric accessors	
+GG-805	8	property	M	vulndb	github.com/mojocn/base64Captcha	https://github.com/mojocn/base64Captcha	9b11012caca58925f1e47c770f79f2fa47e3ad13	GO-2023-2386	report		captcha verify	
+GG-806	8	property	M	vulndb	github.com/notaryproject/notation-go	https://github.com/notaryproject/notation-go	39c8ed050a65cca3f3f308534acb612096735a64	GO-2023-1832	report		verification bypass	
+GG-807	8	property	S	vulndb	github.com/go-ldap/ldap/v3	https://github.com/go-ldap/ldap	95ede1266b237bf8e9aa5dce0b3250e51bfefe66	GO-2022-0887	report		empty password bind	
+GG-808	8	property	M	vulndb	github.com/prometheus/exporter-toolkit	https://github.com/prometheus/exporter-toolkit	5b1eab34484ddd353986bce736cd119d863e4ff5	GO-2022-1130	report		basic auth cache	
+GG-809	8	property	S	vulndb	github.com/projectcapsule/capsule-proxy	https://github.com/projectcapsule/capsule-proxy	472404f7006a4152e4eec76dee07324dd1e6e823	GO-2023-2351	report		empty token	

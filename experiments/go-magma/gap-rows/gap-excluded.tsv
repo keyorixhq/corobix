@@ -1,0 +1,4 @@
+id	ref_ids	reason
+GG-507	GO-2022-0400,CVE-2022-2583,GHSA-4348-x292-h437,GHSA-h2x7-2ff6-v32p	excluded: licence-unknown: none-file
+GG-508	GO-2023-2422,CVE-2016-15036,GHSA-jpfp-xq3p-4h3r	infeasible-build: fail-modinit:pkg/swagger/models/cluster.go:9:2: module github.com/go-swagger/go-swagger@lates
+GG-709	GO-2026-6469,CVE-2026-56665,GHSA-v77h-2w3m-94hx	excluded: licence-unknown: unknown

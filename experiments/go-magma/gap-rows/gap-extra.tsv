@@ -1,0 +1,63 @@
+id	class_gap	oracle_needed	oracle_effort	duplicate_of	fix_year	std_row	note
+GG-101	1	round-trip	S		2026	yes	list numbers lost on print
+GG-102	1	round-trip	S		2026	yes	Tree.String with custom delims
+GG-103	1	round-trip	S		2025	yes	asn1 implicit tags marshal/unmarshal
+GG-105	1	round-trip	S		2026	yes	mail address format/parse
+GG-106	1	round-trip	M		2026	yes	zip writer then reader
+GG-107	1	round-trip	S		2026	yes	gob encode/decode recursive map
+GG-108	1	round-trip	S		2026	yes	netip Next on zero Addr
+GG-109	1	round-trip	S		2026	yes	json Indent with non-space prefix
+GG-201	2	differential	S		2026	yes	mime ParseMediaType
+GG-202	2	differential	M		2025	yes	regexp fold-case alternates
+GG-203	2	differential	S		2026	yes	regexp Split vs strings
+GG-205	2	differential	S		2025	yes	net/url bracketed IPv6
+GG-206	2	differential	S		2026	yes	url triple-slash path
+GG-301	3	test-vector	M		2016	no	invalid curve point
+GG-302	3	test-vector	M		2020	no	xml dsig validation bypass
+GG-303	3	test-vector	M		2020	no	saml signature bypass
+GG-304	3	test-vector	M		2016	no	jws signature validation bypass
+GG-305	3	test-vector	M		2023	no	padding oracle
+GG-306	3	test-vector	S		2023	no	invalid curve point
+GG-307	3	test-vector	M		2026	no	ecdsa signature malleability
+GG-308	3	test-vector	M		2022	no	signature hash algorithm validation
+GG-309	8	property	L		2022	no	attestation verification fail-open
+GG-310	3	test-vector	M		2026	yes	x509 email constraints
+GG-311	3	test-vector	S		2026	yes	x509 trailing data in extension
+GG-312	3	test-vector	M		2024	no	xml signature differential
+GG-401	4	property	S		2018	no	archive extract path
+GG-402	4	property	S		2021	no	zip slip
+GG-405	4	property	M		2021	no	ssrf deny list
+GG-406	4	property	S		2019	no	ssrf ip check
+GG-407	4	property	S		2022	no	path traversal
+GG-408	4	property	M		2024	no	chart path traversal
+GG-409	4	property	S		2026	yes	trailers CRLF
+GG-410	4	property	S		2026	yes	scheme-relative redirect host
+GG-411	4	property	S		2026	yes	redirect header copy
+GG-412	4	property	M		2023	no	symlink
+GG-501	5	property	M		2024	yes	Readdir concurrent
+GG-502	5	property	M		2025	yes	server shutdown vs request
+GG-503	5	property	M		2026	yes	1xx vs 100-continue race
+GG-507	5	property	M		2020	no	race
+GG-508	5	property	M		2016	no	race
+GG-601	6	property	S		2026	yes	go/token Offset
+GG-602	6	property	S		2026	yes	math Sinh Cosh
+GG-603	6	property	S		2026	yes	go/constant division
+GG-604	6	property	S		2026	yes	tar PAX overflow
+GG-605	6	property	S		2026	yes	net port parse
+GG-606	6	property	S		2026	yes	go/types array length
+GG-607	6	property	S		2025	no	uid gid overflow
+GG-608	6	property	S		2026	no	jsDecode off by one
+GG-703	7	property	S		2026	no	negative expire
+GG-707	7	property	M		2024	no	timestamp cert validity
+GG-708	7	property	S		2026	no	ttl not decremented
+GG-709	7	property	M		2026	no	exp not validated
+GG-710	7	property	M		2023	no	token replay
+GG-801	8	property	S		2026	yes	json Decoder.Token read error
+GG-802	8	property	S		2026	yes	bzip2 read error
+GG-803	8	property	S		2026	yes	jsontext read errors
+GG-804	8	property	S		2026	yes	jsontext numeric accessors
+GG-805	8	property	M		2022	no	captcha verify
+GG-806	8	property	M		2023	no	verification bypass
+GG-807	8	property	S		2017	no	empty password bind
+GG-808	8	property	M		2022	no	basic auth cache
+GG-809	8	property	S		2023	no	empty token
