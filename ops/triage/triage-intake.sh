@@ -32,6 +32,14 @@ notify_verdict(){ # <verdict without the VERDICT: prefix> <message>
   local pt; pt=$(verdict_prio "$1")
   curl -s -m 10 -H "Title: fuzz triage" -H "Priority: ${pt%% *}" -H "Tags: ${pt#* }" -d "$2" "$NTFY" >/dev/null 2>&1; }
 
+notify_alert(){ [ -n "$NTFY" ] && curl -s -m 10 -H "Title: fuzz triage FAILING" -H "Priority: 4" -H "Tags: rotating_light" -d "$1" "$NTFY" >/dev/null 2>&1; }
+MAXTRIES=${MAXTRIES:-3}   # a PR whose triage run fails is retried on the next runs, up to this many times, then marked done as before
+. "$(dirname "${BASH_SOURCE[0]}")/lib-alert.sh"
+cleanup_pr(){ # pr repo W
+  git -C "$BASE/repos/$FC" worktree remove --force "$3/corpus" 2>/dev/null
+  [ -n "$2" ] && git -C "$BASE/repos/$2" worktree remove --force "$3/src/$2" 2>/dev/null
+  return 0; }
+
 sync_repo(){ # name
   local d="$BASE/repos/$1"
   if [ -d "$d/.git" ]; then gitx -C "$d" fetch -q origin '+refs/heads/main:refs/remotes/origin/main' 2>>"$BASE/logs/git.err"
@@ -110,6 +118,14 @@ while read -r n sha; do
   V="$BASE/verdicts/pr$n.md"
   { echo "# triage PR #$n (head ${sha:0:8}), $(date -u +%FT%TZ), exit $rc"; echo; cat "$W/out.md"; } > "$V"
   verdict=$(grep -m1 -E '^VERDICT:' "$W/out.md" | cut -c1-160)
+  if [ "$rc" != 0 ] || [ -z "$verdict" ]; then
+    reason=$(alert_reason "$rc" "$W/out.md" "$W/err.log"); triage_failed "$reason"
+    mkdir -p "$BASE/fails"; nf=$(( $(cat "$BASE/fails/$n-$sha" 2>/dev/null || echo 0) + 1 )); echo "$nf" > "$BASE/fails/$n-$sha"
+    log "PR #$n triage run failed (try $nf/$MAXTRIES): $reason"
+    if [ "$nf" -lt "$MAXTRIES" ]; then cleanup_pr "$n" "$repo" "$W"; ran=$((ran+1)); continue; fi
+  else
+    triage_ok
+  fi
   [ -z "$verdict" ] && verdict="VERDICT: needs-human (triage run produced no verdict, exit $rc)"
   notify_verdict "${verdict#VERDICT: }" "PR #$n: ${verdict#VERDICT: } -> https://github.com/$OWNER/$FC/pull/$n"
   if [ "$POST" = 1 ] && [ "$rc" = 0 ]; then

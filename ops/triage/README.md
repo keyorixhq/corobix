@@ -67,3 +67,12 @@ everything else (false-positive-*, duplicate, flaky, fixed-on-main, does-not-rep
 (`ops/dispatch`) or the registry already handles it. `test-verdict-prio.sh` pins the mapping. The raw rig alert
 (`notify_crash` in the fuzz runner, priority 5 by default) fires before any verdict exists; set `NOTIFY_CRASH_PRIORITY=2` in the rig's
 fuzz.conf so the verdict line is the loud one.
+
+## When the bot itself fails
+A run that exits non-zero or prints no `VERDICT:` line is a failure, not a verdict (the usual cause: the Claude login on fz-orch expired,
+which happened on 2026-12-18 and went unnoticed for a day). The PR is NOT marked done: it is retried on the next runs, up to `MAXTRIES`
+(default 3), then marked done as before. `lib-alert.sh` keeps a failure streak: from `ALERT_STREAK_MIN` (default 2) failures in a row it sends one ntfy
+line (priority 4, at most once per 6 h) and opens ONE issue "fz-orch: triage bot is failing" in `ALERT_REPO` (default keyorixhq/corobix-private),
+commented at most once a day with the last reason; the first run that produces a verdict again comments "Recovered" and closes it.
+The token in `TRIAGE_TOKEN_FILE` needs Issues: write on `ALERT_REPO`; without it the ntfy line still goes out and the log says so.
+`test-failure-alert.sh` pins the logic (fake api, no network); run it with `bash ops/triage/test-failure-alert.sh`.
