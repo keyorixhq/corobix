@@ -11,6 +11,7 @@ Commands: check | lifecycle-check | list [--all] | due [--days N] | counters | r
           | replay-inputs   (candidate inputs on current main, see fz_replay.py)
           | attach-siblings   (unindexed crasher inputs -> the record of their fuzz function, see fz_attach.py)
           | watch | latency   (upstream may already cover a record; upstream response times, see fz_watch.py)
+          | found-by-proposal   (which target found which defect, read only TSV, see fz_foundby.py)
           | canaries | intake --wave1 | shapes | waiver-checklist   (wave-1, see fz_wave1.py)
           | intake --dast FILE | dast-health   (nuclei SARIF / ZAP JSON into the registry; heartbeat gaps, see fz_dast.py)
 intake --wave1 --latest [--head] also replays each crasher on the newest release (and default
@@ -19,7 +20,7 @@ verdict: both | pin-only (fixed upstream: not-reportable, bump pin) | latest-onl
 latest-error. Report only. See fz_latest.py.
 """
 import argparse, datetime as dt, glob, json, os, re, subprocess, sys
-import fz_verdict
+import fz_verdict, fz_foundby
 
 ROOT = os.environ.get("FZ_ROOT") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("FZ_REPO") or os.path.dirname(ROOT)
@@ -227,6 +228,11 @@ def check(recs):
             v = r.get(opt_str)
             if v is not None and not isinstance(v, str):
                 errs.append(f"{fid}: {opt_str} must be a string if present")
+        if "found_by" in r:
+            errs += fz_foundby.found_by_errors(fid, r["found_by"])
+    w = fz_foundby.missing_warning(recs)
+    if w:
+        warns.append(w)
     return errs, warns
 
 
@@ -907,6 +913,13 @@ def main():
     wt.add_argument("--all", action="store_true", help="also records already reported upstream (default: only unreported ones)")
     lt = sp.add_parser("latency", help="found->reported, reported->acknowledged, reported->fixed medians; silent upstreams")
     lt.add_argument("--silent-days", type=int, default=14)
+    fb = sp.add_parser("found-by-proposal",
+                       help="read only: propose found_by (target, tool) for active records without it, as a TSV")
+    fb.add_argument("--targets-conf", action="append", metavar="FILE",
+                    help="targets.conf to resolve Fuzz functions against (repeatable; default: bump-check/*/ here "
+                         "and $FZ_PROJ/keyorix/scripts/fuzzing/targets.conf)")
+    fb.add_argument("--out", metavar="FILE", help="write the TSV here (default stdout)")
+    fb.add_argument("--all", action="store_true", help="also records that are not active")
     cv = sp.add_parser("coverage", help="per-target statement coverage table (writes COVERAGE.md with --apply)")
     cv.add_argument("--harness-dir", help="fuzz-harness checkout (default ~/proj/fuzz-harness)")
     cv.add_argument("--apply", action="store_true", help="write COVERAGE.md + index/coverage.json")
@@ -930,6 +943,8 @@ def main():
     if a.cmd == "sync-prs":
         import fz_prs
         sys.exit(fz_prs.run(sys.modules[__name__], a))
+    if a.cmd == "found-by-proposal":
+        sys.exit(fz_foundby.run(sys.modules[__name__], a))
     if a.cmd == "coverage":
         import fz_coverage
         sys.exit(fz_coverage.run(sys.modules[__name__], a))

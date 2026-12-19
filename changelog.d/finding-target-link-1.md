@@ -1,0 +1,3 @@
+### Registry
+
+- Records may carry an optional `found_by` object (`target_id`, `harness`, `oracle`, `tool`, `campaign`, `commit_under_test`) saying which target and oracle found the defect. `fz.py check` validates its shape and prints one warning counting active records without it (never an error). `fz.py found-by-proposal` reads the records and the readable `targets.conf` files and writes a read-only TSV proposing `target_id` and `tool` per record with a confidence and the evidence behind it; `docs/found-by-proposal-2026-12-19.tsv` is the first run, for review and a data PR. Nothing is written to the data repo.

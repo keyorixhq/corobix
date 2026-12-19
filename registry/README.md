@@ -48,6 +48,7 @@ python3 fz.py coverage [--harness-dir D] [--max-drop PTS] [--apply]   # per-targ
 python3 fz.py sync-prs [--id ID] [--apply] [--gh CMD | --from-json FILE]   # fix_prs[].state from GitHub (read-only query)
 python3 fz.py shapes [--since 24h] [--private-root P]   # new signatures per wave-1 target (advisory)
 python3 fz.py waiver-checklist <module> <Func> <signature>   # the five artifacts a wave-1 waiver needs
+python3 fz.py found-by-proposal [--targets-conf FILE ...] [--out FILE] [--all]   # read only: proposed found_by per record, as a TSV (see "found_by")
 python3 -m unittest discover -s tests -t tests    # run from registry/
 ```
 Values for `set` are parsed as JSON, so strings need inner quotes. An empty value clears a field.
@@ -157,8 +158,33 @@ Optional (intake / progress):
 - `exemptions`: `[{repo, path, symbol?, note?}]`, places in OUR code (a harness budget skip, a waiver) that exist only because of this defect. `repo` is `owner/name`, `path` is repo-relative. The code should carry the record id in a comment so a ratchet test in that repo can find untagged ones. When `fz.py progress` sees the defect stop reproducing on a release (and `dates.fixed` is unset) it appends `remove the exemptions tagged KFZ-...: <repo> <path>:<symbol>` to the notification. Added 2026-12-07 (azcore KFZ-2026-055: `KnownAzcoreNestedErrorBody`).
 - Pre-releases: `@latest` never returns a pre-release while a stable release exists, so a fix that ships first as `v1.24.1-beta.1` is invisible to the release track. For a record with a MERGED `fix_prs` entry or with `exemptions`, `progress` also runs the reproducer on the newest pre-release above the latest release and stores `progression.last.prerelease {version, result}`. A pre-release that no longer reproduces while the release still does sends one notification per pre-release version (it does not set `dates.fixed`).
 - `fix_prs`: `[{repo, number, state, url, note?}]`, the PRs that fix the defect. `repo` is `owner/name`, `state` is the GitHub state `OPEN` | `MERGED` | `CLOSED` (a draft is `OPEN`), `url` must be `https://github.com/<repo>/pull/<number>`, `note` is optional free text (e.g. "query half only"). `check` validates the shape and warns when a fix PR is `MERGED` on an active record without `dates.fixed`; it never sets the date.
+- `found_by`: which target, harness and oracle found the defect, so target budgets can be set from data (see "found_by" below). An object; every key optional.
 - `repro.private_path` may also point at first-party evidence kept outside this repo under `~/proj/<name>-private/` (never a public tree). As everywhere: a path, never the bytes.
 - Index files (tool-maintained, committed): `index/crashers.json` (crasher dir -> record id), `index/signatures.json` (signature -> record id).
+
+## found_by
+Optional object on a record: which target found the defect, and through which oracle. It answers "which targets pay for their CPU time", which `source` (a single word) cannot.
+
+| key | value |
+|---|---|
+| `target_id` | the `<pkg-slug>__<FuzzFunc>` id used by `scripts/fuzzing/targets.d/` (package path with `/` as `-`, two underscores, the function), or a free id for a non-Go tool |
+| `harness` | path or id of the harness that drove the target |
+| `oracle` | the check that fired: `panic`, `differential`, `round-trip`, `sequence`, ... (free text) |
+| `tool` | `native-fuzz` \| `crbx-fz vdiff` \| `learner` \| `review` \| `dast` \| `sast` \| `manual` |
+| `campaign` | campaign id or date |
+| `commit_under_test` | the commit the target ran against |
+
+Every value is a non-empty string. A value nobody knows is written `"unknown"`, never guessed (an `"unknown"` is an answer; a missing key says nobody looked). `check` rejects a `found_by` that is not an object, a key outside the table, a non-string or empty value, and a `tool` outside the list (other than `"unknown"`). It also prints ONE warning counting the active records without `found_by`; that is a count, never an error, so nothing breaks while records are backfilled.
+
+Target and oracle are separate on purpose: `oracle-gap` is the largest class, and there the oracle or harness that was missing is what changed, not the target.
+
+### found-by-proposal (read only)
+`python3 fz.py found-by-proposal --targets-conf <keyorix>/scripts/fuzzing/targets.conf [--targets-conf <more>] --out docs/found-by-proposal-<date>.tsv` reads the records and writes a TSV: `record_id`, `proposed_target_id`, `proposed_tool`, `evidence`, `confidence`. It never edits a record, never reads crash bytes (only paths and text the records already hold), and the TSV is applied by a human through a data PR, not by the tool. Without `--targets-conf` it reads `bump-check/*/targets.conf` of the data repo and `$FZ_PROJ/keyorix/scripts/fuzzing/targets.conf`. A summary goes to stderr.
+
+- `high`: `repro.private_path` or the title names a `Fuzz...` function. `low`: only a referenced `crashers[]` directory names it (or, when none does, `repro.regression_test` or `notes`). `none`: nothing names one; the target is `unknown`.
+- The target id comes from a `targets.conf` row when exactly one matches the function (using the crasher directory as a package hint). When the function is in no readable `targets.conf` the id is `<record module with / as ->__<Func>`, and the evidence column says so. When the function is in several packages and the record names none, the id is `unknown__<Func>`.
+- The tool is `dast` or `review` from `source`, `crbx-fz vdiff`/`learner`/`sast` only when the title or notes say so (quoted in the evidence), `native-fuzz` when a path, title or crasher directory names a Go `Fuzz...` function, otherwise `unknown`.
+- Cannot know: which of several credited parties found it when a target and the oracle that fired both changed in one campaign (the TSV credits the target the record names, never the oracle); the oracle, harness, campaign and commit (no record field carries them, so they are not proposed); and anything for a record whose text never names a function.
 
 ## When something happens
 - Filed a report: `python3 fz.py reported ID --channel ... --url ...` (sets `dates.reported`, `channel`, a link and `next`; the 90-day clock starts for vulnerability records, defects have none). Add `advisory` by hand when the advisory has an id.
