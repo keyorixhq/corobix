@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "algo": "ucb1",
+  "slice_seconds": 900,
+  "min_slice_seconds": 120,
+  "floor": { "seconds": 300, "window_seconds": 86400 },
+  "reward": { "scale_new_interesting_per_core_min": 1.0, "crash_bonus": 0.5 },
+  "ucb1": { "c": 0.5, "window": 0, "prior_mean": 0.2, "prior_pulls": 2 },
+  "exp3": { "gamma": 0.1 },
+  "prior": {
+    "churn_weight": 1.0,
+    "churn_cap_lines": 2000,
+    "survivor_weight": 1.0,
+    "survivor_cap": 20,
+    "coverage_floor": 0.1,
+    "sink_kind": {
+      "deserialize": 1.5,
+      "template-regexp": 1.3,
+      "sql": 1.3,
+      "exec": 1.3,
+      "fs-path": 1.2,
+      "net-out": 1.2,
+      "crypto-compare": 1.0,
+      "default": 1.0
+    },
+    "trust_boundary": {
+      "external": 1.5,
+      "authenticated": 1.2,
+      "internal": 1.0,
+      "unknown": 1.0
+    }
+  }
+}

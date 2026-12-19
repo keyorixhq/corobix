@@ -26,6 +26,8 @@ echo "== cgo oracles (cgo/): vet + test =="
 ( cd cgo && go vet ./... && go test ./... )
 echo "== engine (engine/): vet + test =="
 ( cd engine && go vet ./... && go test ./... )
+echo "== fuzz-sched (tools/fuzz-sched/): vet + test =="
+( cd tools/fuzz-sched && go vet ./... && go test ./... )
 
 
 # Version matches keyorix's own ci.yml pin (golang.org/x/vuln/cmd/govulncheck@v1.8.0) --

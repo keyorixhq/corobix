@@ -1,0 +1,1 @@
+- runner: opt-in `SCHED=bandit` plans each slice with the new `tools/fuzz-sched` (UCB1 or EXP3 over targets, reward = new-interesting per core-minute plus a crash bonus, per-target time floor, transparent risk prior). Default off; the runner is unchanged when the flag is off. The gain on real targets is unmeasured; the A/B is pre-registered in `docs/PREREG-bandit-vs-static.md`.
