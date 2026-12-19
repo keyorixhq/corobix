@@ -1,0 +1,72 @@
+package netutil
+
+// Rediscovery overlay for the gosentry pilot (candidate nat64-ssrf).
+//
+// The fuzz target FuzzIPv4EmbeddingSSRFParity was introduced by the same commit
+// that fixed the bug, so it does not exist in the fix commit's parent. This file
+// is the target from the fix commit with three changes, all marked "OVERLAY":
+//
+//  1. the NAT64 prefix is a local variable, because the fix commit's
+//     nat64WellKnownPrefix does not exist in the vulnerable tree (the same file
+//     compiles on both sides);
+//  2. the oracle body is a named function so the validity test can drive the
+//     exact same assertions;
+//  3. the f.Add seed set keeps only the public-address seeds, so the starting
+//     corpus contains no input that triggers the bug.
+
+import (
+	"fmt"
+	"net"
+	"testing"
+)
+
+// OVERLAY 1: local copy of 64:ff9b::/96 (RFC 6052 well-known NAT64 prefix).
+var rediscoverNAT64Prefix = net.ParseIP("64:ff9b::")
+
+// OVERLAY 2: the oracle, unchanged apart from taking its inputs as arguments.
+func checkIPv4EncodingParity(t *testing.T, a, b, c, d byte) {
+	if a == 0 {
+		return // 0.0.0.0/8 reserved; compat form collides with ::/::1
+	}
+	v4 := net.IPv4(a, b, c, d)
+	want := IsPrivateOrLinkLocal(v4)
+
+	mapped := net.ParseIP(fmt.Sprintf("::ffff:%d.%d.%d.%d", a, b, c, d))
+
+	nat64 := make(net.IP, net.IPv6len)
+	copy(nat64, rediscoverNAT64Prefix)
+	nat64[12], nat64[13], nat64[14], nat64[15] = a, b, c, d
+
+	compat := make(net.IP, net.IPv6len)
+	compat[12], compat[13], compat[14], compat[15] = a, b, c, d
+
+	for _, enc := range []struct {
+		name string
+		ip   net.IP
+	}{
+		{"ipv4-mapped", mapped},
+		{"nat64-wellknown", nat64},
+		{"ipv4-compatible", compat},
+	} {
+		if enc.ip == nil {
+			t.Fatalf("failed to build %s encoding for %d.%d.%d.%d", enc.name, a, b, c, d)
+		}
+		if got := IsPrivateOrLinkLocal(enc.ip); got != want {
+			t.Fatalf("ENCODING PARITY: IsPrivateOrLinkLocal disagrees for host %d.%d.%d.%d: raw=%v but %s(%s)=%v — same host, different SSRF verdict across encodings is a blocklist gap", a, b, c, d, want, enc.name, enc.ip, got)
+		}
+	}
+}
+
+func FuzzIPv4EmbeddingSSRFParity(f *testing.F) {
+	// OVERLAY 3: public addresses and the public neighbours of private-range
+	// boundaries only. The original seed list also held private addresses, which
+	// trip the bug on the vulnerable tree at seed-replay time.
+	seeds := [][4]byte{
+		{8, 8, 8, 8}, {1, 1, 1, 1}, {93, 184, 216, 34}, {169, 253, 255, 255},
+		{11, 0, 0, 1}, {172, 15, 0, 1}, {100, 63, 255, 255},
+	}
+	for _, s := range seeds {
+		f.Add(s[0], s[1], s[2], s[3])
+	}
+	f.Fuzz(checkIPv4EncodingParity)
+}

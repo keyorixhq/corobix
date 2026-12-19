@@ -1,0 +1,24 @@
+package saml
+
+import (
+	"encoding/base64"
+	"testing"
+)
+
+// TestRediscoverRepro is the validity probe for candidate saml-epilogue: the
+// harness-signed response with a comment appended after the root element, driven
+// through the same oracle as FuzzParseResponse. It must FAIL on the vulnerable
+// tree and PASS on the fix commit. rediscover.sh runs the engines with
+// -run '^$', so this test never executes during a measurement.
+//
+// A signed response embeds a per-run key and a 90 s validity window, so no saved
+// byte reproducer can exist for this target; the input is rebuilt here.
+func TestRediscoverRepro(t *testing.T) {
+	fx := newRediscoverFixture(t)
+	raw, err := base64.StdEncoding.DecodeString(fx.validResponse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mutated := base64.StdEncoding.EncodeToString(append(raw, []byte("<!-- epilogue -->")...))
+	fx.check(t, mutated)
+}

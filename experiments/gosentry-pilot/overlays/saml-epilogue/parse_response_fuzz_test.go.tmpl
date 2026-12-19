@@ -1,0 +1,196 @@
+package saml
+
+// Rediscovery overlay for the gosentry pilot (candidate saml-epilogue).
+//
+// FuzzParseResponse was introduced by the same commit that fixed the bug, so it
+// does not exist in the fix commit's parent. This file is that target with these
+// changes, all marked "OVERLAY":
+//
+//  1. fixture construction is a function (newRediscoverFixture) and the oracle a
+//     named function (checkRediscoverResponse), so the validity test drives the
+//     same code as the fuzz target;
+//  2. csaml.TimeNow is pinned to the instant the fixture was signed. The signed
+//     assertion is valid for MaxIssueDelay (90 s) of wall time; without the pin
+//     the base input silently stops verifying 90 s into a run and the bug becomes
+//     unreachable for any budget above that;
+//  3. the "valid response + trailing garbage" seed is dropped: on a response whose
+//     base64 length has no padding it IS the reproducer, so it must not be in the
+//     starting corpus.
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/base64"
+	"fmt"
+	"math/big"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	csaml "github.com/crewjam/saml"
+
+	"github.com/keyorixhq/keyorix/internal/fuzzutil"
+)
+
+type rediscoverFixture struct {
+	p             *Provider
+	acsURL        string
+	validResponse string
+}
+
+func newRediscoverFixture(tb testing.TB) *rediscoverFixture {
+	const idpEntityID = "https://idp.example/entity"
+	const spEntityID = "https://keyorix.internal/saml/corp/metadata"
+	const acsURL = "https://keyorix.internal/auth/saml/corp/acs"
+
+	priv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	// OVERLAY 2: one fixed instant for signing and for every later validation.
+	now := time.Now().UTC()
+	csaml.TimeNow = func() time.Time { return now }
+	tmpl := x509.Certificate{
+		SerialNumber: big.NewInt(42),
+		Subject:      pkix.Name{CommonName: "fuzz-idp-signing"},
+		NotBefore:    now.Add(-time.Hour),
+		NotAfter:     now.Add(24 * 365 * time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &tmpl, &tmpl, &priv.PublicKey, priv)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	idpCert, err := x509.ParseCertificate(der)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	idpMD := []byte(fmt.Sprintf(`<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="%s">
+  <IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+    <KeyDescriptor use="signing">
+      <KeyInfo xmlns="http://www.w3.org/2000/09/xmldsig#">
+        <X509Data><X509Certificate>%s</X509Certificate></X509Data>
+      </KeyInfo>
+    </KeyDescriptor>
+    <SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="https://idp.example/sso"/>
+  </IDPSSODescriptor>
+</EntityDescriptor>`, idpEntityID, base64.StdEncoding.EncodeToString(der)))
+
+	p, err := NewProvider(Config{
+		Name:              "corp",
+		IDPMetadataXML:    idpMD,
+		SPEntityID:        spEntityID,
+		ACSURL:            acsURL,
+		AllowIDPInitiated: true,
+		EmailAttr:         "mail",
+		NameAttr:          "cn",
+		GroupsAttr:        "eduPersonAffiliation",
+	})
+	if err != nil {
+		tb.Fatal(err)
+	}
+
+	idpMetadataURL, err := url.Parse(idpEntityID)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	idp := &csaml.IdentityProvider{Key: priv, Certificate: idpCert, MetadataURL: *idpMetadataURL}
+	spMetadata := p.sp.Metadata()
+
+	var acsEndpoint *csaml.IndexedEndpoint
+	var spssoDescriptor *csaml.SPSSODescriptor
+	for i := range spMetadata.SPSSODescriptors {
+		d := spMetadata.SPSSODescriptors[i]
+		for j := range d.AssertionConsumerServices {
+			ep := d.AssertionConsumerServices[j]
+			if ep.Binding == csaml.HTTPPostBinding {
+				acsEndpoint = &ep
+				spssoDescriptor = &d
+				break
+			}
+		}
+		if acsEndpoint != nil {
+			break
+		}
+	}
+	if acsEndpoint == nil {
+		tb.Fatal("SP metadata advertises no HTTP-POST ACS endpoint")
+	}
+
+	idpReq := &csaml.IdpAuthnRequest{
+		IDP:                     idp,
+		HTTPRequest:             httptest.NewRequest(http.MethodGet, "https://idp.example/sso", nil),
+		RelayState:              "return-here",
+		ServiceProviderMetadata: spMetadata,
+		SPSSODescriptor:         spssoDescriptor,
+		ACSEndpoint:             acsEndpoint,
+		Now:                     now,
+	}
+	session := &csaml.Session{
+		ID:             "sess-1",
+		CreateTime:     now,
+		ExpireTime:     now.Add(time.Hour),
+		NameID:         "user@corp.example",
+		UserEmail:      "user@corp.example",
+		UserCommonName: "User Corp",
+		Groups:         []string{"admins", "devs"},
+	}
+	if err := (csaml.DefaultAssertionMaker{}).MakeAssertion(idpReq, session); err != nil {
+		tb.Fatal(err)
+	}
+	form, err := idpReq.PostBinding()
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return &rediscoverFixture{p: p, acsURL: acsURL, validResponse: form.SAMLResponse}
+}
+
+// OVERLAY 1: the original fuzz body, unchanged apart from the receiver.
+func (fx *rediscoverFixture) check(t *testing.T, samlResponse string) {
+	body := url.Values{"SAMLResponse": {samlResponse}}.Encode()
+	req := httptest.NewRequest(http.MethodPost, fx.acsURL, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if err := req.ParseForm(); err != nil {
+		return // malformed form encoding is not what this target exercises
+	}
+
+	var info *AssertionInfo
+	var perr error
+	fuzzutil.Guard(t.Fatalf, "saml.Provider.ParseResponse", func() {
+		info, perr = fx.p.ParseResponse(req, nil)
+	})
+
+	if perr != nil {
+		if info != nil {
+			t.Fatalf("ParseResponse returned an error but a non-nil AssertionInfo (partial success): %+v err=%v", info, perr)
+		}
+		return
+	}
+	if info == nil {
+		t.Fatalf("ParseResponse returned nil error but nil AssertionInfo")
+	}
+	if samlResponse != fx.validResponse {
+		t.Fatalf("SAML SIGNATURE BYPASS: ParseResponse accepted a response the harness never signed (subject=%q email=%q groups=%v)", info.Subject, info.Email, info.Groups)
+	}
+}
+
+func FuzzParseResponse(f *testing.F) {
+	fx := newRediscoverFixture(f)
+	validResponse := fx.validResponse
+
+	f.Add(validResponse)
+	f.Add("")
+	f.Add("not-valid-base64-!!!")
+	f.Add(base64.StdEncoding.EncodeToString([]byte("<samlp:Response/>")))
+	f.Add(base64.StdEncoding.EncodeToString([]byte("not xml")))
+	if len(validResponse) > 16 {
+		f.Add(validResponse[:len(validResponse)-8]) // truncated
+		// OVERLAY 3: the "+ trailing garbage" seed is intentionally absent.
+	}
+
+	f.Fuzz(fx.check)
+}

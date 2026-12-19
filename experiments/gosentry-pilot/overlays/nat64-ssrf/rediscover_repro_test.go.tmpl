@@ -1,0 +1,11 @@
+package netutil
+
+import "testing"
+
+// TestRediscoverRepro is the validity probe for candidate nat64-ssrf: one private
+// IPv4 host driven through the same oracle the fuzz target uses. It must FAIL on
+// the vulnerable tree and PASS on the fix commit. rediscover.sh runs the engines
+// with -run '^$', so this test never executes during a measurement.
+func TestRediscoverRepro(t *testing.T) {
+	checkIPv4EncodingParity(t, 10, 0, 0, 1)
+}

@@ -1,0 +1,83 @@
+# gosentry pilot: rediscovery benchmark protocol
+
+Question: for bugs we already fixed, how long until a native Go fuzz run and a gosentry
+(LibAFL) run each find them again from the vulnerable checkout? Criteria below were fixed
+BEFORE any measurement. Nothing in this directory has been run as a measurement.
+
+## Candidates
+
+| id | fuzz target | vulnerable parent | role |
+|---|---|---|---|
+| awssm-empty-secret (#1956) | `FuzzAWSSMConnectorResponse` in `./internal/connect` | `ca0666b0` | informative |
+| saml-epilogue (#1889) | `FuzzParseResponse` in `./internal/saml` | `9cb771d6` | informative |
+| nat64-ssrf (#1937) | `FuzzIPv4EmbeddingSSRFParity` in `./internal/netutil` | `1d76432f` | sanity tier: any private IPv4 triggers it, native finds it in milliseconds |
+| #1936 pagination OFFSET | none | n/a | DROPPED: no bug existed, the fix commit only added a harness |
+
+Full hashes, the validity proof and overlay caveats: `VALIDITY.md`. Targets for #1937 and
+#1889 were introduced by their fix commits, so a harness overlay (`overlays/`) is applied to
+the vulnerable tree; seeds are the public `f.Add` ones, without the triggering input.
+
+## What is measured
+
+Per run (`rediscover.sh`): seconds from the engine's own first fuzz-progress log line to its
+first crash line, execs at that point, crash site and fingerprint hash (sha256 of file:line),
+crash-input sha256. Not measured: crash minimisation, race/leak detection (disabled for
+gosentry), time spent building (warm run outside the budget). A crash of another class than
+the expected one is flagged (`crash_expected_class=false`) and reported, not silently counted.
+Both engines: same tree copy, same `-parallel`, same `CPU_PIN`, same wall budget, per-engine
+`GOCACHE`, fuzz cache emptied before and after. Native: `-fuzzminimizetime 0s`; gosentry has no
+equivalent flag (known asymmetry, minimisation is after the crash line so it does not affect
+the measured time).
+
+## Machine state (check with `./check-machine.sh`, it fails on a violation)
+
+- One dedicated server, nothing else running, load average below 0.5.
+- CPU governor `performance`, turbo/boost off.
+- Same `PARALLEL` and `CPU_PIN` for every run; `taskset` installed when `CPU_PIN` is set.
+- Pinned toolchains: stock Go `go1.27.5`; gosentry from `GOSENTRY_GO`, commit
+  `d29725910f180cb42f77334122c6158f38777bcf`.
+- `setup-worktrees.sh` (needs network) once, then `validate.sh` (all RESULT lines VALID), then
+  `run-matrix.sh <budget>` offline and unattended. Order is interleaved (seed, candidate,
+  engine) so drift hits both engines alike.
+
+## Calibration on the server before the matrix (not possible on the Mac)
+
+1. gosentry log patterns: run one candidate for 30 s, look at `engine.log`, set
+   `GOSENTRY_START_RE` / `GOSENTRY_CRASH_RE` if the defaults miss. Check a run reports
+   `engine_start_marker_seen=true` and `crash_expected_class=true`.
+2. gosentry seed flag: find how to seed LibAFL; set `GOSENTRY_SEED_ARGS` (`{seed}` is
+   substituted). If none exists, the JSON says `seed_applied=false` and the 3 "seeds" are 3
+   independent unseeded repeats; say so in the result.
+3. Record the chosen values in the result directory.
+
+## Pre-registered criteria
+
+Let T(c,e) be the median time-to-find over 3 seeds, a not-found run counting as the budget.
+Success of the pilot requires ALL of:
+
+- C1: on every informative candidate (2) gosentry T <= 0.5 x native T. NAT64 is excluded from
+  the ratio (native time is below timer resolution) but must be found by both engines.
+- C2: no candidate is found by native in at least 2 of 3 seeds while gosentry finds it in
+  fewer than 2 of 3.
+- C3: gosentry finds every candidate in at least 2 of 3 seeds.
+- C4: every run is mechanically valid (`invalid_start_seed_failure=false`, JSON written, no
+  hard-limit kill). An invalid run is re-run once; a second failure voids the matrix.
+
+Drop gosentry (no further investment) if: gosentry T > native T on both informative
+candidates, OR C2 or C3 fails on an informative candidate. Anything in between (e.g. C1 met on
+one of two) is "inconclusive": report it as such, no adoption decision on this evidence.
+
+Caveats that bound the claim: 3 informative-plus-sanity candidates, 3 seeds each; AWS is
+found by the decoder-mismatch oracle (ledger correction #1967), not by a crash in production
+code; SAML/NAT64 depend on harness overlays we wrote. This can show "no better" or "clearly
+better on these bugs", not general superiority.
+
+## DECIDED BY ANDREI
+
+- Budget per run (seconds): ______  (suggested 600; matrix worst case = 18 runs x (budget +
+  120 s grace + warm-up); at 600 s about 3.2 h)
+- C1 ratio: ______  (pre-set 0.5)
+- Seeds: ______  (pre-set 3)
+- Approve overlays as faithful stand-ins for the lost original targets: ______
+- Any change to the criteria after seeing data must be recorded here with the date and a
+  reason; do not edit the criteria silently.
