@@ -1,0 +1,1 @@
+- harness: `scripts/pin-report.sh` prints pinned vs newest version for every direct dependency of `targets/libs` and `targets/libs-extra` plus the shared-pin guard verdict (a failed `go list` is an error line, never a pass); `docs/pin-drift-routine.md` describes the monthly routine; shared and library pins moved to current versions after a replay of the kept inputs.
