@@ -74,10 +74,11 @@ better on these bugs", not general superiority.
 
 ## DECIDED BY ANDREI
 
-- Budget per run (seconds): ______  (suggested 600; matrix worst case = 18 runs x (budget +
+- Budget per run (seconds): 600  (decided 2026-12-19; suggested 600; matrix worst case = 18 runs x (budget +
   120 s grace + warm-up); at 600 s about 3.2 h)
-- C1 ratio: ______  (pre-set 0.5)
-- Seeds: ______  (pre-set 3)
-- Approve overlays as faithful stand-ins for the lost original targets: ______
+- C1 ratio: 0.5  (decided 2026-12-19, as pre-set)
+- Seeds: 3  (decided 2026-12-19, as pre-set)
+- Approve overlays as faithful stand-ins for the lost original targets: approved (2026-12-19); the
+  caveats in the section above stay attached to every result.
 - Any change to the criteria after seeing data must be recorded here with the date and a
   reason; do not edit the criteria silently.

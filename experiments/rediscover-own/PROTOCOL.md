@@ -165,13 +165,13 @@ repo, reason in `marker_note`); all 18 feasible rows and the 13 rebuild rows hav
 
 | field | proposal | value |
 |---|---|---|
-| go / no-go to run | after this PR is reviewed | DECIDED BY ANDREI |
-| budget per cell, repeats | 20 min x 5 (min 4) | DECIDED BY ANDREI |
-| arm list and harness variants (H1..Hk) | A0, A1 if pilot passes, AI-3 and AI-4 harnesses | DECIDED BY ANDREI |
-| gosentry pilot pass criterion | section 2 proposal | DECIDED BY ANDREI |
-| seed policy | vulnerable-commit seed corpus only | DECIDED BY ANDREI |
-| server class, workers per cell | one bench-VM class, default parallel | DECIDED BY ANDREI |
-| server hour price (EUR) | recorded separately | DECIDED BY ANDREI |
-| whether the 13 rebuild rows get a harness rebuild first | after the 18-row result | DECIDED BY ANDREI |
-| whether the 7 fixed-test rows are in the harness-variant arm | yes, 1 run each | DECIDED BY ANDREI |
-| date set.tsv is frozen | at sign-off | DECIDED BY ANDREI |
+| go / no-go to run | after this PR is reviewed | go for the gosentry pilot and arm A0 only; each run still needs a separate go (decided 2026-12-19) |
+| budget per cell, repeats | 20 min x 5 (min 4) | 20 min x 5 (decided 2026-12-19) |
+| arm list and harness variants (H1..Hk) | A0, A1 if pilot passes, AI-3 and AI-4 harnesses | A0 now; A1 only if the pilot passes; H1..Hk postponed until the AI-layer experiment is approved (decided 2026-12-19) |
+| gosentry pilot pass criterion | section 2 proposal | section 2 proposal accepted (decided 2026-12-19) |
+| seed policy | vulnerable-commit seed corpus only | vulnerable-commit seed corpus only (decided 2026-12-19) |
+| server class, workers per cell | one bench-VM class, default parallel | same bench-server class as the measurement day (EM-I120E-NVMe, 8 cores / 16 threads); `-parallel 8` (physical cores), one cell at a time (decided 2026-12-19) |
+| server hour price (EUR) | recorded separately | 0.36 EUR/h taken from the measurement-day runbook, to be re-checked with `scw` at order time and recorded in README.md (decided 2026-12-19) |
+| whether the 13 rebuild rows get a harness rebuild first | after the 18-row result | after the 18-row result (decided 2026-12-19) |
+| whether the 7 fixed-test rows are in the harness-variant arm | yes, 1 run each | postponed together with H1..Hk (decided 2026-12-19) |
+| date set.tsv is frozen | at sign-off | at the go for the first cell (decided 2026-12-19) |
