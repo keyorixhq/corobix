@@ -151,11 +151,12 @@ usage:
                     its package (proof the oracle catches a planted or known bug); exit 1 if one is missing;
                     --seeds also runs each target's starting inputs once and reports those that already fail,
                     saying whether the harness or the code under test is at fault
-  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--callee-depth N] [--cost-mutants] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]
+  crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--callee-depth N] [--operators LIST] [--cost-mutants] [--no-control] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]
                     does the harness of one target notice a bug in it? changes the function a little (a comparison
                     shifted, a condition negated), copy by copy, and counts the copies the harness catches;
                     survivors are listed for a person to read; --harness measures a hand-written harness
-                    (a package under DIR) instead of the generated one
+                    (a package under DIR) instead of the generated one; --operators adds opt-in operators
+                    (return-zero, return-error, stmt-delete, arith; 'all'), see docs/runbooks/health-operators.md
   crbx-fz plant --lib DIR --defects DIR --harness DIR [--fuzztime 60s] [--out DIR] [--name LIB] [--gen LABEL] [--telemetry DIR] --isolated
                     does a harness find planted defects? applies each patch of --defects to a copy of the
                     clean library and runs the harness (tests and seeds, then fuzzing); a harness that fails on

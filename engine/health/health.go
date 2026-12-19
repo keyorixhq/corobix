@@ -76,6 +76,9 @@ type Report struct {
 	// Cost is the cost class (--cost-mutants): its own counts, never added to the logic
 	// ones above. Nil when the option is off or no cost copy was run.
 	Cost *CostReport `json:"cost,omitempty"`
+	// Selection says how the logic copies were picked; set only with Options.Operators or
+	// Options.CalleeDepth (--operators, --callee-depth), so a run without both is unchanged.
+	Selection *Selection `json:"selection,omitempty"`
 	// Note says what the numbers do not cover. It is always set.
 	Note string `json:"note"`
 }
@@ -119,6 +122,11 @@ type Options struct {
 	// exactly what they were before the option existed. A run with it writes temp files,
 	// dials localhost and leaks goroutines: only in an isolated zone.
 	CostMutants bool
+	// Operators are the logic operators to use (see AllOperators); nil = DefaultOperators.
+	// Set, or with CalleeDepth set, the copies are ordered and cut by Select (target first,
+	// then callees by depth, position, operator; max keeps the first N) and the report has
+	// a Selection. With neither, the copies are spread over the list as they always were.
+	Operators []string
 }
 
 const noteCallees = "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. " + noteReach
@@ -194,7 +202,25 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 		return rep, err
 	}
 	var ms, costMs []Mutant
-	if opt.Callees {
+	ordered := opt.Operators != nil || opt.CalleeDepth != 0
+	if ordered {
+		ops := opt.Operators
+		if ops == nil {
+			ops = DefaultOperators
+		}
+		pool, err := MutantsOps(file, src, t.Name, t.Recv, ops)
+		if err != nil {
+			return rep, err
+		}
+		if opt.Callees {
+			cal, err := CalleeMutantsOps(file, src, t.Name, t.Recv, depth, ops)
+			if err != nil {
+				return rep, err
+			}
+			pool = append(pool, cal...)
+		}
+		ms, rep.Selection = Select(pool, max, ops)
+	} else if opt.Callees {
 		own, err := Mutants(file, src, t.Name, t.Recv, 0)
 		if err != nil {
 			return rep, err
@@ -224,6 +250,9 @@ func RunWith(root string, t target.Target, per time.Duration, max int, logf func
 	}
 	if len(ms) == 0 {
 		rep.NoMutantsReason = noMutantsReason(opt.Callees, depth, opt.CostMutants)
+		if opt.Operators != nil {
+			rep.NoMutantsReason += " (operators: " + strings.Join(opt.Operators, ",") + ")"
+		}
 	}
 	tmp, err := os.MkdirTemp("", "crbxfz-health")
 	if err != nil {

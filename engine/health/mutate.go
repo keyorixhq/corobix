@@ -41,6 +41,7 @@ type Mutant struct {
 	CalleeDepth int    `json:"callee_depth,omitempty"`
 	Source      []byte `json:"-"` // the whole file with the change applied
 	col         int    // byte column of the change on Line, for the coverage lookup
+	level       int    // call level: 0 the target, 1 a direct callee, ... (for Select)
 }
 
 // Name is a short human description: operator, line and the change.
@@ -78,6 +79,21 @@ func Mutants(filename string, src []byte, fn, recv string, max int) ([]Mutant, e
 	return spread(mutateDecl(fset, src, decl), max), nil
 }
 
+// MutantsOps is Mutants with the operators ops (see AllOperators) and no cap: the caller
+// picks with Select.
+func MutantsOps(filename string, src []byte, fn, recv string, ops []string) ([]Mutant, error) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, filename, src, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	decl := findDecl(f, fn, recv)
+	if decl == nil {
+		return nil, fmt.Errorf("function %s not found in %s", display(recv, fn), filename)
+	}
+	return mutateDeclOps(fset, src, filename, decl, setOf(ops)), nil
+}
+
 // MaxCalleeDepth is the deepest call level --callee-depth accepts.
 const MaxCalleeDepth = 4
 
@@ -103,18 +119,32 @@ func CalleeMutants(filename string, src []byte, fn, recv string, max int) ([]Mut
 // (1 = direct calls only, the same list CalleeMutants gives). A copy found below the
 // first level has CalleeDepth set.
 func CalleeMutantsDepth(filename string, src []byte, fn, recv string, depth, max int) ([]Mutant, error) {
+	ms, err := calleeMutantsOps(filename, src, fn, recv, depth, defaultSet)
+	if err != nil {
+		return nil, err
+	}
+	return spread(ms, max), nil
+}
+
+// CalleeMutantsOps is CalleeMutantsDepth with the operators ops and no cap: the caller
+// picks with Select.
+func CalleeMutantsOps(filename string, src []byte, fn, recv string, depth int, ops []string) ([]Mutant, error) {
+	return calleeMutantsOps(filename, src, fn, recv, depth, setOf(ops))
+}
+
+func calleeMutantsOps(filename string, src []byte, fn, recv string, depth int, ops opSet) ([]Mutant, error) {
 	cs, err := calleeDeclsDepth(filename, src, fn, recv, depth)
 	if err != nil {
 		return nil, err
 	}
 	var ms []Mutant
 	for _, c := range cs {
-		for _, m := range mutateDecl(c.fset, c.src, c.decl) {
-			m.File, m.Callee, m.CalleeDepth = c.path, c.name, c.mutantDepth()
+		for _, m := range mutateDeclOps(c.fset, c.src, c.path, c.decl, ops) {
+			m.File, m.Callee, m.CalleeDepth, m.level = c.path, c.name, c.mutantDepth(), c.depth
 			ms = append(ms, m)
 		}
 	}
-	return spread(ms, max), nil
+	return ms, nil
 }
 
 // calleeDecl is the declaration of a function the target calls, with the file it is in.
@@ -275,6 +305,12 @@ func recvVar(fd *ast.FuncDecl) string {
 // Two changes that give the same source are one copy: `if a == b` negated and `==`
 // flipped on the whole condition are the same program, so the second is dropped.
 func mutateDecl(fset *token.FileSet, src []byte, decl *ast.FuncDecl) []Mutant {
+	return mutateDeclOps(fset, src, "", decl, defaultSet)
+}
+
+// mutateDeclOps is mutateDecl with the operators ops; path is the file of decl (needed by
+// arith only). With the default set it gives exactly what mutateDecl always gave.
+func mutateDeclOps(fset *token.FileSet, src []byte, path string, decl *ast.FuncDecl, ops opSet) []Mutant {
 	off := func(p token.Pos) int { return fset.Position(p).Offset }
 	apply := func(edits ...edit) []byte {
 		sort.Slice(edits, func(i, j int) bool { return edits[i].at > edits[j].at })
@@ -307,16 +343,16 @@ func mutateDecl(fset *token.FileSet, src []byte, decl *ast.FuncDecl) []Mutant {
 		case *ast.BinaryExpr:
 			at := fset.Position(x.OpPos)
 			line, col := at.Line, at.Column
-			if to, ok := boundary[x.Op]; ok {
+			if to, ok := boundary[x.Op]; ok && ops[OpCmpBoundary] {
 				ms = append(ms, Mutant{Operator: "cmp-boundary", Line: line, col: col, Was: x.Op.String(), Now: to.String(),
 					Source: apply(edit{off(x.OpPos), len(x.Op.String()), to.String()})})
 			}
-			if to, ok := flip[x.Op]; ok && !wholeCond[x] {
+			if to, ok := flip[x.Op]; ok && ops[OpCmpFlip] && (!ops[OpCondNegate] || !wholeCond[x]) {
 				ms = append(ms, Mutant{Operator: "cmp-flip", Line: line, col: col, Was: x.Op.String(), Now: to.String(),
 					Source: apply(edit{off(x.OpPos), len(x.Op.String()), to.String()})})
 			}
 		case *ast.IfStmt:
-			if x.Cond != nil {
+			if x.Cond != nil && ops[OpCondNegate] {
 				a, b := off(x.Cond.Pos()), off(x.Cond.End())
 				was := string(bytes.TrimSpace(src[a:b]))
 				at := fset.Position(x.Cond.Pos())
@@ -326,6 +362,7 @@ func mutateDecl(fset *token.FileSet, src []byte, decl *ast.FuncDecl) []Mutant {
 		}
 		return true
 	})
+	ms = append(ms, optInMutants(fset, src, path, decl, ops)...)
 	sort.SliceStable(ms, func(i, j int) bool { return ms[i].Line < ms[j].Line })
 	return dedupe(ms)
 }

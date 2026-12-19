@@ -13,7 +13,10 @@ crbx-fz health --target ID --callee-depth 3 [--cost-mutants] [--time 5s] [--max 
   depth N. Each function is changed once, at the shallowest depth; the target is skipped; recursion is safe.
 - A call counts as before: plain `f(...)`, or `r.m(...)` on the receiver variable of the method that holds the call
   (each visited method uses its own); same directory; no `_test.go`; not interfaces, function values or other packages.
-- `--max` spreads over the whole list (target, then callees by depth); `--cost-mutants` takes the same depth.
+- An explicit `--callee-depth` (any N, 1 included) orders the copies (target first, then callees by depth, file,
+  position, operator) and `--max` keeps the first N, so raising the depth never changes the copies already picked; the
+  JSON has a `selection` object. `--callees` alone keeps the old spread over the whole list. `--cost-mutants` takes the
+  same depth (its copies are still spread). See `docs/runbooks/health-operators.md`.
 - JSON: each copy found below depth 1 has `callee_depth` (omitted for the target's own and depth-1 copies); the report
   has `callee_depth` when N > 1. The note says `... that it calls directly` for 1 and `... to depth N` otherwise.
 - No copy at all: the report has `no_mutants_reason` (e.g. "no logic operators in the target and in callees to depth 3");

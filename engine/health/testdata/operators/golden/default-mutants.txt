@@ -1,0 +1,1271 @@
+== testdata/calleedepth/chain.go Target own max=0: 0
+== testdata/calleedepth/chain.go Target callees depth=1 max=0: 0
+== testdata/calleedepth/chain.go Target callees depth=2 max=0: 0
+== testdata/calleedepth/chain.go Target callees depth=3 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|3|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|3|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go Target callees depth=4 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|3|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|3|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go Target own max=3: 0
+== testdata/calleedepth/chain.go Target callees depth=1 max=3: 0
+== testdata/calleedepth/chain.go Target callees depth=2 max=3: 0
+== testdata/calleedepth/chain.go Target callees depth=3 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|3|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|3|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go Target callees depth=4 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|3|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|3|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go Target own max=20: 0
+== testdata/calleedepth/chain.go Target callees depth=1 max=20: 0
+== testdata/calleedepth/chain.go Target callees depth=2 max=20: 0
+== testdata/calleedepth/chain.go Target callees depth=3 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|3|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|3|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go Target callees depth=4 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|3|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|3|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a own max=0: 0
+== testdata/calleedepth/chain.go a callees depth=1 max=0: 0
+== testdata/calleedepth/chain.go a callees depth=2 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a callees depth=3 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a callees depth=4 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a own max=3: 0
+== testdata/calleedepth/chain.go a callees depth=1 max=3: 0
+== testdata/calleedepth/chain.go a callees depth=2 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a callees depth=3 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a callees depth=4 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a own max=20: 0
+== testdata/calleedepth/chain.go a callees depth=1 max=20: 0
+== testdata/calleedepth/chain.go a callees depth=2 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a callees depth=3 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go a callees depth=4 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|2|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|2|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b own max=0: 0
+== testdata/calleedepth/chain.go b callees depth=1 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=2 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=3 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=4 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b own max=3: 0
+== testdata/calleedepth/chain.go b callees depth=1 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=2 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=3 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=4 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b own max=20: 0
+== testdata/calleedepth/chain.go b callees depth=1 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=2 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=3 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go b callees depth=4 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|chain.go|c|0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|chain.go|c|0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c own max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=1 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=2 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=3 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=4 max=0: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c own max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=1 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=2 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=3 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=4 max=3: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c own max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=1 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=2 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=3 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go c callees depth=4 max=20: 2
+cond-negate||11:5|len(p) > 2|!(len(p) > 2)|||0|7024d88c533fcdfe9a7bb35f812a82ae8982e67b07d35cbfe26300bb46222c6d
+cmp-boundary||11:12|>|>=|||0|71db21520e28aaf2b518e9f3647d20d6514231f9c8bfd74f3e9d13e705cac71f
+== testdata/calleedepth/chain.go Two own max=0: 0
+== testdata/calleedepth/chain.go Two callees depth=1 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=2 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=3 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=4 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two own max=3: 0
+== testdata/calleedepth/chain.go Two callees depth=1 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=2 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=3 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=4 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two own max=20: 0
+== testdata/calleedepth/chain.go Two callees depth=1 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=2 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=3 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Two callees depth=4 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 own max=0: 0
+== testdata/calleedepth/chain.go d1 callees depth=1 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=2 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=3 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=4 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 own max=3: 0
+== testdata/calleedepth/chain.go d1 callees depth=1 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=2 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=3 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=4 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 own max=20: 0
+== testdata/calleedepth/chain.go d1 callees depth=1 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=2 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=3 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go d1 callees depth=4 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|chain.go|shared|0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|chain.go|shared|0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared own max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=1 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=2 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=3 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=4 max=0: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared own max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=1 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=2 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=3 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=4 max=3: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared own max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=1 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=2 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=3 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go shared callees depth=4 max=20: 2
+cond-negate||23:5|len(p) < 4|!(len(p) < 4)|||0|f089671bd931b77804722139badede9464ac0813ee35c615212d242d19eb2527
+cmp-boundary||23:12|<|<=|||0|3d7bbfa0584aca783a037dacb93c9f1408a5b107b47e4cc78da32efa5cf58201
+== testdata/calleedepth/chain.go Ping own max=0: 0
+== testdata/calleedepth/chain.go Ping callees depth=1 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=2 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=3 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=4 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping own max=3: 0
+== testdata/calleedepth/chain.go Ping callees depth=1 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=2 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=3 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=4 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping own max=20: 0
+== testdata/calleedepth/chain.go Ping callees depth=1 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=2 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=3 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Ping callees depth=4 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|chain.go|Pong|0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong own max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=1 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=2 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=3 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=4 max=0: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong own max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=1 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=2 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=3 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=4 max=3: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong own max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=1 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=2 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=3 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Pong callees depth=4 max=20: 1
+cond-negate||33:5|len(p) == 9|!(len(p) == 9)|||0|ba9723dbf59d87326da55352ed71efdf7d83ea94553ee7b0512dc08d18a19c58
+== testdata/calleedepth/chain.go Deep own max=0: 0
+== testdata/calleedepth/chain.go Deep callees depth=1 max=0: 0
+== testdata/calleedepth/chain.go Deep callees depth=2 max=0: 0
+== testdata/calleedepth/chain.go Deep callees depth=3 max=0: 0
+== testdata/calleedepth/chain.go Deep callees depth=4 max=0: 0
+== testdata/calleedepth/chain.go Deep own max=3: 0
+== testdata/calleedepth/chain.go Deep callees depth=1 max=3: 0
+== testdata/calleedepth/chain.go Deep callees depth=2 max=3: 0
+== testdata/calleedepth/chain.go Deep callees depth=3 max=3: 0
+== testdata/calleedepth/chain.go Deep callees depth=4 max=3: 0
+== testdata/calleedepth/chain.go Deep own max=20: 0
+== testdata/calleedepth/chain.go Deep callees depth=1 max=20: 0
+== testdata/calleedepth/chain.go Deep callees depth=2 max=20: 0
+== testdata/calleedepth/chain.go Deep callees depth=3 max=20: 0
+== testdata/calleedepth/chain.go Deep callees depth=4 max=20: 0
+== testdata/calleedepth/chain.go e1 own max=0: 0
+== testdata/calleedepth/chain.go e1 callees depth=1 max=0: 0
+== testdata/calleedepth/chain.go e1 callees depth=2 max=0: 0
+== testdata/calleedepth/chain.go e1 callees depth=3 max=0: 0
+== testdata/calleedepth/chain.go e1 callees depth=4 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|4|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|4|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e1 own max=3: 0
+== testdata/calleedepth/chain.go e1 callees depth=1 max=3: 0
+== testdata/calleedepth/chain.go e1 callees depth=2 max=3: 0
+== testdata/calleedepth/chain.go e1 callees depth=3 max=3: 0
+== testdata/calleedepth/chain.go e1 callees depth=4 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|4|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|4|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e1 own max=20: 0
+== testdata/calleedepth/chain.go e1 callees depth=1 max=20: 0
+== testdata/calleedepth/chain.go e1 callees depth=2 max=20: 0
+== testdata/calleedepth/chain.go e1 callees depth=3 max=20: 0
+== testdata/calleedepth/chain.go e1 callees depth=4 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|4|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|4|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e2 own max=0: 0
+== testdata/calleedepth/chain.go e2 callees depth=1 max=0: 0
+== testdata/calleedepth/chain.go e2 callees depth=2 max=0: 0
+== testdata/calleedepth/chain.go e2 callees depth=3 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|3|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|3|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e2 callees depth=4 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|3|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|3|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e2 own max=3: 0
+== testdata/calleedepth/chain.go e2 callees depth=1 max=3: 0
+== testdata/calleedepth/chain.go e2 callees depth=2 max=3: 0
+== testdata/calleedepth/chain.go e2 callees depth=3 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|3|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|3|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e2 callees depth=4 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|3|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|3|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e2 own max=20: 0
+== testdata/calleedepth/chain.go e2 callees depth=1 max=20: 0
+== testdata/calleedepth/chain.go e2 callees depth=2 max=20: 0
+== testdata/calleedepth/chain.go e2 callees depth=3 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|3|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|3|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e2 callees depth=4 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|3|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|3|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 own max=0: 0
+== testdata/calleedepth/chain.go e3 callees depth=1 max=0: 0
+== testdata/calleedepth/chain.go e3 callees depth=2 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 callees depth=3 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 callees depth=4 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 own max=3: 0
+== testdata/calleedepth/chain.go e3 callees depth=1 max=3: 0
+== testdata/calleedepth/chain.go e3 callees depth=2 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 callees depth=3 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 callees depth=4 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 own max=20: 0
+== testdata/calleedepth/chain.go e3 callees depth=1 max=20: 0
+== testdata/calleedepth/chain.go e3 callees depth=2 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 callees depth=3 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e3 callees depth=4 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|2|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|2|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 own max=0: 0
+== testdata/calleedepth/chain.go e4 callees depth=1 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=2 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=3 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=4 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 own max=3: 0
+== testdata/calleedepth/chain.go e4 callees depth=1 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=2 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=3 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=4 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 own max=20: 0
+== testdata/calleedepth/chain.go e4 callees depth=1 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=2 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=3 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e4 callees depth=4 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|chain.go|e5|0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|chain.go|e5|0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 own max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=1 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=2 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=3 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=4 max=0: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 own max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=1 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=2 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=3 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=4 max=3: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 own max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=1 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=2 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=3 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/chain.go e5 callees depth=4 max=20: 2
+cond-negate||51:5|len(p) >= 7|!(len(p) >= 7)|||0|33933dabace4d6f3d5d82807b3e0a7facd7db114d5d548073139595c2e752e02
+cmp-boundary||51:12|>=|>|||0|ca188aa58b6994c07c3952305d4661d0946967a14d975bd4a087a2a4a5781f3d
+== testdata/calleedepth/method.go R.Top own max=0: 0
+== testdata/calleedepth/method.go R.Top callees depth=1 max=0: 0
+== testdata/calleedepth/method.go R.Top callees depth=2 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top callees depth=3 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top callees depth=4 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top own max=3: 0
+== testdata/calleedepth/method.go R.Top callees depth=1 max=3: 0
+== testdata/calleedepth/method.go R.Top callees depth=2 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top callees depth=3 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top callees depth=4 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top own max=20: 0
+== testdata/calleedepth/method.go R.Top callees depth=1 max=20: 0
+== testdata/calleedepth/method.go R.Top callees depth=2 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top callees depth=3 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.Top callees depth=4 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|2|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|2|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 own max=0: 0
+== testdata/calleedepth/method.go R.m1 callees depth=1 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=2 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=3 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=4 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 own max=3: 0
+== testdata/calleedepth/method.go R.m1 callees depth=1 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=2 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=3 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=4 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 own max=20: 0
+== testdata/calleedepth/method.go R.m1 callees depth=1 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=2 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=3 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m1 callees depth=4 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|method.go|R.m2|0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|method.go|R.m2|0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 own max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=1 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=2 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=3 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=4 max=0: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 own max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=1 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=2 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=3 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=4 max=3: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 own max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=1 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=2 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=3 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go R.m2 callees depth=4 max=20: 2
+cond-negate||12:5|len(p) > r0|!(len(p) > r0)|||0|2a13666a29cac531c01a0a46758923f44937a566a2352a3987b325cda730713c
+cmp-boundary||12:12|>|>=|||0|a36a1b509f42e72f3e14d32d16e5f7ac1b85402670cb99158bbd0964b6039542
+== testdata/calleedepth/method.go helper own max=0: 0
+== testdata/calleedepth/method.go helper callees depth=1 max=0: 0
+== testdata/calleedepth/method.go helper callees depth=2 max=0: 0
+== testdata/calleedepth/method.go helper callees depth=3 max=0: 0
+== testdata/calleedepth/method.go helper callees depth=4 max=0: 0
+== testdata/calleedepth/method.go helper own max=3: 0
+== testdata/calleedepth/method.go helper callees depth=1 max=3: 0
+== testdata/calleedepth/method.go helper callees depth=2 max=3: 0
+== testdata/calleedepth/method.go helper callees depth=3 max=3: 0
+== testdata/calleedepth/method.go helper callees depth=4 max=3: 0
+== testdata/calleedepth/method.go helper own max=20: 0
+== testdata/calleedepth/method.go helper callees depth=1 max=20: 0
+== testdata/calleedepth/method.go helper callees depth=2 max=20: 0
+== testdata/calleedepth/method.go helper callees depth=3 max=20: 0
+== testdata/calleedepth/method.go helper callees depth=4 max=20: 0
+== testdata/calleedepth/method.go R.far own max=0: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=1 max=0: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=2 max=0: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=3 max=0: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=4 max=0: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far own max=3: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=1 max=3: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=2 max=3: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=3 max=3: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=4 max=3: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far own max=20: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=1 max=20: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=2 max=20: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=3 max=20: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/calleedepth/method.go R.far callees depth=4 max=20: 2
+cond-negate||27:5|len(p) > 100|!(len(p) > 100)|||0|b6596f6c9a766dd661909402452cd7a0a1ce0ba8e7fd03154f1c35997dbd4af7
+cmp-boundary||27:12|>|>=|||0|ff5babdcaab898ecdb3cda2bc6bb99074ed4468dc55aade8e0df56c09b5f72eb
+== testdata/costfix/lib/a.go Scan own max=0: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=1 max=0: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=2 max=0: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=3 max=0: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=4 max=0: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan own max=3: 3
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Scan callees depth=1 max=3: 3
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Scan callees depth=2 max=3: 3
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Scan callees depth=3 max=3: 3
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Scan callees depth=4 max=3: 3
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Scan own max=20: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=1 max=20: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=2 max=20: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=3 max=20: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Scan callees depth=4 max=20: 4
+cmp-boundary||9:16|<|<=|||0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|||0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|||0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|||0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Name own max=0: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=1 max=0: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=2 max=0: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=3 max=0: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=4 max=0: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name own max=3: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=1 max=3: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=2 max=3: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=3 max=3: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=4 max=3: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name own max=20: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=1 max=20: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=2 max=20: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=3 max=20: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Name callees depth=4 max=20: 2
+cond-negate||19:5|len(s) > n|!(len(s) > n)|||0|46b040439226901ea40bbf13b4bfe010f133f32fee2e099897ea4e8931976163
+cmp-boundary||19:12|>|>=|||0|2e8bd1b3991b3af2f8c702f1c96ba266342e43ba1cbea0e947882797de0e3eb8
+== testdata/costfix/lib/a.go Count own max=0: 0
+== testdata/costfix/lib/a.go Count callees depth=1 max=0: 0
+== testdata/costfix/lib/a.go Count callees depth=2 max=0: 0
+== testdata/costfix/lib/a.go Count callees depth=3 max=0: 0
+== testdata/costfix/lib/a.go Count callees depth=4 max=0: 0
+== testdata/costfix/lib/a.go Count own max=3: 0
+== testdata/costfix/lib/a.go Count callees depth=1 max=3: 0
+== testdata/costfix/lib/a.go Count callees depth=2 max=3: 0
+== testdata/costfix/lib/a.go Count callees depth=3 max=3: 0
+== testdata/costfix/lib/a.go Count callees depth=4 max=3: 0
+== testdata/costfix/lib/a.go Count own max=20: 0
+== testdata/costfix/lib/a.go Count callees depth=1 max=20: 0
+== testdata/costfix/lib/a.go Count callees depth=2 max=20: 0
+== testdata/costfix/lib/a.go Count callees depth=3 max=20: 0
+== testdata/costfix/lib/a.go Count callees depth=4 max=20: 0
+== testdata/costfix/lib/a.go Wrap own max=0: 1
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+== testdata/costfix/lib/a.go Wrap callees depth=1 max=0: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap callees depth=2 max=0: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap callees depth=3 max=0: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap callees depth=4 max=0: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap own max=3: 1
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+== testdata/costfix/lib/a.go Wrap callees depth=1 max=3: 3
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Wrap callees depth=2 max=3: 3
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Wrap callees depth=3 max=3: 3
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Wrap callees depth=4 max=3: 3
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+== testdata/costfix/lib/a.go Wrap own max=20: 1
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+== testdata/costfix/lib/a.go Wrap callees depth=1 max=20: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap callees depth=2 max=20: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap callees depth=3 max=20: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Wrap callees depth=4 max=20: 5
+cond-negate||30:5|len(b) == 0|!(len(b) == 0)|||0|410c57ab03a6d3e9ed9f589a3eef22577d44b254b8e6d9fba0472ab29d975465
+cmp-boundary||9:16|<|<=|a.go|Scan|0|c1b5b29ee061e1b0c6cda62948c49366d130731d2457b7e01f348f7935897bc9
+cond-negate||10:6|b[i] == 'x' && i >= 2|!(b[i] == 'x' && i >= 2)|a.go|Scan|0|bee62f41c5dc6c31ff587d5a5d21fbea29cf2dc4138dd6cf87d9f83d569c24eb
+cmp-flip||10:11|==|!=|a.go|Scan|0|cb49922cb5fbe8f168fe9187096741049eee0a1b91aac558c0fd8c2af43c2f3c
+cmp-boundary||10:23|>=|>|a.go|Scan|0|834a4c3b58867a8945edf79c85432a37c03f40b589e67cfbffd495d6d6d26217
+== testdata/costfix/lib/a.go Unnamed own max=0: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=1 max=0: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=2 max=0: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=3 max=0: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=4 max=0: 0
+== testdata/costfix/lib/a.go Unnamed own max=3: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=1 max=3: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=2 max=3: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=3 max=3: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=4 max=3: 0
+== testdata/costfix/lib/a.go Unnamed own max=20: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=1 max=20: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=2 max=20: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=3 max=20: 0
+== testdata/costfix/lib/a.go Unnamed callees depth=4 max=20: 0
+== testdata/costfix/lib/a.go T.Method own max=0: 0
+== testdata/costfix/lib/a.go T.Method callees depth=1 max=0: 0
+== testdata/costfix/lib/a.go T.Method callees depth=2 max=0: 0
+== testdata/costfix/lib/a.go T.Method callees depth=3 max=0: 0
+== testdata/costfix/lib/a.go T.Method callees depth=4 max=0: 0
+== testdata/costfix/lib/a.go T.Method own max=3: 0
+== testdata/costfix/lib/a.go T.Method callees depth=1 max=3: 0
+== testdata/costfix/lib/a.go T.Method callees depth=2 max=3: 0
+== testdata/costfix/lib/a.go T.Method callees depth=3 max=3: 0
+== testdata/costfix/lib/a.go T.Method callees depth=4 max=3: 0
+== testdata/costfix/lib/a.go T.Method own max=20: 0
+== testdata/costfix/lib/a.go T.Method callees depth=1 max=20: 0
+== testdata/costfix/lib/a.go T.Method callees depth=2 max=20: 0
+== testdata/costfix/lib/a.go T.Method callees depth=3 max=20: 0
+== testdata/costfix/lib/a.go T.Method callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go NewPosError own max=0: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go NewPosError own max=3: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go NewPosError own max=20: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go NewPosError callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Error own max=0: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Error own max=3: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Error own max=20: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Error callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Key own max=0: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Key own max=3: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Key own max=20: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Key callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap own max=0: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap own max=3: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap own max=20: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go PosError.Unwrap callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go Request.Claims own max=0: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go Request.Claims own max=3: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go Request.Claims own max=20: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go Request.Claims callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go WithClaims own max=0: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go WithClaims own max=3: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go WithClaims own max=20: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go WithClaims callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Depth own max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Depth own max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Depth own max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Depth callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Push own max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.Push own max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.Push own max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.Push callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.note own max=0: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go Tracker.note own max=3: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go Tracker.note own max=20: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go Tracker.note callees depth=4 max=20: 0
+== testdata/operators/lib/shapes.go Marshal own max=0: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=1 max=0: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=2 max=0: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=3 max=0: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=4 max=0: 0
+== testdata/operators/lib/shapes.go Marshal own max=3: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=1 max=3: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=2 max=3: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=3 max=3: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=4 max=3: 0
+== testdata/operators/lib/shapes.go Marshal own max=20: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=1 max=20: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=2 max=20: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=3 max=20: 0
+== testdata/operators/lib/shapes.go Marshal callees depth=4 max=20: 0
+== testdata/survclass/lib/a.go Classify own max=0: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=1 max=0: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=2 max=0: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=3 max=0: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=4 max=0: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify own max=3: 3
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+== testdata/survclass/lib/a.go Classify callees depth=1 max=3: 3
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+== testdata/survclass/lib/a.go Classify callees depth=2 max=3: 3
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+== testdata/survclass/lib/a.go Classify callees depth=3 max=3: 3
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+== testdata/survclass/lib/a.go Classify callees depth=4 max=3: 3
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+== testdata/survclass/lib/a.go Classify own max=20: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=1 max=20: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=2 max=20: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=3 max=20: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c
+== testdata/survclass/lib/a.go Classify callees depth=4 max=20: 18
+cond-negate||7:5|n > 10|!(n > 10)|||0|4a8d69233be2c2547ae3a059ee82410ef1af5a9b93162a9fa1c3949bbab5503f
+cmp-boundary||7:7|>|>=|||0|08e48ca7df776aec745206921304666b735013db8c32025e0f047b4276597c10
+cond-negate||8:6|n > 100|!(n > 100)|||0|7a9eaf1837bb8e1eac79babeb6699ca48dba1e8f8929cdde2bf0347e3d565f74
+cmp-boundary||8:8|>|>=|||0|1400e8dca622355893bbf423d46d6623897c8160619a210ce7ff7e8aefdd1c84
+cond-negate||13:5|debug|!(debug)|||0|35eb5b78ab4b1624896fec98edd18c1e633d3530866a08261e8970a6a1d41260
+cond-negate||14:6|n < 0|!(n < 0)|||0|1a46bd57c834f0bcaeb5b5b990042640e339a1247abdb4f86b33cd5678d4f6aa
+cmp-boundary||14:8|<|<=|||0|48fa570546ab7e2df0aa173fd83420ff879c4d0eb0ca12a5f3d753a06c7535ac
+cond-negate||18:5|1 < 2|!(1 < 2)|||0|76e6a76fea8ee9bea81293725f82d27d1f98d2fea79b67a1592a9e3a856b34fd
+cmp-boundary||18:7|<|<=|||0|8915f648da34b1129adf25434580ddeea208a9d2ea34e1819b8cccbb501e9ba4
+cond-negate||21:5|u >= 0|!(u >= 0)|||0|d56ddc03ca98a76c3398659267e8a84cdb123789ebf4dd590ad02b2df9c270ce
+cmp-boundary||21:7|>=|>|||0|d9c1cad8c9e8f660e41720dd643ad1d390d912274bbfc9abdea12d045fc12fb4
+cond-negate||24:5|3 < 3|!(3 < 3)|||0|013398789bf75c0f05edcf54e63c48a04acb551a1c4187701f476e7d4d30d9a5
+cmp-boundary||24:7|<|<=|||0|8db2d99ef99e2a6417c0e4b87b90eb562e9e49b1a0294a578608bca183141d4a
+cond-negate||27:5|on|!(on)|||0|bc7922f062989891d199baea6093aa4ac3806626eee06a5d85221e360d49967b
+cond-negate||28:6|n > 5|!(n > 5)|||0|8ed0e26c359bfa708e57fe3a86e6789b1ce84fd870b5e1bdb73be0f10584a818
+cmp-boundary||28:8|>|>=|||0|04be7cb9bbdefadd3345a1e5fef2449b7b81459fbc7ac571f2685521e99b9a91
+cmp-boundary||33:9|<|<=|||0|26e069828b3d61e6ba4c0c21f421cd3f45434d10f98454fd707f17e30a308015
+cond-negate||37:5|n == 99|!(n == 99)|||0|20aa87919b42f8c99fea708a3a3b681c189b1ae024301bd18b09753a6953ae8c

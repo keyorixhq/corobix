@@ -1,0 +1,456 @@
+== Scan max=20 own
+{
+  "target": "lib.Scan",
+  "mutants": 4,
+  "killed": 3,
+  "survived": 1,
+  "not_built": 0,
+  "inconclusive": 0,
+  "control": "skipped",
+  "results": [
+    {
+      "operator": "cmp-boundary",
+      "line": 9,
+      "was": "\u003c",
+      "now": "\u003c=",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cond-negate",
+      "line": 10,
+      "was": "b[i] == 'x' \u0026\u0026 i \u003e= 2",
+      "now": "!(b[i] == 'x' \u0026\u0026 i \u003e= 2)",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cmp-flip",
+      "line": 10,
+      "was": "==",
+      "now": "!=",
+      "verdict": "survived",
+      "reach": "reached",
+      "survivor_class": "reachable-unobserved"
+    },
+    {
+      "operator": "cmp-boundary",
+      "line": 10,
+      "was": "\u003e=",
+      "now": "\u003e",
+      "verdict": "killed",
+      "class": "panic"
+    }
+  ],
+  "survived_reached": 1,
+  "survived_not_reached": 0,
+  "survived_reach_unknown": 0,
+  "survived_equivalent": 0,
+  "survived_reachable_unobserved": 1,
+  "survived_class_not_reached": 0,
+  "survived_unclassified": 0,
+  "totals": {
+    "wall_s": 0
+  },
+  "note": "Only the target function itself is changed, not the code it calls. Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of \u0026\u0026 or ||) or that any value differed."
+}
+== Scan max=1 own
+{
+  "target": "lib.Scan",
+  "mutants": 1,
+  "killed": 1,
+  "survived": 0,
+  "not_built": 0,
+  "inconclusive": 0,
+  "control": "skipped",
+  "results": [
+    {
+      "operator": "cmp-boundary",
+      "line": 9,
+      "was": "\u003c",
+      "now": "\u003c=",
+      "verdict": "killed",
+      "class": "panic"
+    }
+  ],
+  "survived_reached": 0,
+  "survived_not_reached": 0,
+  "survived_reach_unknown": 0,
+  "survived_equivalent": 0,
+  "survived_reachable_unobserved": 0,
+  "survived_class_not_reached": 0,
+  "survived_unclassified": 0,
+  "totals": {
+    "wall_s": 0
+  },
+  "note": "Only the target function itself is changed, not the code it calls. Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of \u0026\u0026 or ||) or that any value differed."
+}
+== Wrap max=20 callees
+{
+  "target": "lib.Wrap",
+  "mutants": 5,
+  "killed": 4,
+  "survived": 1,
+  "not_built": 0,
+  "inconclusive": 0,
+  "control": "skipped",
+  "callees": true,
+  "results": [
+    {
+      "operator": "cond-negate",
+      "line": 30,
+      "was": "len(b) == 0",
+      "now": "!(len(b) == 0)",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cmp-boundary",
+      "line": 9,
+      "was": "\u003c",
+      "now": "\u003c=",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cond-negate",
+      "line": 10,
+      "was": "b[i] == 'x' \u0026\u0026 i \u003e= 2",
+      "now": "!(b[i] == 'x' \u0026\u0026 i \u003e= 2)",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cmp-flip",
+      "line": 10,
+      "was": "==",
+      "now": "!=",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "survived",
+      "reach": "reached",
+      "survivor_class": "reachable-unobserved"
+    },
+    {
+      "operator": "cmp-boundary",
+      "line": 10,
+      "was": "\u003e=",
+      "now": "\u003e",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    }
+  ],
+  "survived_reached": 1,
+  "survived_not_reached": 0,
+  "survived_reach_unknown": 0,
+  "survived_equivalent": 0,
+  "survived_reachable_unobserved": 1,
+  "survived_class_not_reached": 0,
+  "survived_unclassified": 0,
+  "totals": {
+    "wall_s": 0
+  },
+  "note": "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of \u0026\u0026 or ||) or that any value differed."
+}
+== Wrap max=2 callees
+{
+  "target": "lib.Wrap",
+  "mutants": 2,
+  "killed": 2,
+  "survived": 0,
+  "not_built": 0,
+  "inconclusive": 0,
+  "control": "skipped",
+  "callees": true,
+  "results": [
+    {
+      "operator": "cond-negate",
+      "line": 30,
+      "was": "len(b) == 0",
+      "now": "!(len(b) == 0)",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cond-negate",
+      "line": 10,
+      "was": "b[i] == 'x' \u0026\u0026 i \u003e= 2",
+      "now": "!(b[i] == 'x' \u0026\u0026 i \u003e= 2)",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    }
+  ],
+  "survived_reached": 0,
+  "survived_not_reached": 0,
+  "survived_reach_unknown": 0,
+  "survived_equivalent": 0,
+  "survived_reachable_unobserved": 0,
+  "survived_class_not_reached": 0,
+  "survived_unclassified": 0,
+  "totals": {
+    "wall_s": 0
+  },
+  "note": "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of \u0026\u0026 or ||) or that any value differed."
+}
+== Count max=20 own
+{
+  "target": "lib.Count",
+  "mutants": 0,
+  "killed": 0,
+  "survived": 0,
+  "not_built": 0,
+  "inconclusive": 0,
+  "control": "skipped",
+  "no_mutants_reason": "no logic operators in the target (try --callees or --callee-depth N to include the functions it calls)",
+  "results": null,
+  "survived_reached": 0,
+  "survived_not_reached": 0,
+  "survived_reach_unknown": 0,
+  "survived_equivalent": 0,
+  "survived_reachable_unobserved": 0,
+  "survived_class_not_reached": 0,
+  "survived_unclassified": 0,
+  "note": "Only the target function itself is changed, not the code it calls. Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of \u0026\u0026 or ||) or that any value differed."
+}
+== Wrap max=20 callees+cost
+{
+  "target": "lib.Wrap",
+  "mutants": 5,
+  "killed": 4,
+  "survived": 1,
+  "not_built": 0,
+  "inconclusive": 0,
+  "control": "skipped",
+  "callees": true,
+  "results": [
+    {
+      "operator": "cond-negate",
+      "line": 30,
+      "was": "len(b) == 0",
+      "now": "!(len(b) == 0)",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cmp-boundary",
+      "line": 9,
+      "was": "\u003c",
+      "now": "\u003c=",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cond-negate",
+      "line": 10,
+      "was": "b[i] == 'x' \u0026\u0026 i \u003e= 2",
+      "now": "!(b[i] == 'x' \u0026\u0026 i \u003e= 2)",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cmp-flip",
+      "line": 10,
+      "was": "==",
+      "now": "!=",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "survived",
+      "reach": "reached",
+      "survivor_class": "reachable-unobserved"
+    },
+    {
+      "operator": "cmp-boundary",
+      "line": 10,
+      "was": "\u003e=",
+      "now": "\u003e",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cost-quad-time",
+      "family": "cost",
+      "line": 29,
+      "was": "(start of function)",
+      "now": "O(n^2) loop over b",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cost-alloc",
+      "family": "cost",
+      "line": 29,
+      "was": "(start of function)",
+      "now": "allocate 64*len(b) bytes, kept",
+      "verdict": "survived"
+    },
+    {
+      "operator": "cost-alloc-quad",
+      "family": "cost",
+      "line": 29,
+      "was": "(start of function)",
+      "now": "allocate min(len(b)^2, 256 MiB) bytes, kept",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cost-goroutine",
+      "family": "cost",
+      "line": 29,
+      "was": "(start of function)",
+      "now": "one goroutine per call, blocked forever",
+      "verdict": "survived"
+    },
+    {
+      "operator": "cost-disk",
+      "family": "cost",
+      "line": 29,
+      "was": "(start of function)",
+      "now": "temp file of len(b) bytes, not removed",
+      "verdict": "survived"
+    },
+    {
+      "operator": "cost-net",
+      "family": "cost",
+      "line": 29,
+      "was": "(start of function)",
+      "now": "TCP dial to 127.0.0.1:9, error ignored",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cost-quad-time",
+      "family": "cost",
+      "line": 7,
+      "was": "(start of function)",
+      "now": "O(n^2) loop over b",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cost-alloc",
+      "family": "cost",
+      "line": 7,
+      "was": "(start of function)",
+      "now": "allocate 64*len(b) bytes, kept",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "survived"
+    },
+    {
+      "operator": "cost-alloc-quad",
+      "family": "cost",
+      "line": 7,
+      "was": "(start of function)",
+      "now": "allocate min(len(b)^2, 256 MiB) bytes, kept",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    },
+    {
+      "operator": "cost-goroutine",
+      "family": "cost",
+      "line": 7,
+      "was": "(start of function)",
+      "now": "one goroutine per call, blocked forever",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "survived"
+    },
+    {
+      "operator": "cost-disk",
+      "family": "cost",
+      "line": 7,
+      "was": "(start of function)",
+      "now": "temp file of len(b) bytes, not removed",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "survived"
+    },
+    {
+      "operator": "cost-net",
+      "family": "cost",
+      "line": 7,
+      "was": "(start of function)",
+      "now": "TCP dial to 127.0.0.1:9, error ignored",
+      "file": "ROOT/lib/a.go",
+      "callee": "Scan",
+      "verdict": "killed",
+      "class": "panic"
+    }
+  ],
+  "survived_reached": 1,
+  "survived_not_reached": 0,
+  "survived_reach_unknown": 0,
+  "survived_equivalent": 0,
+  "survived_reachable_unobserved": 1,
+  "survived_class_not_reached": 0,
+  "survived_unclassified": 0,
+  "totals": {
+    "wall_s": 0
+  },
+  "cost": {
+    "class": "cost",
+    "mutants": 12,
+    "killed": 6,
+    "survived": 6,
+    "not_built": 0,
+    "inconclusive": 0,
+    "by_operator": {
+      "cost-alloc": {
+        "killed": 0,
+        "survived": 2,
+        "not_built": 0,
+        "inconclusive": 0
+      },
+      "cost-alloc-quad": {
+        "killed": 2,
+        "survived": 0,
+        "not_built": 0,
+        "inconclusive": 0
+      },
+      "cost-disk": {
+        "killed": 0,
+        "survived": 2,
+        "not_built": 0,
+        "inconclusive": 0
+      },
+      "cost-goroutine": {
+        "killed": 0,
+        "survived": 2,
+        "not_built": 0,
+        "inconclusive": 0
+      },
+      "cost-net": {
+        "killed": 2,
+        "survived": 0,
+        "not_built": 0,
+        "inconclusive": 0
+      },
+      "cost-quad-time": {
+        "killed": 2,
+        "survived": 0,
+        "not_built": 0,
+        "inconclusive": 0
+      }
+    },
+    "note": "Cost mutants add work that does not change the result (time, memory, goroutines, disk, network). A killed cost mutant means a cost oracle of the harness fired; a harness with only crash and logic oracles is EXPECTED to let them all survive, so a survivor here is not a defect of the harness unless it is meant to bound cost. These counts are not part of the logic kill rate. Not verified: that the extra work was large enough for a given oracle's limit (it is proportional to the input size, so seeds of a few bytes cost almost nothing), and that the fuzz time was long enough to reach an input that does."
+  },
+  "note": "The target function and the functions of its package that it calls directly are changed; calls further down and other packages are not. Reach is line coverage of the seeds (f.Add and testdata/fuzz) on the unchanged code; Go cannot record coverage while fuzzing, so a not-reached line may still have been run by the fuzzer. A reached survivor ran and nothing failed, but coverage does not show that the changed expression itself was evaluated (the right side of \u0026\u0026 or ||) or that any value differed."
+}

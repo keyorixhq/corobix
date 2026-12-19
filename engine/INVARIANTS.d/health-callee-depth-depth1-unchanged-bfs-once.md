@@ -5,7 +5,9 @@
 (`calleeDeclsDepth`, `CalleeMutantsDepth`, `CostMutantsDepth`).
 
 1. **Depth 1 is unchanged.** `--callees` alone, `--callee-depth 1`, `CalleeMutants` and `CostMutants(..., callees, ...)`
-   give the same copies, in the same order, with the same source bytes as before the option existed. The JSON has no
+   give the same copies, in the same order, with the same source bytes as before the option existed. Through `RunWith`
+   and the CLI, an explicitly set depth (1 included) picks the same copies but in the order of `Select` and cut to a
+   prefix by `--max` (see `health-operators-default-unchanged.md`); `--callees` alone is the old list. The JSON has no
    `callee_depth` (on a copy or on the report) and no `no_mutants_reason` unless no copy was made. Out of range
    (0, negative, above 4) is an error (exit 2 in the CLI, an error from `RunWith`), never a clamp.
 2. **Breadth first, once.** Level 1 is the calls of the target in order of first call; level 2 the calls of each level-1

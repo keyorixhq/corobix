@@ -30,6 +30,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 	callees := fs.Bool("callees", false, "also change the functions of the same package that the target calls directly (for thin wrappers with no condition of their own)")
 	calleeDepth := fs.Int("callee-depth", 1, "follow the calls of --callees transitively to this many levels (1..4; implies --callees)")
 	costMutants := fs.Bool("cost-mutants", false, "also plant COST mutants (extra work that does not change the result: time, memory, goroutines, disk, network) and report them as a separate class; they write temp files and dial 127.0.0.1:9, so run only in an isolated zone")
+	operators := fs.String("operators", "", "logic operators to use, comma-separated: "+strings.Join(health.AllOperators, ", ")+"; 'default' = "+strings.Join(health.DefaultOperators, ",")+", 'all' = every one. Given (or with --callee-depth), copies are ordered target first, then callees by depth, position, operator, --max keeps the first N, and --json has a 'selection' object")
 	noControl := fs.Bool("no-control", false, "do not run the harness on the unchanged code first")
 	metrics := fs.Bool("metrics", false, "print executions, speed and time to kill per changed copy, and measure CPU time and peak memory (Linux)")
 	telemetryDir := fs.String("telemetry", "", telemetryHelp)
@@ -41,12 +42,28 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz health: --callee-depth:", err)
 		return 2
 	}
+	var ops []string
+	if *operators != "" {
+		var err error
+		if ops, err = health.ParseOperators(*operators); err != nil {
+			fmt.Fprintln(stderr, "crbx-fz health: --operators:", err)
+			return 2
+		}
+	}
+	// Only an explicit --callee-depth switches to the ordered selection; without it the
+	// copies are picked as they always were.
+	depthSet := 0
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "callee-depth" {
+			depthSet = *calleeDepth
+		}
+	})
 	nJobs, parallel, jok := jf.resolve("health", stderr)
 	if !jok {
 		return 2
 	}
 	if fs.NArg() > 1 || *only == "" {
-		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--callee-depth N] [--cost-mutants] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]")
+		fmt.Fprintln(stderr, "usage: crbx-fz health --target ID [--time 5s] [--max 20] [--callees] [--callee-depth N] [--operators LIST] [--cost-mutants] [--no-control] [--metrics] [--harness PKGDIR [--fuzz-func NAME]] [--telemetry DIR] [--jobs N] [--parallel N] [--private-cache] [--json] [DIR]")
 		return 2
 	}
 	dir := "."
@@ -112,7 +129,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "crbx-fz health: --telemetry:", err)
 		return 2
 	}
-	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees || *calleeDepth > 1, CalleeDepth: *calleeDepth, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel, PrivateCache: *jf.privateCache, CostMutants: *costMutants})
+	rep, err := health.RunWith(root, targets[0], *per, *max, logf, health.Options{Callees: *callees || *calleeDepth > 1, CalleeDepth: depthSet, Operators: ops, NoControl: *noControl, Resources: *metrics, Telemetry: tel, Jobs: nJobs, Parallel: parallel, PrivateCache: *jf.privateCache, CostMutants: *costMutants})
 	warnTelemetry(stderr, "health", tel)
 	if err != nil {
 		fmt.Fprintln(stderr, "crbx-fz health:", err)
@@ -133,6 +150,7 @@ func cmdHealth(args []string, stdout, stderr io.Writer) int {
 		return rc
 	}
 	printHealth(stdout, rep)
+	printSelection(stdout, rep)
 	if *metrics {
 		printMetrics(stdout, rep)
 	}
@@ -145,6 +163,11 @@ func printHealth(w io.Writer, r health.Report) {
 		return
 	}
 	if r.Mutants == 0 && r.NotBuilt == 0 && r.Cost == nil {
+		if r.Selection != nil && r.NoMutantsReason != "" {
+			fmt.Fprintf(w, "%s: no change to make: %s\n", r.Target, r.NoMutantsReason)
+			fmt.Fprintln(w, r.Note)
+			return
+		}
 		fmt.Fprintf(w, "%s: no change to make in the function itself (no comparison or condition in it)\n", r.Target)
 		fmt.Fprintln(w, r.Note)
 		return
@@ -224,4 +247,13 @@ func printCost(w io.Writer, r health.Report) {
 		}
 	}
 	fmt.Fprintln(w, c.Note)
+}
+
+// printSelection says how the copies were picked, for a run with --operators or
+// --callee-depth (the only runs that have a selection).
+func printSelection(w io.Writer, r health.Report) {
+	if s := r.Selection; s != nil {
+		fmt.Fprintf(w, "selection: %d of %d copies (cut by --max: %d), operators %s; order: %s\n",
+			s.Selected, s.Pool, s.CutByMax, strings.Join(s.Operators, ","), s.Order)
+	}
 }
