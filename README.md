@@ -223,6 +223,7 @@ scripts/sat-summary.sh [-t N] [rig]  per rig: targets saturated / active / young
 targets/{libs,libs-extra}/         standalone third-party-lib fuzz target modules
 cgo/                               oracles for bugs native fuzzing cannot see in cgo code (separate Go module, see cgo/README.md)
 engine/                            crbx-fz stage tools (discover first; separate Go module, see engine/README.md)
+tools/rig-watch/                   rig watchdog: service, progress, fast-exit, PostgreSQL, resources, git, clock checks (see docs/RIG-WATCH.md)
 ```
 
 ## Contributing / reporting issues
