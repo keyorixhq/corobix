@@ -54,6 +54,33 @@ the measured time).
    independent unseeded repeats; say so in the result.
 3. Record the chosen values in the result directory.
 
+### Calibration results (server day 2026-12-20, EM-B212X-SSD, gosentry d29725910f)
+
+`calibrated-env.sh` sets the values below. Observed, not assumed:
+
+- **Warm step.** `-fuzztime 1x` is not supported with `-use-libafl`; `rediscover.sh` now skips the warm step for gosentry
+  (native keeps it). The Rust runner `golibafl` is rebuilt inside every gosentry run (about 2 min 40 s, first build
+  about 3 min 50 s). With the default `GRACE_SECONDS=120` that build alone hits the hard wall limit and the run is
+  invalid, so `GRACE_SECONDS=1200` for gosentry. Wall time of a gosentry run is therefore about 160 s longer than its budget.
+- **Workers.** `-parallel` does not set the LibAFL client count (log: `clients: 1`). A `-libafl-config` file with
+  `"cores": "<CPU_PIN list>"` gives that many clients (8 here), one more core goes to the broker. The wrapper injects it.
+- **Start marker.** The default `^fuzz: ` matches nothing for gosentry; use
+  `^\[(UserStats|Testcase) #[0-9]+\] run time: ` (`time_basis: engine-log-start`).
+- **Seeds.** No seed flag was found: `seed_applied=false`, the 3 "seeds" of a gosentry cell are 3 independent unseeded
+  repeats, and gosentry starts from an empty corpus while native starts from the pinned one (`starting_corpus_files` in the JSON). State this next to every comparison.
+- **What "found" means for gosentry.** It is LibAFL's `objectives: N >= 1` counter. The run uses `catch_hangs=true`,
+  `exec_timeout_ms=1000`, but the objective metadata files of the first matrix all say `"Crash"`, none `"Hang"`. The
+  engine log carries no failure text and the pilot does not collect the gosentry inputs, so `crash_expected_class` is
+  false for every gosentry find and the class is unknown. The inputs exist on the server under
+  `$GOCACHE/fuzz/<import path>/libafl/tree-*/<Target>/crashes/` (a file per objective plus a `.metadata`); the saml
+  target has none, matching its 0/3. A gosentry "found" counts as "objective reached (crash)", not as "the target
+  defect found", until a saved objective is replayed on the vulnerable tree and shown to fail the target's own check.
+  The first matrix (matrix-20261220-a) did not do that replay; it needs the raw input converted to the Go corpus
+  format and is the next step, with paths and sha256 only in any record.
+- **Load at start.** `loadavg_1m_at_start` is 12 for runs that follow a gosentry run (the previous run's tail), although
+  `check-machine.sh` passed at matrix start. Cells are interleaved, so the effect is spread over both engines; it is not
+  a quiet-machine start.
+
 ## Pre-registered criteria
 
 Let T(c,e) be the median time-to-find over 3 seeds, a not-found run counting as the budget.

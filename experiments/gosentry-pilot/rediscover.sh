@@ -117,8 +117,15 @@ quarantine_fuzz_cache() {
 	fi
 }
 quarantine_fuzz_cache before
-log "warming the instrumented build (1 execution, outside the budget)"
-(cd "$tree" && ${pin[@]+"${pin[@]}"} "${fuzz_cmd[@]}" -fuzztime 1x "$FUZZ_PKG") >"$run_dir/warm.log" 2>&1 || log "warm run exited non-zero (see $run_dir/warm.log); continuing"
+if [ "$engine" = gosentry ]; then
+	# -fuzztime 1x is not supported with -use-libafl (calibration 2026-12-20), and the Rust runner is rebuilt inside
+	# every gosentry run anyway; that build is covered by GRACE_SECONDS (see PROTOCOL.md, calibration results).
+	log "warm step skipped for gosentry (no -fuzztime 1x with -use-libafl); the runner build counts against GRACE_SECONDS"
+	: >"$run_dir/warm.log"
+else
+	log "warming the instrumented build (1 execution, outside the budget)"
+	(cd "$tree" && ${pin[@]+"${pin[@]}"} "${fuzz_cmd[@]}" -fuzztime 1x "$FUZZ_PKG") >"$run_dir/warm.log" 2>&1 || log "warm run exited non-zero (see $run_dir/warm.log); continuing"
+fi
 quarantine_fuzz_cache warm
 if [ -d "$corpus_dir" ]; then
 	# a warm-up crash would leave a new file: move any file not in the pinned starting set
