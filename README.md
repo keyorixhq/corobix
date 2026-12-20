@@ -26,6 +26,8 @@ reach for something heavier" triggers in the Keyorix project doc
 **So far: 9 vulnerabilities + 53 other defects found across 34 open-source Go libraries** via continuous fuzzing — see [`STATS.md`](STATS.md) for the breakdown by severity and category, and links to the ones already publicly disclosed. Regenerated periodically from an internal registry.
 <!-- STATS:END -->
 
+Oracles for fuzzing third-party libraries (determinism, fixpoint, chunk invariance, version differential, metamorphic, option matrix, replay) live in [`oraclekit/`](oraclekit/README.md), a stdlib-only Go module.
+
 ## Where this is going
 
 The rotation runner above solves "keep fuzzing running without babysitting
