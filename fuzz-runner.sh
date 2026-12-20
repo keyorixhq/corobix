@@ -2,6 +2,14 @@
 # fuzz-runner.sh — universal continuous-fuzz rotation runner (native go test -fuzz).
 # Config: fuzz.conf beside this script, or $FUZZ_CONF. See README.md and the
 # Keyorix project doc claude/2026-09-13-universal-corobix-spec.md.
+#
+# OOM visibility (OOM-EVENT-1): a chunk that ends with exit 137, a "signal: killed" line in the
+# go test output, or a rise of the cgroup's memory.events oom_kill counter is logged as
+# "OOM-SUSPECT <target> chunk=<dur> ..." in rotation.log, appended to $OOM_STATUS_LOG (default
+# $LOG_DIR/oom-suspect.log) and counted per day under $STATE_DIR/oom/. Crash handling is
+# unchanged (still no issue, no push); the chunk is not recorded as a clean run in the saturation
+# history. Optional, off by default: FUZZ_OOM_GOMEMLIMIT (e.g. 1500MiB) is exported as GOMEMLIMIT
+# for go test only (a per-target TARGET_ENV GOMEMLIMIT wins). See docs/OOM-SUSPECT.md.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -668,6 +676,68 @@ pick_group_size() {
   echo "$size"
 }
 
+# --- OOM-suspect detection (OOM-EVENT-1; see docs/OOM-SUSPECT.md) ---------------
+# The cgroup OOM killer ends a `go test -fuzz` coordinator with SIGKILL. Before this, such a
+# chunk looked like any other worker death ("transient worker death, not alerting"). These
+# helpers only classify and count; they never alert, push or make a network call.
+
+# cgroup_oom_kills -> the oom_kill counter of the runner's own cgroup (cgroup v2 memory.events),
+# or nothing when the file is absent/unreadable (macOS, cgroup v1, sandbox). FUZZ_CGROUP_EVENTS
+# overrides the file path (tests, unusual layouts). Read-only.
+cgroup_oom_kills() {
+  local f="${FUZZ_CGROUP_EVENTS:-}" cg v
+  if [ -z "$f" ]; then
+    cg="$(sed -n 's/^0:://p' /proc/self/cgroup 2>/dev/null | head -n 1)"
+    [ -n "$cg" ] || return 0
+    f="/sys/fs/cgroup${cg}/memory.events"
+  fi
+  [ -r "$f" ] || return 0
+  v="$(awk '$1=="oom_kill"{print $2; exit}' "$f" 2>/dev/null)"
+  [[ "$v" =~ ^[0-9]+$ ]] && echo "$v"
+  return 0
+}
+
+# oom_suspect_evidence <rc> <fn> <offset> <cgroup-before> <cgroup-after> -> prints a comma list
+# of the signals present (exit137, signal-killed, cgroup-oom_kill+N) and returns 0, or returns 1
+# when there are none. Only this slice's output (after byte <offset>) is searched.
+oom_suspect_evidence() {
+  local rc="$1" fn="$2" off="${3:-0}" before="${4:-}" after="${5:-}" ev="" out
+  [ "$rc" = 137 ] && ev="exit137"
+  out="$(tail -c +"$((off + 1))" "$LOG_DIR/${fn}.log" 2>/dev/null)"
+  grep -aq 'signal: killed' <<<"$out" && ev="${ev:+$ev,}signal-killed"
+  if [[ "$before" =~ ^[0-9]+$ && "$after" =~ ^[0-9]+$ ]] && [ "$after" -gt "$before" ]; then
+    ev="${ev:+$ev,}cgroup-oom_kill+$(( after - before ))"
+  fi
+  [ -n "$ev" ] || return 1
+  echo "$ev"
+}
+
+# record_oom_suspect <fn> <dur> <rc> <evidence>: the runner-log line, one status-log line
+# (timestamp, target, chunk, exit, evidence; tab separated) and the per-day counter. Non-fatal.
+record_oom_suspect() {
+  local fn="$1" dur="$2" rc="$3" ev="$4" ts day dir n
+  ts="$(date -u +%FT%TZ)"; day="${ts%%T*}"
+  log "OOM-SUSPECT $fn chunk=$dur exit=$rc evidence=$ev — memory kill suspected, not a clean run (counted as shortened); crash handling unchanged"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$ts" "$fn" "$dur" "$rc" "$ev" >> "${OOM_STATUS_LOG:-${LOG_DIR:-.}/oom-suspect.log}" 2>/dev/null || true
+  dir="${STATE_DIR:-${LOG_DIR:-.}}/oom"
+  mkdir -p "$dir" 2>/dev/null || return 0
+  n="$(cat "$dir/$day" 2>/dev/null || true)"; [[ "$n" =~ ^[0-9]+$ ]] || n=0
+  echo "$(( n + 1 ))" > "$dir/$day" 2>/dev/null || true
+}
+
+# oom_summary_line -> "OOM-SUSPECT chunks: today N, yesterday M" when either is non-zero, else
+# nothing. Appended to the saturation report; the per-day counter files are the source.
+oom_summary_line() {
+  local dir="${STATE_DIR:-${LOG_DIR:-.}}/oom" today yday t y
+  [ -d "$dir" ] || return 0
+  today="$(date -u +%F)"
+  yday="$(date -u -d yesterday +%F 2>/dev/null || date -u -v-1d +%F 2>/dev/null)"
+  t="$(cat "$dir/$today" 2>/dev/null || true)"; [[ "$t" =~ ^[0-9]+$ ]] || t=0
+  y="$(cat "$dir/$yday" 2>/dev/null || true)"; [[ "$y" =~ ^[0-9]+$ ]] || y=0
+  [ $(( t + y )) -gt 0 ] || return 0
+  echo "OOM-SUSPECT chunks: today $t, yesterday $y"
+}
+
 # run_target_group <i> <gsize> -> runs TARGETS[i..i+gsize) for this
 # rotation round: each member's own resolve_duration/minimize_cap_for
 # (targets in a group are not assumed to share a duration or minimize-time
@@ -682,7 +752,10 @@ pick_group_size() {
 # slice always has.
 run_target_group() {
   local i="$1" gsize="$2" gi gentry gpkg gfn gdur gmt gmbytes newrepro idx rc wkmsg usig
-  local -a group_fns=() pids=() offs=()
+  local cg0 oom_ev real_crash
+  local -a group_fns=() pids=() offs=() durs=()
+  CHUNK_OOM_SUSPECT=0
+  cg0="$(cgroup_oom_kills)"
   for (( gi = 0; gi < gsize; gi++ )); do
     group_fns+=("${TARGETS[$((i + gi))]}")
   done
@@ -690,6 +763,7 @@ run_target_group() {
   for gentry in "${group_fns[@]}"; do
     gpkg="${gentry%%|*}"; gfn="${gentry##*|}"
     gdur="$(resolve_duration "$gfn")"
+    durs+=("$gdur")
     gmt=""
     if [ "$MINIMIZE_CAP" = on ]; then
       gmbytes="$(pkg_map_bytes "$gpkg")"
@@ -708,6 +782,10 @@ run_target_group() {
     wait "${pids[$idx]}"; rc=$?
     gentry="${group_fns[$idx]}"; gpkg="${gentry%%|*}"; gfn="${gentry##*|}"
     newrepro="$(new_repro_files "$gfn")"
+    oom_ev=""; real_crash=0
+    if [ "$rc" -ne 0 ] || [ -n "$newrepro" ]; then
+      oom_ev="$(oom_suspect_evidence "$rc" "$gfn" "${offs[$idx]:-0}" "$cg0" "$(cgroup_oom_kills)")" || oom_ev=""
+    fi
     if is_signal_death "$rc"; then
       log "$gfn ($gpkg): process died by $(classify_exit "$rc" | cut -d: -f3) (exit $rc) — OS-level kill, not a Go panic. Likely a crash reached across a cgo boundary, or an OOM kill."
     fi
@@ -718,6 +796,7 @@ run_target_group() {
         quarantine_unverified "$gfn" "$usig"
         report_recurring_unverified "$gfn" "$usig"
       else
+        real_crash=1
         handle_crash "$gfn" "$gpkg" "$rc"
       fi
     elif is_signal_death "$rc"; then
@@ -727,7 +806,13 @@ run_target_group() {
     elif [ "$rc" -ne 0 ]; then
       report_nonrepro_exit "$gfn" "$rc" "${offs[$idx]:-0}"
     fi
-    record_saturation "$gfn"
+    if [ -n "$oom_ev" ] && [ "$real_crash" -eq 0 ]; then
+      record_oom_suspect "$gfn" "${durs[$idx]}" "$rc" "$oom_ev"
+      CHUNK_OOM_SUSPECT=1
+      log "$gfn: chunk cut short by a suspected OOM kill — saturation history not updated for this chunk"
+    else
+      record_saturation "$gfn"
+    fi
     stall_summary "$gfn"
   done
 }
@@ -854,7 +939,10 @@ target_env() {
 
 run_slice() {
   local pkg="$1" fn="$2" dur="$3" info slug dir gocache mt tags bin
-  local -a extra=() tagargs=()
+  local -a extra=() tagargs=() memenv=()
+  # FUZZ_OOM_GOMEMLIMIT (off by default): GOMEMLIMIT for go test only; exported before
+  # TARGET_ENV so a per-target GOMEMLIMIT still wins.
+  [ -n "${FUZZ_OOM_GOMEMLIMIT:-}" ] && memenv=("GOMEMLIMIT=$FUZZ_OOM_GOMEMLIMIT")
   # Optional 4th arg: the minimize cap already resolved by the caller (main
   # resolves it once so it can log the decision); empty = Go's default.
   mt="${4:-}"
@@ -871,7 +959,7 @@ run_slice() {
         bin="$(prebuilt_dir)/$PREBUILT_ACTIVE_SHA/$slug.tag_$(tag_slug "$tags").test"
       fi
       [ -n "$mt" ] && extra=(-test.fuzzminimizetime="$mt")
-      ( cd "$dir" && { [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"; } && exec "$bin" \
+      ( cd "$dir" && { [ "${#memenv[@]}" -eq 0 ] || export "${memenv[@]}"; } && { [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"; } && exec "$bin" \
           -test.paniconexit0 \
           -test.fuzzcachedir="$gocache/fuzz/$pkg" \
           -test.timeout=10m0s \
@@ -887,6 +975,7 @@ run_slice() {
   # Subshell + export (not the external `env`): the target's variables reach go test and
   # nothing else, and `go` stays a shell-function seam for the tests.
   (
+    [ "${#memenv[@]}" -eq 0 ] || export "${memenv[@]}"
     [ "${#TARGET_ENV[@]}" -eq 0 ] || export "${TARGET_ENV[@]}"
     go test ${tagargs[@]+"${tagargs[@]}"} "$pkg" -run='^$' -fuzz="^${fn}\$" -parallel="$PARALLEL" -fuzztime="$dur" ${extra[@]+"${extra[@]}"}
   )
@@ -1007,6 +1096,8 @@ saturation_report() {
     msg="$msg
   $fn: $(sat_verdict "$n" "$s")"
   done
+  n="$(oom_summary_line)"; [ -z "$n" ] || msg="$msg
+  $n"
   notify "$msg" 2 "bar_chart" "saturation report $(hostname)"; echo "$now" > "$stamp"; log "saturation report sent"
 }
 
@@ -1306,6 +1397,10 @@ sched_slice() {
   start=$SECONDS
   SCHED_SLICE_SECS="$secs" run_target_group "$idx" 1
   el=$(( SECONDS - start )); [ "$el" -ge 1 ] || el="$secs"
+  if [ "${CHUNK_OOM_SUSPECT:-0}" = 1 ]; then
+    log "sched: $fn slice cut short by a suspected OOM kill — not recorded"
+    return 0
+  fi
   seg="$(tail -c +"$(( off + 1 ))" "$LOG_DIR/${fn}.log" 2>/dev/null)"
   ni="$(printf '%s\n' "$seg" | grep -aoE 'new interesting: [0-9]+' | tail -1 | grep -oE '[0-9]+$')"
   execs="$(printf '%s\n' "$seg" | grep -aoE 'execs: [0-9]+' | tail -1 | grep -oE '[0-9]+$')"
