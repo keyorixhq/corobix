@@ -6,7 +6,7 @@
 # keyorixhq/fuzz-corpus (if ~/.config/fuzz-lane/issues-token exists). Crasher bytes stay on
 # this host under ~/lane/crashers; the issue carries only target, commit and path.
 #
-# This is the tracked copy. The live copy on vcd-keyorix-fuzz (~/fuzz-lane.sh) was
+# This is the tracked copy. The live copy on rig-a (~/fuzz-lane.sh) was
 # untracked until now — redeploy from here rather than editing it in place.
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -5,12 +5,12 @@ universal `fuzz-runner.sh`. Prepared 2026-09-13.
 
 | box | old runner | module | mem cap | current model |
 |-----|-----------|--------|---------|---------------|
-| `vcd-dashdiag-fuzz` | `dashdiag/scripts/fuzz-continuous.sh` | `/home/andrei/proj/dashdiag` | 6500M | auto-discover all, uniform 15m, crashers→PR |
-| `vcd-keyorix-fuzz` | `keyorix/scripts/fuzzing/run-rotation.sh` | `/opt/keyorix-fuzz/keyorix` | 5500M | curated `targets.conf`, tuned durations, crashers→`fuzz-corpus` branch |
+| `rig-b` | `dashdiag/scripts/fuzz-continuous.sh` | `/home/USER/proj/dashdiag` | 6500M | auto-discover all, uniform 15m, crashers→PR |
+| `rig-a` | `keyorix/scripts/fuzzing/run-rotation.sh` | `/opt/keyorix-fuzz/keyorix` | 5500M | curated `targets.conf`, tuned durations, crashers→`fuzz-corpus` branch |
 
 ## Validation done (non-destructive)
 
-- `fuzz-runner.sh` deployed to `/home/andrei/proj/corobix/` on both boxes
+- `fuzz-runner.sh` deployed to `/home/USER/proj/corobix/` on both boxes
   (sha256 matches the committed runner), plus a box-local `fuzz.conf` beside it.
 - **dashdiag parity: IDENTICAL** — universal `discover()` finds the same 55
   targets as dashdiag's own `scripts/fuzz-discover.sh all`.
@@ -66,12 +66,12 @@ Each rig has a dedicated write deploy key on `fuzz-corpus`, isolated behind SSH
 host alias `github-fuzzcorpus` (`migration/provision-deploy-key.sh`); confs use
 `CORPUS_REPO=git@github-fuzzcorpus:keyorixhq/fuzz-corpus.git`. Org deploy-key
 policy was enabled; all three keys registered (`ro=false`) and verified
-(`git ls-remote` rc=0). The keyorix/dashdiag PAT is left untouched. pve is live
+(`git ls-remote` rc=0). The keyorix/dashdiag PAT is left untouched. the libs rig is live
 and pushing; the vCD rigs push once cut over.
 
 ## Cutover (needs sudo — run by Andrei)
 
-`andrei` has no passwordless sudo on these boxes, so the systemd steps below
+the rig user has no passwordless sudo on these boxes, so the systemd steps below
 must be run interactively. The runner + conf are already staged; the drop-in
 override (changes only `ExecStart`, keeps User/PATH/memory caps/env) is staged
 at `~/fuzz-migrate-staging/10-harness.conf` on each box.
@@ -79,7 +79,7 @@ at `~/fuzz-migrate-staging/10-harness.conf` on each box.
 ### dashdiag (safe, recommended now)
 
 ```sh
-ssh vcd-dashdiag-fuzz
+ssh rig-b
 sudo install -m0644 ~/fuzz-migrate-staging/10-harness.conf \
   /etc/systemd/system/dashdiag-fuzz.service.d/10-harness.conf
 sudo systemctl daemon-reload
@@ -92,7 +92,7 @@ journalctl -u dashdiag-fuzz.service -n 40 --no-pager     # expect "discovered 55
 ### keyorix (also clean — crashers move from a branch push to a PR)
 
 ```sh
-ssh vcd-keyorix-fuzz
+ssh rig-a
 sudo install -m0644 ~/fuzz-migrate-staging/10-harness.conf \
   /etc/systemd/system/keyorix-fuzz.service.d/10-harness.conf
 sudo systemctl daemon-reload

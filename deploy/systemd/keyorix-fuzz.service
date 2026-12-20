@@ -5,18 +5,18 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=andrei
-Group=andrei
-Environment=HOME=/home/andrei
+User=USER
+Group=USER
+Environment=HOME=/home/USER
 Environment=PATH=/snap/go/current/bin:/usr/bin:/bin
-Environment=GOPATH=/home/andrei/go
+Environment=GOPATH=/home/USER/go
 # Rig-local secrets/env (CORPUS_REPO deploy key, etc.); optional (-) so a
 # missing file does not fail the unit. NOT tracked here — it lives only on the rig.
 EnvironmentFile=-/etc/keyorix-fuzz/config.env
 # The runner finds its config at $FUZZ_CONF, else $SCRIPT_DIR/fuzz.conf (the
 # fuzz.conf beside this runner copy). Keyorix's fuzz.conf is at
-# /home/andrei/proj/corobix/fuzz.conf.
-ExecStart=/home/andrei/proj/corobix/fuzz-runner.sh
+# /home/USER/proj/corobix/fuzz.conf.
+ExecStart=/home/USER/proj/corobix/fuzz-runner.sh
 Restart=always
 RestartSec=30
 Nice=10

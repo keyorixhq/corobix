@@ -7,12 +7,12 @@ file here (differences below are deliberate per-box facts, not architecture).
 
 | Service | Box | User | Runner copy | Conf | Caps |
 |---|---|---|---|---|---|
-| `keyorix-fuzz` | vcd-keyorix-fuzz | andrei | `~/proj/corobix/fuzz-runner.sh` | `$SCRIPT_DIR/fuzz.conf` | CPUQuota 700%, MemoryMax 5500M |
-| `dashdiag-fuzz` | vcd-dashdiag-fuzz | andrei | `~/proj/corobix/fuzz-runner.sh` | `$SCRIPT_DIR/fuzz.conf` | MemoryMax 3000M |
-| `libs-extra-fuzz` | vcd-dashdiag-fuzz | andrei | `~/proj/corobix/fuzz-runner.sh` | `FUZZ_CONF=~/proj/libs-extra-fuzz/fuzz.conf` | MemoryMax 3000M |
-| `libsfuzz` | pve01 | root | `/root/libs-fuzz/fuzz-runner.sh` | `$SCRIPT_DIR/fuzz.conf` | MemoryMax 12G |
+| `keyorix-fuzz` | rig-a | USER | `~/proj/corobix/fuzz-runner.sh` | `$SCRIPT_DIR/fuzz.conf` | CPUQuota 700%, MemoryMax 5500M |
+| `dashdiag-fuzz` | rig-b | USER | `~/proj/corobix/fuzz-runner.sh` | `$SCRIPT_DIR/fuzz.conf` | MemoryMax 3000M |
+| `libs-extra-fuzz` | rig-b | USER | `~/proj/corobix/fuzz-runner.sh` | `FUZZ_CONF=~/proj/libs-extra-fuzz/fuzz.conf` | MemoryMax 3000M |
+| `libsfuzz` | rig-c | root | `/root/libs-fuzz/fuzz-runner.sh` | `$SCRIPT_DIR/fuzz.conf` | MemoryMax 12G |
 
-Deliberate per-box differences: user (root on pve01), Go paths, `MemoryMax`
+Deliberate per-box differences: user (root on rig-c), Go paths, `MemoryMax`
 sized to each box's RAM, `CPUQuota` only where the box is shared, and
 `FUZZ_CONF` only where one runner copy serves a second conf. Everything else is
 identical: `Type=simple`, `ExecStart=<runner>`, `MemorySwapMax=0`,
@@ -36,11 +36,11 @@ service already runs `fuzz-runner.sh` via the drop-in, so there is no rush and
 no functional change; it only makes the installed unit match this file.
 
 From a checkout of this repo (e.g. your Mac), pick `<svc>` = `keyorix-fuzz` on
-vcd-keyorix-fuzz, or `dashdiag-fuzz` on vcd-dashdiag-fuzz:
+rig-a, or `dashdiag-fuzz` on rig-b:
 
 ```sh
 SVC=keyorix-fuzz            # or dashdiag-fuzz
-RIG=vcd-keyorix-fuzz        # or vcd-dashdiag-fuzz
+RIG=rig-a        # or rig-b
 scp deploy/systemd/$SVC.service "$RIG:/tmp/$SVC.service"
 
 ssh "$RIG" sudo bash -s "$SVC" <<'EOF'

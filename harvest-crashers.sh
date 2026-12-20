@@ -4,7 +4,7 @@
 #
 # Why (2026-09-21): crash saving lived only in fuzz-runner.sh's handle_crash. Over the
 # 2026-09-19..21 weekend the managed services were stopped and ad-hoc loops ran
-# `go test -fuzz` directly; 12 failing inputs on vcd-dashdiag-fuzz sat untracked in a
+# `go test -fuzz` directly; 12 failing inputs on rig-b sat untracked in a
 # checkout for ~24h — never pushed, never archived, and a watchdog judged them "old".
 # Go writes testdata/fuzz/<Fn>/<file> ONLY when a target fails, so an untracked file
 # there IS a finding — EXCEPT where a tool copies a whole corpus into testdata/ (the

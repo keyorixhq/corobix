@@ -11,26 +11,14 @@ beside the code they exercise — they can't live here (internal packages).
 
 | module | rig / service | targets |
 |---|---|---|
-| `libs/` (`keyorix-libs-fuzz`) | pve01 · `libsfuzz.service` | go-webauthn credential + `x/encoding/asn1`, golang-jwt id_token parse, crewjam/saml `ParseXMLResponse`, beevik/etree |
-| `libs-extra/` (`keyorix-libs-extra-fuzz`) | vcd-dashdiag · `libs-extra-fuzz.service` | crewjam/saml `xmlenc`, mattermost `xml-roundtrip-validator`, digitorus/timestamp, JWT signature-bypass rejection template, russellhaering/goxmldsig reference-binding bypass invariant (CVE-2026-33487 property, see the target's own doc comment) |
-| `libs-total/` (`keyorix-libs-total-fuzz`) | per-rig conf, see `examples/libs-total.conf` | total fuzzing of the whole exported surface of fxamacker/cbor, santhosh-tekuri/jsonschema, go.yaml.in/yaml (per-library lines in `libs-total/README.md`) |
-
-## Lane push discipline
-
-A library-fuzzing session commits and pushes **after every campaign chunk** (one library,
-one target group, one oracle), not at the end. Run `scripts/push-lane-branch.sh "<what this
-chunk added>"` (standalone, from the repo root, on a lane branch): it stages only the lane
-paths by name, commits with `-s`, checks the commit messages for AI-attribution lines and
-pushes with `kpush`. It refuses to stage anything under `testdata/fuzz/` — the Go fuzzer
-writes crash inputs there, and crash bytes are never stored in this repo: record the path
-and sha256 in the private report instead. Every step, skip and refusal is logged to
-`.scratch/push-lane.log`. `DRY_RUN=1` shows what would happen.
+| `libs/` (`keyorix-libs-fuzz`) | rig-c · `libsfuzz.service` | go-webauthn credential + `x/encoding/asn1`, golang-jwt id_token parse, crewjam/saml `ParseXMLResponse`, beevik/etree |
+| `libs-extra/` (`keyorix-libs-extra-fuzz`) | rig-b · `libs-extra-fuzz.service` | crewjam/saml `xmlenc`, mattermost `xml-roundtrip-validator`, digitorus/timestamp, JWT signature-rejection template, russellhaering/goxmldsig reference-binding invariant (CVE-2026-33487 property, see the target's own doc comment) |
 
 ## Detection layers per target
 - panics / crashes — native `go test -fuzz`
 - OOM / memory amplification — rig cgroup `MemoryMax` (`MemorySwapMax=0`)
 - CPU-time / algorithmic-complexity DoS — per-input `withinDeadline` (2s)
-- correctness — round-trip / re-parse / signature-bypass **rejection** invariants where a
+- correctness — round-trip / re-parse / signature **rejection** invariants where a
   *sound* one exists (see per-target comments). Note: for XML, assert "re-parse of own
   output succeeds," never byte-idempotence — XML normalization (e.g. the `&#xd;` CR
   reference) legitimately changes on round-trip and is not a bug.

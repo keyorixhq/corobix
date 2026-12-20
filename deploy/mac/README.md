@@ -37,9 +37,9 @@ pass: list (fixed hosts file) -> hash on host -> rsync -> hash on Mac == host ha
 cd <this checkout of corobix>
 scripts/check.sh                       # or: bats tests/crasher-pull.bats tests/crasher-pull-redproof.bats
 
-# 1. ssh: aliases vcd-keyorix-fuzz and vcd-dashdiag-fuzz must work non-interactively
+# 1. ssh: aliases rig-a and rig-b must work non-interactively
 #    (BatchMode) in ~/.ssh/config, with the bastion as ProxyJump, exactly as for manual pulls.
-ssh -o BatchMode=yes vcd-keyorix-fuzz true && ssh -o BatchMode=yes vcd-dashdiag-fuzz true
+ssh -o BatchMode=yes rig-a true && ssh -o BatchMode=yes rig-b true
 
 # 2. look first: a dry run changes nothing (no copy, no ledger, no delete)
 ./crasher-pull.sh --dry-run

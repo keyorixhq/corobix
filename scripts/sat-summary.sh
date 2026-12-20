@@ -24,10 +24,10 @@ CONFIRM_MIN_RUNS="${CONFIRM_MIN_RUNS:-3}"
 # state under /opt/keyorix-fuzz because its conf does not set STATE_DIR)
 rig_state() {
   case "$1" in
-    keyorix)    echo "vcd-keyorix-fuzz|/opt/keyorix-fuzz/harness-state" ;;
-    dashdiag)   echo "vcd-dashdiag-fuzz|/home/andrei/proj/dashdiag-harness-state" ;;
-    libs-extra) echo "vcd-dashdiag-fuzz|/home/andrei/proj/libs-extra-harness-state" ;;
-    libs)       echo "pve01|/root/libs-fuzz-state" ;;
+    keyorix)    echo "rig-a|/opt/keyorix-fuzz/harness-state" ;;
+    dashdiag)   echo "rig-b|/home/USER/proj/dashdiag-harness-state" ;;
+    libs-extra) echo "rig-b|/home/USER/proj/libs-extra-harness-state" ;;
+    libs)       echo "rig-c|/root/libs-fuzz-state" ;;
     *) return 1 ;;
   esac
 }
