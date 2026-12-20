@@ -12,9 +12,15 @@ git -C "$ROOT" diff --quiet HEAD -- . || die "working tree has uncommitted chang
 rm -rf "$W/mirror" "$W/pub"; mkdir -p "$W/mirror"
 while IFS= read -r line; do
   line=${line%%#*}; line=$(echo "$line" | sed 's/[[:space:]]*$//; s/^[[:space:]]*//'); [ -z "$line" ] && continue
+  case $line in '!'*) continue ;; esac
   src=${line%% =>*}; dst=${line##*=> }; [ "$src" = "$line" ] && dst=$src
   [ -e "$ROOT/$src" ] || die "manifest path missing: $src"
   mkdir -p "$W/mirror/$(dirname "$dst")"; cp -a "$ROOT/$src" "$W/mirror/$dst"
+done < "$HERE/public.manifest"
+# `!path` lines remove a path (file or directory) of the mirror again: private parts inside a published directory
+while IFS= read -r line; do
+  line=${line%%#*}; line=$(echo "$line" | sed 's/[[:space:]]*$//; s/^[[:space:]]*//')
+  case $line in '!'*) rm -rf "${W:?}/mirror/${line#!}" ;; esac
 done < "$HERE/public.manifest"
 git clone -q --depth 1 "$PUB_URL" "$W/pub" || die "cannot clone $PUB_URL"
 # make the clone's work tree equal to the mirror, leaving .git; engine/ is outside the manifest and stays as public has it

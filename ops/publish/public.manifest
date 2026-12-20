@@ -1,5 +1,6 @@
 # Paths of this repo that are mirrored to the public keyorixhq/corobix. One per line; a directory means everything under it.
 # `src => dst` maps a file to another public path. Anything not listed stays private.
+# `!path` removes a path inside a listed directory from the mirror (it stays private).
 # engine/ is deliberately NOT listed: it goes public only with an explicit "da" (first release).
 .gitignore
 CONTRIBUTING.md
@@ -42,3 +43,7 @@ scripts/sync-shared-pins.sh
 scripts/sync-stall.sh
 scripts/triage-crasher.sh
 scripts/weekly-pin-sync.sh
+# private parts inside published directories
+!targets/libs-total
+!examples/libs-total.conf
+!targets/libs-extra/testdata/fuzz
