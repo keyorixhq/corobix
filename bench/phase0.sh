@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # phase0.sh — Phase 0 fuzz-rediscovery benchmark (BASE vs AFTER, keyorix).
 #
-# Runs entirely on the bench box (pve01 CT 240 / keyorix-bench), against
+# Runs entirely on the bench box (a bench container), against
 # /opt/bench/base and /opt/bench/after (pinned keyorix checkouts, already
 # present) plus /opt/bench/corobix and /opt/bench/fuzz-corpus (deployed
 # separately via `rsync -a --exclude=.git`, NOT by this script — this box
@@ -43,7 +43,7 @@ for arg in "$@"; do
 done
 
 # ---------------------------------------------------------------------------
-# Config (env-overridable; defaults match the CT 240 layout confirmed by recon)
+# Config (env-overridable; defaults match the the bench container layout confirmed by recon)
 # ---------------------------------------------------------------------------
 GO_BIN="${GO_BIN:-/usr/local/go/bin/go}"
 command -v "$GO_BIN" >/dev/null 2>&1 || GO_BIN="$(command -v go || true)"
@@ -100,8 +100,8 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Host-load recording. This runs INSIDE CT 240, which is an unprivileged
-# LXC guest — /proc/loadavg here is the pve01 HOST's loadavg (LXC doesn't
+# Host-load recording. This runs INSIDE the bench container, which is an unprivileged
+# LXC guest — /proc/loadavg here is the bench HOST's loadavg (LXC doesn't
 # namespace it; confirmed during recon: identical numbers surfaced across
 # every CT). Recording it from here is fine for "record host load at start
 # and end of each window" but is NOT a hygiene gate — see cgroup_busy below
@@ -118,7 +118,7 @@ record_host_load() {
 # cgroup_busy — sum %CPU (ps-reported, single sample) of processes in THIS
 # container as a sanity check that nothing but our own trial is running here.
 # Not a substitute for the operator confirming host-level quiet before a
-# window (that's the pve01-side responsibility, outside this container).
+# window (that's the host-side responsibility, outside this container).
 cgroup_busy() {
 	ps -eo pcpu= | awk '{s+=$1} END{printf "%.1f", s+0}'
 }

@@ -2,14 +2,14 @@
 """phase0_partD.py — rig-history extraction from the fuzz-archive bundle.
 
 Runs on the Mac, no box needed. Two inputs:
-  1. ~/proj/fuzz-archive/2026-09-21-vcd-decommission/ (the keyorix-fuzz rig's
+  1. ~/proj/fuzz-archive/2026-09-21-rig-decommission/ (the keyorix-fuzz rig's
      final-corpus + per-cycle-log tarballs, captured at decommission time)
   2. ~/proj/fuzz-archive/fuzzing-catches-ledger.md (the running catch ledger)
 
 Honesty note, checked directly against the actual archive contents rather
 than assumed from its directory name: this bundle is a DECOMMISSION SNAPSHOT
 of the rig's final state plus ONE night's worth of dated per-cycle logs
-(home/andrei/night/{logs,phase2}/, spanning roughly 2026-09-20 16:00Z through
+(home/USER/night/{logs,phase2}/, spanning roughly 2026-09-20 16:00Z through
 2026-09-21 ~15:26Z per the janitor2.log free-space samples) -- NOT a rolling
 7-day log. "Per-target new-interesting over the last 7 days" as asked cannot
 be honestly produced from this bundle alone; this script reports what the
@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 from collections import defaultdict
 
-ARCHIVE_DIR = Path.home() / "proj/fuzz-archive/2026-09-21-vcd-decommission"
+ARCHIVE_DIR = Path.home() / "proj/fuzz-archive/2026-09-21-rig-decommission"
 LEDGER_PATH = Path.home() / "proj/fuzz-archive/fuzzing-catches-ledger.md"
 
 FUZZ_LINE = re.compile(
@@ -125,8 +125,8 @@ def main():
             "See this script's module docstring."
         ),
     }
-    testdata_tgz = ARCHIVE_DIR / "vcd-keyorix-fuzz.testdata-fuzz.tgz"
-    logs_tgz = ARCHIVE_DIR / "vcd-keyorix-fuzz.logs.tgz"
+    testdata_tgz = ARCHIVE_DIR / "rig-a.testdata-fuzz.tgz"
+    logs_tgz = ARCHIVE_DIR / "rig-a.logs.tgz"
 
     if testdata_tgz.exists():
         out["final_corpus_sizes"] = final_corpus_sizes(testdata_tgz)

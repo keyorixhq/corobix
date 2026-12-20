@@ -11,7 +11,7 @@
 	<key>ProgramArguments</key>
 	<array>
 		<string>/bin/bash</string>
-		<string>/Users/abeshkov/proj/corobix/scripts/weekly-pin-sync.sh</string>
+		<string>/Users/USER/proj/corobix/scripts/weekly-pin-sync.sh</string>
 	</array>
 	<key>StartCalendarInterval</key>
 	<dict>
@@ -23,8 +23,8 @@
 		<integer>17</integer>
 	</dict>
 	<key>StandardOutPath</key>
-	<string>/Users/abeshkov/Library/Logs/corobix-pin-sync.log</string>
+	<string>/Users/USER/Library/Logs/corobix-pin-sync.log</string>
 	<key>StandardErrorPath</key>
-	<string>/Users/abeshkov/Library/Logs/corobix-pin-sync.log</string>
+	<string>/Users/USER/Library/Logs/corobix-pin-sync.log</string>
 </dict>
 </plist>

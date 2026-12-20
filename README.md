@@ -26,8 +26,6 @@ reach for something heavier" triggers in the Keyorix project doc
 **So far: 9 vulnerabilities + 53 other defects found across 34 open-source Go libraries** via continuous fuzzing — see [`STATS.md`](STATS.md) for the breakdown by severity and category, and links to the ones already publicly disclosed. Regenerated periodically from an internal registry.
 <!-- STATS:END -->
 
-Oracles for fuzzing third-party libraries (determinism, fixpoint, chunk invariance, version differential, metamorphic, option matrix, replay) live in [`oraclekit/`](oraclekit/README.md), a stdlib-only Go module.
-
 ## Where this is going
 
 The rotation runner above solves "keep fuzzing running without babysitting
@@ -222,9 +220,7 @@ templates/fuzz-rig.service.tmpl    systemd unit template
 tests/runner.bats                  unit tests for the pure functions
 scripts/check.sh                   local pre-PR gate (shellcheck + bats + go vet + govulncheck)
 scripts/sat-summary.sh [-t N] [rig]  per rig: targets saturated / active / young (<3 runs), from each rig's sat/ history over ssh
-targets/{libs,libs-extra,libs-total}/  standalone third-party-lib fuzz target modules
-resguard/                          shared resource guard for fuzz targets (stdlib only, own go.mod, see resguard/INVARIANTS.md)
-scripts/push-lane-branch.sh        commit + push the library lane after every campaign chunk (see targets/README.md)
+targets/{libs,libs-extra}/         standalone third-party-lib fuzz target modules
 cgo/                               oracles for bugs native fuzzing cannot see in cgo code (separate Go module, see cgo/README.md)
 engine/                            crbx-fz stage tools (discover first; separate Go module, see engine/README.md)
 ```

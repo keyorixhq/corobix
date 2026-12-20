@@ -97,7 +97,7 @@ replay_both() {
   # "reproduces on main" must mean the CURRENT main: refresh the replay host's main checkout first,
   # and fail closed (crasher stays unprocessed, retried) if that is not possible
   # Fetches the branch by name and checks out FETCH_HEAD: `fetch origin` + `origin/main` only moves if the clone has
-  # a fetch refspec, and pve01's did not (origin/main sat 237 commits behind, 2026-12-04). The last test compares the
+  # a fetch refspec, and one rig's did not (origin/main sat 237 commits behind, 2026-12-04). The last test compares the
   # checked-out commit with the remote's own answer, so a ref that did not move fails closed instead of lying.
   if [ -n "$CPR_KEEPER" ]; then
     # fz-runner mode: the orchestrator's keeper puts lane (the commit the rig is fuzzing) and main (origin/main

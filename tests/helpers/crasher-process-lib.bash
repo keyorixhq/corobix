@@ -290,7 +290,7 @@ sc_launchd_path_finds_gh() {
 }
 
 # The refresh must MOVE the main checkout, not just run a fetch. Real git, no mocks: a clone without the
-# fetch refspec (pve01's state on 2026-12-04, where `fetch origin` left origin/main 237 commits behind),
+# fetch refspec (one rig's state on 2026-12-04, where `fetch origin` left origin/main 237 commits behind),
 # and a newer commit on the remote. The ssh shim runs the refresh command for real because the worktree
 # path is not /wt/main.
 sc_main_checkout_really_moves() {

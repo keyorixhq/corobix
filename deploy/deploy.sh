@@ -9,7 +9,7 @@
 # over ssh, and stamps the exact commit on the rig (DEPLOYED_FROM.txt) so what is
 # running is always auditable. Human-gated: you run it, deliberately, per change.
 #
-# It does NOT touch systemd (the andrei rigs need a sudo password for that). The
+# It does NOT touch systemd (the unprivileged-user rigs need a sudo password for that). The
 # runner reloads itself on a config-hash change (exec "$0"), so after the new
 # binary is in place we bump a marker line in the rig-local fuzz.conf to trigger
 # that reload — no root required.
@@ -25,10 +25,10 @@ cd "$(dirname "$0")/.."   # repo root
 RIGS_KEYS=(keyorix dashdiag libs-extra libs)
 rig_spec() {   # rig -> "ssh_host|runner_dir|conf_path"
   case "$1" in
-    keyorix)    echo "vcd-keyorix-fuzz|/home/andrei/proj/corobix|/home/andrei/proj/corobix/fuzz.conf" ;;
-    dashdiag)   echo "vcd-dashdiag-fuzz|/home/andrei/proj/corobix|/home/andrei/proj/corobix/fuzz.conf" ;;
-    libs-extra) echo "vcd-dashdiag-fuzz|/home/andrei/proj/libs-extra-fuzz|/home/andrei/proj/libs-extra-fuzz/fuzz.conf" ;;
-    libs)       echo "pve01|/root/libs-fuzz|/root/libs-fuzz/fuzz.conf" ;;
+    keyorix)    echo "rig-a|/home/USER/proj/corobix|/home/USER/proj/corobix/fuzz.conf" ;;
+    dashdiag)   echo "rig-b|/home/USER/proj/corobix|/home/USER/proj/corobix/fuzz.conf" ;;
+    libs-extra) echo "rig-b|/home/USER/proj/libs-extra-fuzz|/home/USER/proj/libs-extra-fuzz/fuzz.conf" ;;
+    libs)       echo "rig-c|/root/libs-fuzz|/root/libs-fuzz/fuzz.conf" ;;
     *) return 1 ;;
   esac
 }

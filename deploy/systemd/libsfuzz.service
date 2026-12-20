@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-# pve01 runs as root (its own LXC/host); the andrei-user rigs run as andrei.
+# rig-c runs as root (its own LXC/host); the other rigs run as an unprivileged user.
 Environment=HOME=/root
 Environment=PATH=/usr/local/go/bin:/usr/bin:/bin
 Environment=GOPATH=/root/go

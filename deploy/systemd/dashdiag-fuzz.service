@@ -5,14 +5,14 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=andrei
-WorkingDirectory=/home/andrei/proj/dashdiag
-Environment=HOME=/home/andrei
+User=USER
+WorkingDirectory=/home/USER/proj/dashdiag
+Environment=HOME=/home/USER
 Environment=PATH=/snap/go/current/bin:/usr/bin:/bin
-Environment=GOPATH=/home/andrei/go
+Environment=GOPATH=/home/USER/go
 # Uses the shared runner copy; its config is $SCRIPT_DIR/fuzz.conf =
-# /home/andrei/proj/corobix/fuzz.conf (the DashDiag conf on this box).
-ExecStart=/home/andrei/proj/corobix/fuzz-runner.sh
+# /home/USER/proj/corobix/fuzz.conf (the DashDiag conf on this box).
+ExecStart=/home/USER/proj/corobix/fuzz-runner.sh
 Restart=on-failure
 RestartSec=30
 # Shared box (also runs libs-extra-fuzz); 3000M each keeps the pair under RAM.

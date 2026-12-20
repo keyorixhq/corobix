@@ -1,4 +1,4 @@
-# Pre-registration: bandit vs static slice scheduling on pve01 (NOT RUN)
+# Pre-registration: bandit vs static slice scheduling on rig-c (NOT RUN)
 
 Written before any real-target run. **The gain of `SCHED=bandit` is unmeasured on real
 targets.** Simulator output (`fuzz-sched sim`) is about invented targets and is not
@@ -17,7 +17,7 @@ corpus?
 | | |
 |---|---|
 | Arms | A = `SCHED=off` (static rotation, current rig `fuzz.conf`), B = `SCHED=bandit` (default `weights.v1.json`, neutral prior: no `SCHED_META`, `SCHED_SEED=1`) |
-| Host | pve01 under PVE-BENCH-LOCK; one arm at a time, never in parallel with other load |
+| Host | rig-c under the bench lock; one arm at a time, never in parallel with other load |
 | Cores / budget | identical in both arms: same `PARALLEL`, same wall-clock budget per run (proposal: 72 h), same target set and `EXCLUDE` |
 | Repeats | 3 per arm, run order interleaved A B A B A B |
 | Start state | each run starts from the same corpus snapshot and the same runner and target commit; `STATE_DIR` wiped (so no `sat/` or `sched/` history leaks across runs) |
