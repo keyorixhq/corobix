@@ -14,6 +14,8 @@
 #   GOSENTRY_SEED_ARGS extra gosentry flags carrying the seed, '{seed}' is replaced
 #                      (empty = the seed is only recorded; JSON says seed_applied=false)
 #   GOSENTRY_START_RE / GOSENTRY_CRASH_RE  override the log patterns for gosentry
+#   GOSENTRY_RUNNER    the Rust runner (golibafl) used to replay saved gosentry objectives after the run
+#                      (default: <GOSENTRY_REAL_GO dir>/../golibafl/target/release/golibafl when GOSENTRY_REAL_GO is set)
 #   NATIVE_GO          native `go` binary (default: go on PATH, must be the pinned version)
 set -euo pipefail
 LOG_TAG=rediscover
@@ -154,6 +156,7 @@ else
 fi
 pilot_commit="$(git -C "$PILOT_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
 
+touch "$run_dir/.started"
 log "running $engine on $cand/$FUZZ_TARGET: budget ${budget}s, parallel $PARALLEL, seed $seed (applied=$seed_applied)"
 python3 -I "$PILOT_DIR/lib/runengine.py" \
 	--cwd "$tree" --log "$run_dir/engine.log" --json "$result" \
@@ -172,5 +175,17 @@ python3 -I "$PILOT_DIR/lib/runengine.py" \
 	--kv "loadavg_1m_at_start=$loadavg" \
 	--kv "run_dir=$run_dir" \
 	-- ${pin[@]+"${pin[@]}"} "${fuzz_cmd[@]}" -fuzztime "${budget}s" "$FUZZ_PKG"
+if [ "$engine" = gosentry ] && [ -f "$result" ]; then
+	# The gosentry engine log has no failure text, so the class of a saved objective is judged by replaying it with
+	# the runner that was just built for this target. Result JSON gets sha256/path/exit code/site only (no bytes).
+	runner="${GOSENTRY_RUNNER:-}"
+	if [ -z "$runner" ] && [ -n "${GOSENTRY_REAL_GO:-}" ]; then
+		runner="$(dirname "$GOSENTRY_REAL_GO")/../golibafl/target/release/golibafl"
+	fi
+	python3 -I "$PILOT_DIR/lib/replay_gosentry.py" \
+		--json "$result" --cache "$GOCACHE/fuzz/$importpath" --target "$FUZZ_TARGET" \
+		--since-file "$run_dir/.started" --runner "$runner" --expect-re "$EXPECT_RE" --out-dir "$run_dir" ||
+		log "objective replay failed (result JSON left without replay fields)"
+fi
 quarantine_fuzz_cache after
 log "result: $result"

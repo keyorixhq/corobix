@@ -36,7 +36,7 @@ def main():
             "min": min(times) if times else None, "max": max(times) if times else None,
             "budget": rs[0]["budget_seconds"],
             "invalid_starts": sum(1 for r in rs if r.get("invalid_start_seed_failure")),
-            "unexpected_class": sum(1 for r in rs if r["found"] and not r.get("crash_expected_class")),
+            "unexpected_class": sum(1 for r in rs if r["found"] and not (r.get("crash_expected_class") or r.get("crash_expected_class_replay"))),
         })
     if "--json" in sys.argv:
         json.dump(rows, sys.stdout, indent=2)

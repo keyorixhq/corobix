@@ -70,13 +70,16 @@ the measured time).
   repeats, and gosentry starts from an empty corpus while native starts from the pinned one (`starting_corpus_files` in the JSON). State this next to every comparison.
 - **What "found" means for gosentry.** It is LibAFL's `objectives: N >= 1` counter. The run uses `catch_hangs=true`,
   `exec_timeout_ms=1000`, but the objective metadata files of the first matrix all say `"Crash"`, none `"Hang"`. The
-  engine log carries no failure text and the pilot does not collect the gosentry inputs, so `crash_expected_class` is
-  false for every gosentry find and the class is unknown. The inputs exist on the server under
-  `$GOCACHE/fuzz/<import path>/libafl/tree-*/<Target>/crashes/` (a file per objective plus a `.metadata`); the saml
-  target has none, matching its 0/3. A gosentry "found" counts as "objective reached (crash)", not as "the target
-  defect found", until a saved objective is replayed on the vulnerable tree and shown to fail the target's own check.
-  The first matrix (matrix-20261220-a) did not do that replay; it needs the raw input converted to the Go corpus
-  format and is the next step, with paths and sha256 only in any record.
+  engine log carries no failure text, so `crash_expected_class` stays false for gosentry. The saved objectives live under
+  `$GOCACHE/fuzz/<import path>/libafl/tree-*/<Target>/crashes/` (a file per objective plus a `.metadata`; the saml
+  target has none, matching its 0/3). After each gosentry run `lib/replay_gosentry.py` replays the objectives of that
+  run with the Rust runner (`golibafl run --input <file>`, two attempts each, because one first replay right after a
+  rebuild showed nothing and later ones crashed) and checks the replay output against the candidate's `EXPECT_RE`.
+  The result JSON gets `crash_expected_class_replay` and a `gosentry_replay` block (sha256, size, relative path, exit
+  codes, failure site; no bytes, no messages; the replay output stays in the run directory). `summarize.py` counts a
+  find as the expected class when either field is true. A find whose replay does not crash, or crashes elsewhere,
+  stays "objective reached, class not confirmed". Replay check on the first matrix (by hand, 2026-12-20): nat64 7 of 7
+  and awssm 2 of 2 saved objectives replay into the expected failing check.
 - **Load at start.** `loadavg_1m_at_start` is 12 for runs that follow a gosentry run (the previous run's tail), although
   `check-machine.sh` passed at matrix start. Cells are interleaved, so the effect is spread over both engines; it is not
   a quiet-machine start.
