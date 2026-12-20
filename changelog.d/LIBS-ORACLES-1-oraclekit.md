@@ -1,0 +1,1 @@
+- oraclekit: new stdlib-only Go module `oraclekit/` with seven oracles for fuzzing third-party Go libraries (determinism, fixpoint, chunk invariance, version differential, metamorphic rewrites for JSON/XML/YAML, option matrix, generic replay), each with red/green unit tests, and demos on four libraries. Code, tests and docs only; the runner and workflows are unchanged.
