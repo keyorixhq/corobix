@@ -227,7 +227,6 @@ resguard/                          shared resource guard for fuzz targets (stdli
 scripts/push-lane-branch.sh        commit + push the library lane after every campaign chunk (see targets/README.md)
 cgo/                               oracles for bugs native fuzzing cannot see in cgo code (separate Go module, see cgo/README.md)
 engine/                            crbx-fz stage tools (discover first; separate Go module, see engine/README.md)
-tools/rig-watch/                   rig watchdog: service, progress, fast-exit, PostgreSQL, resources, git, clock checks (see docs/RIG-WATCH.md)
 ```
 
 ## Contributing / reporting issues
