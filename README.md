@@ -220,7 +220,9 @@ templates/fuzz-rig.service.tmpl    systemd unit template
 tests/runner.bats                  unit tests for the pure functions
 scripts/check.sh                   local pre-PR gate (shellcheck + bats + go vet + govulncheck)
 scripts/sat-summary.sh [-t N] [rig]  per rig: targets saturated / active / young (<3 runs), from each rig's sat/ history over ssh
-targets/{libs,libs-extra}/         standalone third-party-lib fuzz target modules
+targets/{libs,libs-extra,libs-total}/  standalone third-party-lib fuzz target modules
+resguard/                          shared resource guard for fuzz targets (stdlib only, own go.mod, see resguard/INVARIANTS.md)
+scripts/push-lane-branch.sh        commit + push the library lane after every campaign chunk (see targets/README.md)
 cgo/                               oracles for bugs native fuzzing cannot see in cgo code (separate Go module, see cgo/README.md)
 engine/                            crbx-fz stage tools (discover first; separate Go module, see engine/README.md)
 ```
