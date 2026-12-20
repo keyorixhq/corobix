@@ -1,0 +1,71 @@
+# rig-watch.conf — KEY=VALUE, one per line; parsed, never sourced. Defaults shown.
+# Standalone: ~/.rig-watch/rig-watch.conf (or -c FILE). Pull model: pve01's
+# ~/.config/rig-watch/rigs/<rig>.conf (same keys plus the RW_SSH_* ones in pull.conf.example).
+# Environment variables override this file. Leave a check's settings empty to skip it.
+# SECRETS (NOTIFY_URL, HEARTBEAT_URL) do not belong in a repo file: standalone reads NOTIFY_URL
+# from the runner's fuzz.conf (RW_FUZZ_CONF) or the environment; in the pull model they live in
+# mode-600 files on pve01.
+
+RW_LABEL=                         # name in messages (default: short hostname)
+RW_FUZZ_CONF=/path/to/fuzz.conf   # standalone: where NOTIFY_URL is read from
+
+# Switch a check off with RW_CHECK_<NAME>=off (service progress fastexit postgres resources git clock)
+#RW_CHECK_CLOCK=off
+
+# 1 service: systemd units (space separated); restart counter growth per hour
+RW_UNITS="keyorix-fuzz.service"   # e.g. "keyorix-fuzz.service dashdiag-fuzz.service libs-extra-fuzz.service"
+RW_SCOPE=system                   # system | user (systemctl --user / journalctl --user)
+RW_RESTARTS_MAX=3
+
+# 2 progress: runner units whose journal carries "=== fuzzing X" lines (default: RW_UNITS)
+RW_RUNNER_UNITS=
+RW_SLICE_SECS=3600                # normal slice length
+RW_PROGRESS_MULT=3                # newest slice start older than MULT * SLICE_SECS -> FAIL
+RW_SLICE_HARD_SECS=14400          # a slice running longer than this -> FAIL (0 = off)
+RW_JOURNAL_LINES=3000             # journal tail read per unit
+
+# 3 fastexit: slices that end "exited N with no reproducer" within SECS of starting
+RW_FASTEXIT_WINDOW=3600
+RW_FASTEXIT_SECS=30
+RW_FASTEXIT_COUNT=5               # FAIL at this many ...
+RW_FASTEXIT_PCT=20                # ... or above this share of slices ...
+RW_FASTEXIT_MIN_SLICES=5          # ... once at least this many slices started
+
+# 4 postgres: configured when RW_PG_DSN or RW_PG_PORT is set
+RW_PG_PORT=
+RW_PG_HOST=127.0.0.1
+RW_PG_USER=fuzz
+RW_PG_DB=postgres
+RW_PG_DSN=                        # alternative to the four above; a secret if it holds a password
+RW_PSQL=psql                      # path to psql (standalone / rig-side ro.env)
+RW_PG_LOG=                        # PG server log file: new "could not open shared memory segment" / FATAL lines
+RW_PG_FATAL_MAX=10                # more new FATAL lines than this since the last run -> FAIL
+# Auto-restart: STANDALONE ONLY (never in pull mode); after 2 consecutive failures, at most once per 30 min.
+RW_PG_AUTORESTART=off
+RW_PG_CTL=pg_ctl
+RW_PG_DATA=
+RW_PG_RESTART_MIN_SECS=1800
+
+# 5 resources (percent used / minimum / counts; 0 disables where noted)
+RW_DISK_ROOT_PCT=90
+RW_DISK_CACHE_PATH=               # fuzz-cache filesystem; empty = skip
+RW_DISK_CACHE_PCT=90
+RW_SHM_PCT=80                     # /dev/shm (0 = off)
+RW_MEM_MIN_MB=512                 # MemAvailable below this -> FAIL (0 = off)
+RW_OOM_MAX=1                      # OOM kills in the last hour at/above this -> FAIL (0 = off)
+RW_LOAD_FACTOR=4                  # 15-min load above FACTOR x cores -> FAIL (0 = off)
+
+# 6 git: runner checkout
+RW_GIT_DIR=                       # empty = skip
+RW_GIT_REMOTE=origin
+RW_GIT_BRANCH=main
+RW_GIT_MAX_AGE_H=48               # behind the remote AND HEAD older than this -> FAIL
+RW_GIT_TIMEOUT=20                 # ls-remote timeout, seconds
+
+# 7 reboot canary
+RW_REBOOT_DELAY_SECS=300          # grace after a boot-time change, then ONE "host rebooted" message
+
+# alerts (standalone; in pull mode pull.sh applies the same rules)
+RW_ALERT_INTERVAL=3600            # per-check reminder rate limit, seconds
+RW_SELFTEST=off                   # on = one "alive" message per 24 h (check 8)
+RW_STATE_DIR=                     # default ~/.rig-watch

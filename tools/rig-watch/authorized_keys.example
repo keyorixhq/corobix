@@ -1,0 +1,8 @@
+# RIG: ~/.ssh/authorized_keys on each rig (one line; key generated on pve01:
+#   ssh-keygen -t ed25519 -N '' -C rig-watch@pve01 -f ~/.ssh/rig-watch_ed25519 ).
+# Forced command: the key can run nothing but rig-watch-ro.sh; `restrict` turns off pty,
+# forwarding, agent and X11. Replace the path with the rig user's home.
+command="/home/USER/.rig-watch/bin/rig-watch-ro.sh",restrict ssh-ed25519 AAAA...PUBLIC-KEY... rig-watch@pve01
+
+# BASTION: ~/.ssh/authorized_keys for the same public key (jump host only; no shell):
+command="/bin/false",permitopen="192.0.2.10:22",permitopen="192.0.2.11:22",restrict,port-forwarding ssh-ed25519 AAAA...PUBLIC-KEY... rig-watch@pve01
