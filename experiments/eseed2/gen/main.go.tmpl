@@ -1,0 +1,50 @@
+// gen: write and validate the harness of ONE target of a tree, no fuzzing.
+// usage: gen ROOT TARGET_ID  -> prints one JSON line {id,status,note,dir,func,pkgpath}
+// Built against whichever engine checkout the caller points the replace at
+// (baseline = main, treatment = the working tree).
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/keyorixhq/corobix/engine/discover"
+	"github.com/keyorixhq/corobix/engine/harness"
+)
+
+func main() {
+	if len(os.Args) != 3 {
+		fmt.Fprintln(os.Stderr, "usage: gen ROOT TARGET_ID")
+		os.Exit(2)
+	}
+	root, _ := filepath.Abs(os.Args[1])
+	res, err := discover.Scan(discover.Options{Root: root, Max: 0})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "scan:", err)
+		os.Exit(2)
+	}
+	var ts = res.Targets[:0:0]
+	for _, t := range res.Targets {
+		if t.ID == os.Args[2] {
+			ts = append(ts, t)
+		}
+	}
+	if len(ts) == 0 {
+		fmt.Println(`{"status":"no-such-target"}`)
+		os.Exit(3)
+	}
+	t0 := time.Now()
+	if err := harness.Generate(root, ts, harness.Options{}); err != nil {
+		fmt.Fprintln(os.Stderr, "generate:", err)
+		os.Exit(2)
+	}
+	genMs := time.Since(t0).Milliseconds()
+	harness.Validate(root, ts, nil)
+	t := ts[0]
+	out := map[string]interface{}{"id": t.ID, "status": t.Status, "note": t.StatusNote, "dir": t.HarnessDir, "func": t.FuzzFunc, "pkgpath": t.PkgPath, "gen_ms": genMs, "seed_hit": t.SeedHit}
+	b, _ := json.Marshal(out)
+	fmt.Println(string(b))
+}

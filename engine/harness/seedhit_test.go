@@ -11,12 +11,14 @@ import (
 
 const spinner = `package spin
 
-// Scan never returns on an input that starts with 'X'.
+// Scan never returns on an input that starts with 'X'. The comparison is computed, not a
+// literal: a literal would be a token of the package and a token seed of its own, and the
+// test is about exactly one hanging starting input.
 //
 //go:noinline
 func Scan(b []byte) int {
 	n := 0
-	if len(b) > 0 && b[0] == 'X' {
+	if len(b) > 0 && b[0]^0x55 == 0x0d {
 		for {
 			n++
 		}

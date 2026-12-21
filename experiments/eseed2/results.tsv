@@ -1,0 +1,23 @@
+# ESEED2 result (final run): seed-corpus statement coverage of the entry package; baseline = main generator, treatment = token seeds + encoder seeds
+# id	target	base_status	base_cov	treat_status	treat_cov	delta_pp	test_base	test_treat	gen_ms_base	gen_ms_treat	literal_seeds_base	literal_seeds_treat	seed_hit_base	seed_hit_treat	delta_ge_5
+B01	yaml.Unmarshal	validated	29.1	validated	32.3	+3.2	PASS	PASS	6	45	41	105			no
+B02	yaml.Unmarshal	validated	27.6	validated	32.6	+5.0	PASS	PASS	3	34	41	104			yes
+B03	jose.ParseSignedCompact	validated	0.5	validated	0.5	+0.0	PASS	PASS	8	19	41	105			no
+B04	ssh.ParsePublicKey	validated	0.6	validated	0.6	+0.0	PASS	PASS	13	53	41	105			no
+B05	protojson.Unmarshal	validated	3.6	validated	3.6	+0.0	PASS	PASS	5	16	41	100			no
+B06	unicode.UTF16	validated	18.7	validated	18.7	+0.0	PASS	PASS	1	128	41	41			no
+B07	language.ParseAcceptLanguage	validated	14.2	validated	14.4	+0.2	PASS	PASS	5	10	41	104			no
+B08	html.Parse	validated	33.0	validated	34.7	+1.7	PASS	PASS	4	47	41	105			no
+B09	tiff.Decode	validated	2.2	validated	2.2	+0.0	PASS	PASS	3	6	41	41			no
+B10	xz.NewReader	validated	3.7	validated	3.7	+0.0	PASS	PASS	1	16	41	61			no
+B11	gjson.Get	validated	12.1	validated	12.6	+0.5	PASS	PASS	7	10	41	104			no
+B12	jsonparser.Get	validated	6.7	validated	6.7	+0.0	PASS	PASS	6	12	41	105			no
+B13	jsonparser.Delete	validated	13.7	validated	17.3	+3.6	PASS	PASS	3	11	40	104	1 of 41 starting inputs fail on their own and were left out 	1 of 105 starting inputs fail on their own and were left out	no
+B14	markdown.ToHTML	validated	92.9	validated	92.9	+0.0	PASS	PASS	7	22	49	113			no
+B15	parser.Parser.Inline	validated	6.9	validated	7.2	+0.3	PASS	PASS	2	18	41	105			no
+B16	tag.ReadFrom	validated	2.5	validated	2.5	+0.0	PASS	PASS	2	15	41	105			no
+B17	parser.Parse	validated	19.0	validated	19.0	+0.0	PASS	PASS	3	32	41	59			no
+B18	index.Decoder.Decode	validated	2.7	validated	2.7	+0.0	PASS	PASS	7	8	41	76			no
+B19	xpath.Compile	validated	22.4	validated	24.1	+1.7	PASS	PASS	6	11	41	105			no
+B20	jose.ParseSigned	validated	1.2	validated	1.2	+0.0	PASS	PASS	8	40	41	105			no
+# count delta>=5pp: 1 of 20; median delta 0.00 pp; mean delta 0.81 pp; entries with coverage fall: 0; entries with a status other than validated: 0; max gen_ms base 13 treat 128

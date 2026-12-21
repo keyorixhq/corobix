@@ -1,0 +1,22 @@
+# ESEED2 baseline: statement coverage of the entry package from the harness seed corpus only (generator = main at 2bd9aa2)
+# id	target	status	coverage_pct	seeds	gen_ms	test	note
+B01	yaml.Unmarshal	validated	29.1	41	11	PASS	
+B02	yaml.Unmarshal	validated	27.6	41	2	PASS	
+B03	jose.ParseSignedCompact	validated	0.5	41	8	PASS	
+B04	ssh.ParsePublicKey	validated	0.6	41	7	PASS	
+B05	protojson.Unmarshal	validated	3.6	41	10	PASS	
+B06	unicode.UTF16	validated	18.7	41	1	PASS	
+B07	language.ParseAcceptLanguage	validated	14.2	41	6	PASS	
+B08	html.Parse	validated	33.0	41	2	PASS	
+B09	tiff.Decode	validated	2.2	41	2	PASS	
+B10	xz.NewReader	validated	3.7	41	1	PASS	
+B11	gjson.Get	validated	12.1	41	7	PASS	
+B12	jsonparser.Get	validated	6.7	41	6	PASS	
+B13	jsonparser.Delete	validated	13.7	40	4	PASS	
+B14	markdown.ToHTML	validated	92.9	49	4	PASS	
+B15	parser.Parser.Inline	validated	6.9	41	1	PASS	
+B16	tag.ReadFrom	validated	2.5	41	1	PASS	
+B17	parser.Parse	validated	19.0	41	2	PASS	
+B18	index.Decoder.Decode	validated	2.7	41	2	PASS	
+B19	xpath.Compile	validated	22.4	41	5	PASS	
+B20	jose.ParseSigned	validated	1.2	41	13	PASS	
