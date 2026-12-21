@@ -1,0 +1,10 @@
+# oracle-health.sh output: FIXTURE built from the documented words, not a real sample
+plant-a	DETECTED	marker ok
+plant-b	MISSED
+plant-c	KNOWN-BLIND
+plant-d	BLIND-FIXED
+plant-e	WRONG-MARKER
+plant-f	CONTROL-RED
+plant-g	PLANT-STALE
+plant-h	PLANT-BROKEN
+plant-i  SKIP  heavy entry

@@ -7,7 +7,7 @@ Step 3 of `docs/design/2026-12-11-one-rig-oracle-health-plant-unification.md` (E
 
 1. Bash side, on a keyorix checkout (as today, non-heavy entries):
    `GATE=ALLOW scripts/fuzzing/oracle-health.sh ...` and keep its output.
-2. Convert that output to `BASHDIR/results.tsv`, one line per entry: `id<TAB>word`, where `word` is an oracle-health word (`DETECTED`, `MISSED`, `KNOWN-BLIND`, `BLIND-FIXED`, `WRONG-MARKER`, `CONTROL-RED`, `PLANT-STALE`, `PLANT-BROKEN`, `SKIP`) or a unified word. `#` lines and a header `id<TAB>outcome` are ignored.
+2. Convert that output with `crbx-fz parity convert --from oracle-health-bash --in OH.txt --out BASHDIR` (or `--from oracle-health-json` for the `tools/oraclehealth` report), which writes `BASHDIR/results.tsv`, one line per entry: `id<TAB>word`, where `word` is an oracle-health word (`DETECTED`, `MISSED`, `KNOWN-BLIND`, `BLIND-FIXED`, `WRONG-MARKER`, `CONTROL-RED`, `PLANT-STALE`, `PLANT-BROKEN`, `SKIP`) or a unified word. `#` lines and a header `id<TAB>outcome` are ignored.
 3. Engine side, same entries, same checkout:
    `crbx-fz plant --mode seeds --entries KEYORIX/scripts/fuzzing/oracle-health/entries.d --isolated --out ENGDIR ...` (flags as in `engine/README.md`, "Plant seeds mode and entries"). The gate reads `ENGDIR/results.tsv`.
 4. Gate: `crbx-fz parity --bash-results BASHDIR --entries ENGDIR/results.tsv [--allow ALLOW.tsv]`
@@ -31,4 +31,4 @@ Exit 0: every entry is the same or covered by the allowlist. 1: a difference not
 
 ## Open: the bash output fixture
 
-The real output format of `oracle-health.sh` lives only in the keyorix repo (not in this one). The gate therefore defines the neutral `id<TAB>word` form in step 2 and was tested on invented fixtures only. Needed before the run: one real, small oracle-health output (about 10 entries covering DETECTED, MISSED, SKIP, KNOWN-BLIND) from keyorix, plus the converter to the neutral form with its own test against that sample.
+The converter exists (`crbx-fz parity convert`, ERCONV1) but was built from the documented words and formats; no real oracle-health output was available in this repository. Before the first run, feed it one real, small output from keyorix: if it rejects the layout (`id` then `WORD` on each line; JSON `mutants[]` with `id` or `name` and `verdict`), adjust the converter, not the sample, and keep that sample as a fixture in `engine/parity/testdata`.

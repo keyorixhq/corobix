@@ -81,3 +81,9 @@ Differences, to reconcile in ENG-RIG-3 (none blocks merging the telemetry PR, be
 | Missing | none of `wrong-marker`, `skip`, `known-blind` exists yet | added with the marker check and the entries.d adapter |
 
 Plan: keep schema 1 as written; when ENG-RIG-3 lands, add a single mapping in the engine (old word to unified word) and bump to schema 2 only if a consumer needs the old words. Until then `record report` reads whatever outcome words are present.
+
+## Converting oracle-health output (ERCONV1)
+
+Now possible: `crbx-fz parity convert --from oracle-health-bash|oracle-health-json --in FILE [--out DIR]` turns oracle-health output into the `id<TAB>word` file `crbx-fz parity` reads. The bash words map as in `engine/outcome`. The `tools/oraclehealth` verdicts map as: `KILLED` -> killed-by-seeds (the gate compares against `plant --mode seeds`), `SURVIVED` and `EQUIVALENT-SUSPECTED` -> survived (a suspicion is not a proof), `TIMEOUT`, `BUILD-FAIL`, `ERROR` -> harness-error. Unknown words, duplicate ids, empty input and a partial last line are errors, never guessed. Invariant: `engine/INVARIANTS.d/parity-convert-explicit-table-no-guess.md`.
+
+Still the owner's: the parity run itself (explicit "yes" and `GATE=ALLOW` on pve01), and one real oracle-health output to confirm the layout the converter assumes (see `docs/runbooks/parity-run.md`).

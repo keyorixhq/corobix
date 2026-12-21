@@ -140,6 +140,9 @@ usage:
                     compare the bash oracle-health result (DIR/results.tsv) with the engine's plant results for the
                     same entries in the unified vocabulary; table of the differences; reads two files, runs nothing;
                     exit 1 on any difference not in the allowlist (id<TAB>reason), 2 on a bad input
+  crbx-fz parity convert --from oracle-health-bash|oracle-health-json --in FILE [--out DIR]
+                    turn oracle-health output into the id<TAB>word file of the gate (DIR/results.tsv or stdout);
+                    unknown word, duplicate id, empty input, partial last line: exit 2, nothing written
   crbx-fz finding check FILE...
                     validate finding records; exit 1 if any is invalid
   crbx-fz finding confirm --by NAME --verdict V FILE

@@ -1,0 +1,8 @@
+{"mutants":[
+ {"id":"m1","verdict":"KILLED"},
+ {"id":"m2","verdict":"SURVIVED"},
+ {"id":"m3","verdict":"EQUIVALENT-SUSPECTED"},
+ {"id":"m4","verdict":"TIMEOUT"},
+ {"id":"m5","verdict":"BUILD-FAIL"},
+ {"name":"m6","verdict":"ERROR"}
+]}
