@@ -23,7 +23,7 @@ reach for something heavier" triggers in the Keyorix project doc
 `claude/2026-09-13-fuzzing-tooling-decisions.md`.
 
 <!-- STATS:BEGIN (auto-updated by registry/gen_public_stats.py — don't hand-edit) -->
-**So far: 131 findings in open-source Go libraries** (56 security issues and 75 other defects), mostly found by fuzzing, each reproduced and rated low or higher. See [`STATS.md`](STATS.md) for what is counted, the breakdown by severity and category, and the libraries whose findings are public.
+**So far: 132 findings in open-source Go libraries** (57 security issues and 75 other defects), mostly found by fuzzing, each reproduced and rated low or higher. See [`STATS.md`](STATS.md) for what is counted, the breakdown by severity and category, and the libraries whose findings are public.
 <!-- STATS:END -->
 
 ## Where this is going
