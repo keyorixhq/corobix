@@ -1,78 +1,83 @@
 # Findings
 
-*Auto-generated from an internal findings registry by `registry/gen_public_stats.py` — don't hand-edit. Last regenerated 18 November 2026.*
+*Generated from our findings registry by `registry/gen_public_stats.py`; don't hand-edit. Last regenerated 2 January 2027.*
 
-As of 18 November 2026, continuous fuzzing runs built on this runner have produced **62 confirmed findings** across **34 open-source Go dependencies** — crypto/auth libraries, cloud SDKs, database drivers, parsers, and more.
+As of 2 January 2027, our testing of open-source Go libraries, mostly fuzzing with this runner, has produced **131 findings**.
 
-**Scope note:** these numbers cover fuzzing of third-party/open-source dependencies only. Findings inside first-party product code are tracked separately in a private registry and are not included here.
+**What is counted:** a finding counts when we reproduced it, rated it low or higher, and it is in third-party code; defects in our own products are excluded. Duplicates, mistakes in our own test oracles and findings we could not rate are not counted.
 
-**Disclosure policy:** every finding here is handled under coordinated disclosure with the upstream maintainer — reported privately first, named individually only once a fix has shipped and the maintainer's own advisory is public (see "Publicly disclosed" below for those). Aggregate counts and categories are safe to publish for everything else; specific reproduction details, PoCs and affected-version ranges are withheld until each embargo lifts. This page is regenerated monthly, so entries move from the aggregate counts into the named list as embargoes expire and fixes land — it is not a static snapshot.
+**Disclosure:** security problems go to the maintainer privately or, mostly where the project has no private reporting on GitHub, to its public issue tracker. Ordinary defects go to the public issue tracker. A library is named here once the advisory, the issue or the fix is public, whether or not a fix is released. We withhold reproduction details and affected-version ranges for findings that are still under disclosure.
 
 ## By severity
 
 | Severity | Count |
 |---|---|
-| High | 2 |
-| Moderate | 6 |
-| Low | 49 |
-| Informational | 5 |
+| High | 11 |
+| Moderate | 44 |
+| Low | 76 |
 
 ## By category
 
 | Category | Count |
 |---|---|
-| Differential / logic / contract mismatches | 29 |
-| Crashes & panics | 19 |
-| Resource exhaustion / DoS | 12 |
-| Injection / info-leak | 2 |
+| Crashes & panics | 49 |
+| Resource exhaustion / DoS | 40 |
+| Differential / logic / contract mismatches | 39 |
+| Injection / info-leak | 3 |
 
-## Dependencies covered so far
+## Libraries with public findings
 
-34 open-source Go modules, spanning crypto/auth, cloud SDKs, database drivers, and parsers/codecs:
-
-| Module | Findings |
+| Module | Public findings |
 |---|---|
-| `github.com/aws/aws-sdk-go-v2` | 1 |
-| `github.com/aws/aws-sdk-go-v2 and github.com/Azure/azure-sdk-for-go/sdk/azcore` | 1 |
-| `github.com/Azure/azure-sdk-for-go/sdk/azcore` | 2 |
+| `github.com/Azure/azure-sdk-for-go/sdk/azcore` | 1 |
 | `github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/internal` | 1 |
 | `github.com/boombuler/barcode` | 1 |
 | `github.com/charmbracelet/x/ansi` | 1 |
 | `github.com/charmbracelet/x/cellbuf` | 4 |
-| `github.com/crewjam/saml` | 4 |
+| `github.com/ClickHouse/clickhouse-go/v2` | 1 |
+| `github.com/crewjam/saml` | 3 |
+| `github.com/cristalhq/jwt/v5` | 2 |
 | `github.com/digitorus/pkcs7` | 3 |
-| `github.com/digitorus/timestamp` | 1 |
-| `github.com/fxamacker/cbor/v2` | 1 |
-| `github.com/go-sql-driver/mysql` | 5 |
-| `github.com/go-webauthn/webauthn` | 1 |
+| `github.com/fullsailor/pkcs7` | 2 |
+| `github.com/go-jose/go-jose/v4` | 1 |
+| `github.com/go-sql-driver/mysql` | 2 |
+| `github.com/golang-jwt/jwt/v5` | 2 |
 | `github.com/google/go-tpm` | 2 |
-| `github.com/google/jsonschema-go` | 1 |
-| `github.com/jackc/pgx/v5` | 1 |
-| `github.com/mattermost/xml-roundtrip-validator` | 1 |
+| `github.com/hashicorp/hcl` | 2 |
+| `github.com/hashicorp/hcl/v2` | 2 |
+| `github.com/hirochachacha/go-smb2` | 7 |
+| `github.com/IBM/sarama` | 1 |
+| `github.com/jackc/pgx/v5` | 3 |
+| `github.com/jcmturner/gokrb5/v8` | 16 |
+| `github.com/jcmturner/rpc/v2` | 1 |
+| `github.com/miekg/dns` | 1 |
 | `github.com/modelcontextprotocol/go-sdk` | 1 |
-| `github.com/pquerna/otp` | 2 |
+| `github.com/oapi-codegen/runtime` | 1 |
+| `github.com/pquerna/otp` | 5 |
 | `github.com/prometheus-community/pro-bing` | 1 |
-| `github.com/redis/go-redis/v9` | 3 |
+| `github.com/ProtonMail/go-crypto` | 2 |
+| `github.com/redis/go-redis/v9` | 5 |
 | `github.com/russellhaering/goxmldsig` | 3 |
-| `github.com/santhosh-tekuri/jsonschema/v6` | 2 |
-| `github.com/shirou/gopsutil/v3` | 1 |
-| `github.com/subosito/gotenv` | 2 |
+| `github.com/santhosh-tekuri/jsonschema/v6` | 1 |
+| `github.com/sassoftware/relic/v8` | 4 |
+| `github.com/spf13/viper` | 1 |
+| `github.com/subosito/gotenv` | 3 |
+| `github.com/veraison/go-cose` | 1 |
 | `github.com/wneessen/go-mail` | 1 |
-| `github.com/xdg-go/stringprep` | 1 |
-| `github.com/xo/terminfo` | 4 |
-| `github.com/yosida95/uritemplate/v3` | 4 |
-| `github.com/youmark/pkcs8` | 1 |
-| `go.yaml.in/yaml/v2, go.yaml.in/yaml/v3 (also reproduces on the pre-fork gopkg.in/yaml.v3)` | 1 |
+| `github.com/yosida95/uritemplate/v3` | 3 |
+| `go.mongodb.org/mongo-driver/v2` | 1 |
 | `go.yaml.in/yaml/v4` | 1 |
-| `gopkg.in/yaml.v3` | 2 |
+| `gopkg.in/yaml.v3` | 1 |
 | `std/mime/quotedprintable` | 1 |
 
-## Publicly disclosed (sample)
+36 more findings are not public yet. They are counted above and not listed here, also where the library is named for another finding.
 
-Most findings are still inside a responsible-disclosure window with the upstream maintainer and aren't named individually until a fix has shipped and the advisory is public. These already are:
+## Published advisories
 
-- **github.com/digitorus/pkcs7** — digitorus/pkcs7 Defect 1: BER memory-exhaustion DoS — [KFZ-2026-001](https://github.com/digitorus/pkcs7/security/advisories/GHSA-3xqc-rpq8-wgp9)
-- **github.com/digitorus/pkcs7** — digitorus/pkcs7 Defect 2: BER out-of-bounds panic — [KFZ-2026-002](https://github.com/digitorus/pkcs7/security/advisories/GHSA-73j8-gqc5-c98v)
-- **github.com/digitorus/pkcs7** — digitorus/pkcs7 CBC unpad: panic on oversized pad length, pad length 0 accepted, padding oracle — [KFZ-2026-003](https://github.com/digitorus/pkcs7/security/advisories/GHSA-cj86-7jch-72f4)
-- **github.com/jackc/pgx/v5** — jackc/pgx v5: Rows.Values() panics when DataRow has fewer values than RowDescription — [KFZ-2026-004](https://github.com/jackc/pgx/security/advisories/GHSA-w9rp-vfrh-q8vv)
+- **github.com/crewjam/saml** — crewjam/saml v0.5.1: nil-pointer panic in validateAssertion (missing Subject/Conditions) — [GHSA-mvp6-372g-vf8r](https://github.com/crewjam/saml/security/advisories/GHSA-mvp6-372g-vf8r)
+- **github.com/digitorus/pkcs7** — digitorus/pkcs7 Defect 1: BER memory-exhaustion DoS — [GHSA-3xqc-rpq8-wgp9](https://github.com/digitorus/pkcs7/security/advisories/GHSA-3xqc-rpq8-wgp9)
+- **github.com/digitorus/pkcs7** — digitorus/pkcs7 Defect 2: BER out-of-bounds panic — [GHSA-73j8-gqc5-c98v](https://github.com/digitorus/pkcs7/security/advisories/GHSA-73j8-gqc5-c98v)
+- **github.com/digitorus/pkcs7** — digitorus/pkcs7 CBC unpad: panic on oversized pad length, pad length 0 accepted, padding oracle — [GHSA-cj86-7jch-72f4](https://github.com/digitorus/pkcs7/security/advisories/GHSA-cj86-7jch-72f4)
+- **github.com/jackc/pgx/v5** — jackc/pgx v5: Rows.Values() panics when DataRow has fewer values than RowDescription — [GHSA-w9rp-vfrh-q8vv](https://github.com/jackc/pgx/security/advisories/GHSA-w9rp-vfrh-q8vv)
+- **github.com/russellhaering/goxmldsig** — goxmldsig C14N 1.0 (Rec and WithComments): an ancestor's namespace/xml: declaration overrides the element's own when canonicalizing a non-root element — [GHSA-vvjv-622w-85cq](https://github.com/russellhaering/goxmldsig/security/advisories/GHSA-vvjv-622w-85cq)
 
