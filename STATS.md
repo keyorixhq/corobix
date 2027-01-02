@@ -2,7 +2,7 @@
 
 *Generated from our findings registry by `registry/gen_public_stats.py`; don't hand-edit. Last regenerated 2 January 2027.*
 
-As of 2 January 2027, our testing of open-source Go libraries, mostly fuzzing with this runner, has produced **131 findings**.
+As of 2 January 2027, our testing of open-source Go libraries, mostly fuzzing with this runner, has produced **132 findings**.
 
 **What is counted:** a finding counts when we reproduced it, rated it low or higher, and it is in third-party code; defects in our own products are excluded. Duplicates, mistakes in our own test oracles and findings we could not rate are not counted.
 
@@ -14,7 +14,7 @@ As of 2 January 2027, our testing of open-source Go libraries, mostly fuzzing wi
 |---|---|
 | High | 11 |
 | Moderate | 44 |
-| Low | 76 |
+| Low | 77 |
 
 ## By category
 
@@ -22,7 +22,7 @@ As of 2 January 2027, our testing of open-source Go libraries, mostly fuzzing wi
 |---|---|
 | Crashes & panics | 49 |
 | Resource exhaustion / DoS | 40 |
-| Differential / logic / contract mismatches | 39 |
+| Differential / logic / contract mismatches | 40 |
 | Injection / info-leak | 3 |
 
 ## Libraries with public findings
@@ -53,6 +53,7 @@ As of 2 January 2027, our testing of open-source Go libraries, mostly fuzzing wi
 | `github.com/miekg/dns` | 1 |
 | `github.com/modelcontextprotocol/go-sdk` | 1 |
 | `github.com/oapi-codegen/runtime` | 1 |
+| `github.com/pierrec/lz4/v4` | 1 |
 | `github.com/pquerna/otp` | 5 |
 | `github.com/prometheus-community/pro-bing` | 1 |
 | `github.com/ProtonMail/go-crypto` | 2 |
